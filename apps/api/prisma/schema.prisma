@@ -470,6 +470,7 @@ enum NotificationType {
   payment
   payout
   royalty_statement
+  artist_weekly
   support
   system
   marketing

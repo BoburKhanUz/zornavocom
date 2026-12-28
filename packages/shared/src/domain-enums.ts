@@ -330,6 +330,7 @@ export const NOTIFICATION_TYPES = [
   'payment',
   'payout',
   'royalty_statement',
+  'artist_weekly',
   'support',
   'system',
   'marketing',

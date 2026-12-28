@@ -3,6 +3,9 @@ import { expect } from 'expect';
 import type { NestFastifyApplication } from '@nestjs/platform-fastify';
 import { PrismaService } from '../src/prisma/prisma.service';
 import { TelegramBotService, type TgUpdate } from '../src/telegram/telegram-bot.service';
+import { TelegramOtpSender } from '../src/telegram/telegram-otp-sender.service';
+import { REDIS } from '../src/redis/redis.module';
+import { SettingsService } from '../src/settings/settings.service';
 import { TelegramPollerService } from '../src/telegram/telegram-poller.service';
 import { bootApp, flushRedis, injector, lastOtp, resetDb, type Inject } from './utils';
 
@@ -269,5 +272,89 @@ describe('Telegram bot e2e: kirish, ulash, sozlash', () => {
     const r = await http({ method: 'GET', url: '/settings/public' });
     expect(r.json().telegram_bot).toBe('zornavo_test_bot');
     expect(r.rawPayload.toString()).not.toContain('TEST-BOT-TOKEN');
+  });
+
+  it("raqam bilan kirish: kod avval Telegram'ga, qayta so'ralsa yoki bot ishlamasa — SMS; javob bir xil", async () => {
+    const sender = app.get(TelegramOtpSender);
+    const tg: Call[] = [];
+    let fail = false;
+    sender.fetchFn = async (url, init) => {
+      tg.push({ method: String(url).split('/').pop()!, body: JSON.parse(String(init?.body)) });
+      return new Response(
+        JSON.stringify(fail ? { ok: false, description: 'x' } : { ok: true, result: {} }),
+        { status: fail ? 500 : 200 },
+      );
+    };
+    const phone = '+998905550011';
+    const user = await prisma.user.create({ data: { displayName: 'Tg', phone } });
+    await prisma.authIdentity.create({
+      data: { userId: user.id, provider: 'phone', providerUserId: phone, verifiedAt: new Date() },
+    });
+    const chat = { telegramId: '555011', phone, userId: user.id };
+    await prisma.telegramChat.create({ data: chat });
+    const ask = async (p = phone) => {
+      tg.length = 0;
+      const before = await prisma.smsLog.count();
+      const r = await http({ method: 'POST', url: '/auth/phone/request', payload: { phone: p } });
+      expect(r.statusCode).toBe(200);
+      return { body: r.json(), sms: (await prisma.smsLog.count()) - before };
+    };
+
+    const first = await ask();
+    expect([tg.length, first.sms]).toEqual([1, 0]);
+    expect(tg[0]!.body.chat_id).toBe('555011');
+    const code = /<code>(\d{6})<\/code>/.exec(tg[0]!.body.text)![1]!;
+
+    // Ro'yxatda yo'q raqam bilan javob bir xil (kanal oshkor bo'lmaydi).
+    const other = await ask('+998905550012');
+    expect([tg.length, other.sms]).toEqual([0, 1]);
+    expect(other.body).toEqual(first.body);
+
+    const ok = await http({
+      method: 'POST',
+      url: '/auth/phone/verify',
+      payload: { phone, code },
+    });
+    expect(ok.statusCode).toBe(200);
+    expect(ok.json().user.id).toBe(user.id);
+
+    // Kirgandan keyin yana Telegram'dan; ishlatilmagan kod qayta so'ralsa — SMS.
+    const redis = app.get(REDIS);
+    const nextMinute = async () => {
+      const keys = (await redis.keys('*')).filter((k: string) => k.includes(`otp:phone:${phone}`));
+      if (keys.length) await redis.del(...keys);
+    };
+    await nextMinute();
+    expect([(await ask()).sms, tg.length]).toEqual([0, 1]);
+    await nextMinute();
+    expect([(await ask()).sms, tg.length]).toEqual([1, 0]);
+
+    // Telegram javob bermasa — darhol SMS.
+    await flushRedis();
+    fail = true;
+    expect([(await ask()).sms, tg.length]).toEqual([1, 1]);
+    fail = false;
+
+    // Boshqa akkauntga ulangan, bloklangan yoki sozlama o'chiq — SMS.
+    await flushRedis();
+    await prisma.telegramChat.update({
+      where: { telegramId: '555011' },
+      data: { blockedAt: new Date() },
+    });
+    expect([(await ask()).sms, tg.length]).toEqual([1, 0]);
+    await flushRedis();
+    await prisma.telegramChat.update({
+      where: { telegramId: '555011' },
+      data: { blockedAt: null, userId: null },
+    });
+    expect([(await ask()).sms, tg.length]).toEqual([1, 0]);
+    await flushRedis();
+    await prisma.telegramChat.update({
+      where: { telegramId: '555011' },
+      data: { userId: user.id },
+    });
+    await app.get(SettingsService).set('otp_telegram_first', false);
+    expect([(await ask()).sms, tg.length]).toEqual([1, 0]);
+    await app.get(SettingsService).set('otp_telegram_first', true);
   });
 });

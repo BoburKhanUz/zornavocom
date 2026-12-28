@@ -12,6 +12,7 @@ import type { JobContext, JobHandlers, QueueProcessor } from '../common/job-runn
 import { WorkerMetrics } from '../common/metrics';
 import { QueueService } from '../common/queues';
 import { stableUuid } from '../common/stable-uuid';
+import { runArtistWeekly } from './artist-weekly';
 import { ExpoPushClient, isExpoToken, type ExpoMessage } from './expo-push';
 import { runLegalChangeNotify } from './legal-change';
 import { Mailer } from './mailer';
@@ -82,6 +83,17 @@ export class NotificationsProcessor implements QueueProcessor {
       [JOBS.releaseFanoutChunk]: (d, ctx) => this.releaseFanoutChunk(d, ctx),
       [JOBS.pushReceipts]: (d) => this.pushReceipts(d),
       [JOBS.sendCampaign]: (d, ctx) => this.sendCampaign(d, ctx),
+      [JOBS.artistWeekly]: (d, ctx) =>
+        runArtistWeekly(
+          {
+            prisma: this.prisma,
+            settings: this.settings,
+            notifications: this.notifications,
+            studioUrl: this.config.get('STUDIO_ARTIST_URL'),
+          },
+          d.now ? new Date(d.now) : new Date(),
+          ctx,
+        ),
       [JOBS.legalChangeNotify]: (d, ctx) =>
         runLegalChangeNotify(
           {

@@ -41,6 +41,7 @@ const ARTIST_TYPES = [
   'moderation_result',
   'payout',
   'royalty_statement',
+  'artist_weekly',
 ] as const satisfies readonly (NotificationType & keyof BotTexts)[];
 
 interface TgUser {

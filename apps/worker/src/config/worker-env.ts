@@ -101,6 +101,8 @@ export const workerEnvSchema = z.object({
   EXPO_RECEIPTS_URL: z.string().url().default('https://exp.host/--/api/v2/push/getReceipts'),
   /** Email/push havolalari uchun ommaviy sayt manzili. */
   PUBLIC_WEB_URL: z.string().url().default('http://localhost:3000'),
+  /** Artist kabineti manzili (haftalik hisobot tugmasi). */
+  STUDIO_ARTIST_URL: z.string().url().default('http://localhost:3001'),
   /** Shartnoma PDF shriftlari (Lotin + Kirill, o'zbekcha ʻ belgilari bilan). */
   PDF_FONT_REGULAR: z.string().default('/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf'),
   PDF_FONT_BOLD: z.string().default('/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf'),

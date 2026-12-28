@@ -143,6 +143,8 @@ export const commonUz = {
     phoneHint: 'SMS orqali tasdiqlash kodi yuboramiz',
     getCode: 'Kod olish',
     code: 'Tasdiqlash kodi',
+    telegramHint:
+      'ZoʻrNavo botiga ulangan boʻlsangiz, kod Telegramga keladi. Topa olmasangiz, vaqt tugagach kodni SMS orqali oling.',
     codeSentTo: '{phone} raqamiga 6 xonali kod yubordik',
     resend: 'Kodni qayta yuborish',
     resendIn: 'Qayta yuborish: {sec} s',
@@ -415,6 +417,8 @@ export const commonRu: DeepStrings<CommonMessages> = {
     phoneHint: 'Отправим код подтверждения по SMS',
     getCode: 'Получить код',
     code: 'Код подтверждения',
+    telegramHint:
+      'Если вы подключили бота ZoʻrNavo, код придёт в Telegram. Не нашли — после таймера получите код по SMS.',
     codeSentTo: 'Мы отправили 6-значный код на {phone}',
     resend: 'Отправить код повторно',
     resendIn: 'Повторно через {sec} с',
@@ -684,6 +688,8 @@ export const commonEn: DeepStrings<CommonMessages> = {
     phoneHint: "We'll text you a verification code",
     getCode: 'Get code',
     code: 'Verification code',
+    telegramHint:
+      'If you connected the ZoʻrNavo bot, the code is in Telegram. Can’t find it? Get it by SMS when the timer ends.',
     codeSentTo: 'We sent a 6-digit code to {phone}',
     resend: 'Resend code',
     resendIn: 'Resend in {sec}s',

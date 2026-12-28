@@ -539,7 +539,8 @@ export const notificationDefaultEnabled = (
   channel: (typeof USER_NOTIFICATION_CHANNELS)[number],
 ): boolean =>
   type !== 'marketing' &&
-  !(channel === 'telegram' && (type === 'comment_like' || type === 'new_follower'));
+  !(channel === 'telegram' && (type === 'comment_like' || type === 'new_follower')) &&
+  !(channel === 'email' && type === 'artist_weekly');
 export const notificationPreferenceSchema = z.object({
   type: z.enum(NOTIFICATION_TYPES),
   channel: z.enum(USER_NOTIFICATION_CHANNELS),

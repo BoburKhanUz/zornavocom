@@ -1060,6 +1060,42 @@ export const TEMPLATES: Record<string, TemplateSet> = {
       body: '"{title}" opens to everyone in an hour. Share it with friends!',
     },
   },
+  'notifications.artist.weekly': {
+    'uz-Latn': {
+      title: '«{artist}»: haftalik hisobot',
+      body: 'Tinglashlar: {plays}. Yangi obunachilar: {followers}. Eng koʻp tinglangan: «{track}».',
+    },
+    'uz-Cyrl': {
+      title: '«{artist}»: ҳафталик ҳисобот',
+      body: 'Тинглашлар: {plays}. Янги обуначилар: {followers}. Энг кўп тингланган: «{track}».',
+    },
+    ru: {
+      title: '«{artist}»: итоги недели',
+      body: 'Прослушивания: {plays}. Новые подписчики: {followers}. Самая популярная: «{track}».',
+    },
+    en: {
+      title: '“{artist}”: your week',
+      body: 'Plays: {plays}. New followers: {followers}. Top song: “{track}”.',
+    },
+  },
+  'notifications.artist.weekly_balance': {
+    'uz-Latn': {
+      title: '«{artist}»: haftalik hisobot',
+      body: 'Tinglashlar: {plays}. Yangi obunachilar: {followers}. Eng koʻp tinglangan: «{track}». Hisobingizda: {balance} soʻm.',
+    },
+    'uz-Cyrl': {
+      title: '«{artist}»: ҳафталик ҳисобот',
+      body: 'Тинглашлар: {plays}. Янги обуначилар: {followers}. Энг кўп тингланган: «{track}». Ҳисобингизда: {balance} сўм.',
+    },
+    ru: {
+      title: '«{artist}»: итоги недели',
+      body: 'Прослушивания: {plays}. Новые подписчики: {followers}. Самая популярная: «{track}». На вашем счёте: {balance} сум.',
+    },
+    en: {
+      title: '“{artist}”: your week',
+      body: 'Plays: {plays}. New followers: {followers}. Top song: “{track}”. Your balance: {balance} UZS.',
+    },
+  },
   'notifications.presale.digest': {
     'uz-Latn': {
       title: 'Erta tinglash: kunlik sotuv',

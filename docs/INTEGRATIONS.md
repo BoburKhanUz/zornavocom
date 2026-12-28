@@ -132,3 +132,8 @@ chiqish ochiq bo'lishi shart.
   (`/auth/telegram/bot/verify`), bir martalik, muddati va urinishlari `otp_limits` dan. Faqat odamning o'z kontakti qabul qilinadi.
 * Sozlamalardan ulash (`/me/telegram/link`) — faqat bildirishnoma kanali, kirish usuli emas.
 * Xabarlar: worker `TelegramSender` (soniyasiga ≤25 ta), sokin soatlar push bilan bir xil, aksiya/yangiliklar — faqat rozilik bilan.
+* Oddiy raqam bilan kirish: kod avval botga (raqamini botda tasdiqlagan va shu akkauntga ulangan odamga), Telegram javob bermasa
+  darhol, qayta so'ralsa ham — SMS (`TelegramOtpSender`). Raqam bog'lash va step-up kodlari doim SMS. Javobda kanal
+  aytilmaydi. O'chirish: admin → Sozlamalar → SMS → «Telegram bot» (`otp_telegram_first`).
+* San'atkorga haftalik hisobot: dushanba 10:10 (Toshkent), `artist-weekly-report` vazifasi; balans faqat egasiga. O'chirish:
+  o'sha joyda (`artist_weekly_report_enabled`); san'atkor o'zi — `/settings` yoki bildirishnoma sozlamalarida.

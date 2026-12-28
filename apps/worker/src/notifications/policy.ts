@@ -15,6 +15,7 @@ export const DEFAULT_CHANNELS: Record<NotificationType, NotificationChannel[]> =
   payment: ['in_app', 'push', 'email', 'telegram'],
   payout: ['in_app', 'push', 'email', 'sms', 'telegram'],
   royalty_statement: ['in_app', 'email', 'telegram'],
+  artist_weekly: ['in_app', 'push', 'telegram'],
   support: ['in_app', 'push', 'email', 'telegram'],
   system: ['in_app', 'email', 'telegram'],
   marketing: ['in_app', 'push', 'telegram'],

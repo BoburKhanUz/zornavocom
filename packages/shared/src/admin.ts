@@ -452,6 +452,10 @@ export const platformSettingsSchema = z.object({
   guestAccessWeb: z.boolean().default(true),
   /** Mehmonlar mobil ilovadan foydalana oladimi (`guest_access_mobile`). `false` — faqat akkaunt bilan. */
   guestAccessMobile: z.boolean().default(true),
+  /** Kirish kodi avval Telegram botga (`otp_telegram_first`). */
+  otpTelegramFirst: z.boolean().default(true),
+  /** San'atkorga haftalik hisobot (`artist_weekly_report_enabled`). */
+  artistWeeklyReport: z.boolean().default(true),
   /** Saytdagi "Ilovani yuklab oling" taklifi (`app_promo`). */
   appPromo: appPromoSchema.default(APP_PROMO_DEFAULT),
   minAppVersion: z.object({ ios: z.string(), android: z.string() }),

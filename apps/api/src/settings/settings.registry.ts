@@ -160,6 +160,10 @@ export const SETTINGS = {
     },
     public: false,
   },
+  /** Kirish kodi avval Telegram botga (raqamini botda tasdiqlaganlarga), kelmasa — SMS. */
+  otp_telegram_first: { schema: z.boolean(), default: true, public: true },
+  /** San'atkorga har dushanba o'tgan hafta hisoboti (tinglashlar, obunachilar, balans). */
+  artist_weekly_report_enabled: { schema: z.boolean(), default: true, public: false },
   /** Turnstile: off | auto (IP chegarasidan oshganda) | always. */
   otp_captcha_mode: {
     schema: z.enum(['off', 'auto', 'always']),
