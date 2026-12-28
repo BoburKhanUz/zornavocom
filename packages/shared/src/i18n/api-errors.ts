@@ -674,6 +674,11 @@ const T = {
     'Изображение не найдено или ещё не загружено',
     'Image not found or not uploaded yet',
   ],
+  COVER_NOT_READY: [
+    'Muqova hali qayta ishlanmoqda. Birozdan keyin saqlang',
+    'Обложка ещё обрабатывается. Сохраните чуть позже',
+    'The cover is still being processed. Save again in a moment',
+  ],
   INVALID_COVER_ASSET: [
     'Muqova fayli topilmadi yoki hali yuklanmagan',
     'Обложка не найдена или ещё не загружена',

@@ -20,7 +20,8 @@ import { Errors } from '../../common/errors/app-exception';
 import type { AuthUser } from '../../common/security/auth-user';
 import { PrismaService } from '../../prisma/prisma.service';
 import { PermissionService } from '../../rbac/permission.service';
-import { diffOf, iso, slugify } from '../common/admin-view.util';
+import { StudioUploadsService } from '../../studio/uploads/studio-uploads.service';
+import { AdminViewHelper, diffOf, iso, slugify } from '../common/admin-view.util';
 import { JobQueueService } from '../common/job-queue.service';
 
 type ArtistPatch = z.infer<typeof catalogArtistPatchSchema>;
@@ -43,6 +44,8 @@ export class CatalogAdminService {
     private readonly audit: AuditService,
     private readonly permissions: PermissionService,
     private readonly jobs: JobQueueService,
+    private readonly uploads: StudioUploadsService,
+    private readonly view: AdminViewHelper,
   ) {}
 
   // ------------------------------------------------------------------ artistlar
@@ -147,10 +150,12 @@ export class CatalogAdminService {
         releaseDate: true,
         publishedAt: true,
         createdAt: true,
+        coverAssetId: true,
         artists: { select: { artist: { select: { name: true } } }, orderBy: { position: 'asc' } },
         releaseTracks: { select: { track: { select: { playCount: true } } } },
       },
     });
+    const covers = await this.view.assetUrls(rows.map((a) => a.coverAssetId));
     return rows.map((a) => ({
       id: a.id,
       title: a.title,
@@ -163,6 +168,7 @@ export class CatalogAdminService {
       status: a.status,
       upc: a.upc,
       explicit: a.explicit,
+      coverUrl: (a.coverAssetId && covers.get(a.coverAssetId)) || null,
     }));
   }
 
@@ -174,6 +180,7 @@ export class CatalogAdminService {
       if (patch[k] !== undefined) (data as Record<string, unknown>)[k] = patch[k];
     if (patch.releaseAt !== undefined)
       data.releaseAt = patch.releaseAt ? new Date(patch.releaseAt) : null;
+    if (patch.coverUploadId !== undefined) data.coverAssetId = patch.coverUploadId;
     if (patch.status !== undefined)
       Object.assign(
         data,
@@ -188,6 +195,7 @@ export class CatalogAdminService {
       async (tx) => {
         if (patch.slug && patch.slug !== before.slug)
           await this.redirect(tx, 'album', before.slug, id);
+        if (patch.coverUploadId) await this.attachCover(tx, user, patch.coverUploadId, id);
         await tx.album.update({ where: { id }, data });
         if (patch.status === 'taken_down') {
           await tx.track.updateMany({
@@ -223,6 +231,23 @@ export class CatalogAdminService {
         (a) => a.id === id,
       ) ?? { id }
     );
+  }
+
+  /** Jonli relizda muqova faqat tayyor rasmga almashadi — aks holda tinglovchi ochilmaydigan havolani ko'rardi. */
+  private async attachCover(
+    tx: Prisma.TransactionClient,
+    user: AuthUser,
+    assetId: string,
+    albumId: string,
+  ) {
+    const own = { type: 'album', id: albumId };
+    const asset = await tx.mediaAsset.findFirst({ where: { id: assetId, uploadedById: user.id } });
+    if (asset?.status === 'failed')
+      throw Errors.badRequest('INVALID_COVER_ASSET', 'Muqova rasmi yaroqsiz');
+    const ready = await this.uploads.requireUploaded(tx, user.id, assetId, 'cover', own);
+    if (ready.status !== 'ready')
+      throw Errors.conflict('COVER_NOT_READY', 'Muqova hali qayta ishlanmoqda');
+    await this.uploads.attach(tx, [assetId], own);
   }
 
   // ------------------------------------------------------------------ treklar

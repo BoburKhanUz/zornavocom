@@ -309,6 +309,7 @@ export const catalogArtists: CatalogArtist[] = ARTISTS.map((name, i) => ({
 }));
 export interface CatalogAlbum {
   id: string;
+  coverUrl?: string | null;
   title: string;
   artist: string;
   type: 'single' | 'ep' | 'album';

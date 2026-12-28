@@ -31,6 +31,7 @@ import { getApi } from '@/lib/api';
 import { useUpdateRow } from '@/lib/hooks';
 import { useSession } from '@/components/session';
 import { ResourceTable } from '@/components/resource-table';
+import { EditAlbumDialog, EditTrackDialog } from '@/components/catalog-edit-dialogs';
 import { TrackTagsDialog } from '@/components/oqim/track-tags-dialog';
 import type { CatalogAlbum, CatalogArtist, CatalogTrack } from '@/lib/mock-data';
 
@@ -105,6 +106,8 @@ export default function CatalogPage() {
   const updGenre = useUpdateRow('genres');
   const [genre, setGenre] = useState<Genre | 'new' | null>(null);
   const [tagsFor, setTagsFor] = useState<{ id: string; title: string } | null>(null);
+  const [album, setAlbum] = useState<CatalogAlbum | null>(null);
+  const [track, setTrack] = useState<CatalogTrack | null>(null);
   const undo = t('common.undo');
   const statusFilter = <T extends { status: string }>(): FilterDef<T>[] => [
     {
@@ -305,6 +308,18 @@ export default function CatalogPage() {
                 cell: (a) => <StatusBadge status={a.status} />,
               },
             ]}
+            rowActions={(a) =>
+              edit && (
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  aria-label={`${t('common.edit')}: ${a.title}`}
+                  onClick={() => setAlbum(a)}
+                >
+                  <Pencil /> {t('common.edit')}
+                </Button>
+              )
+            }
           />
         </TabsContent>
         <TabsContent value="tracks">
@@ -375,6 +390,15 @@ export default function CatalogPage() {
             rowActions={(a) =>
               edit && (
                 <>
+                  <Button
+                    size="icon-sm"
+                    variant="ghost"
+                    aria-label={`${t('common.edit')}: ${a.title}`}
+                    title={t('common.edit')}
+                    onClick={() => setTrack(a)}
+                  >
+                    <Pencil />
+                  </Button>
                   <Button
                     size="icon-sm"
                     variant="ghost"
@@ -507,6 +531,8 @@ export default function CatalogPage() {
         </TabsContent>
       </Tabs>
       <GenreDialog genre={genre} onClose={() => setGenre(null)} />
+      <EditAlbumDialog key={album?.id ?? 'album'} album={album} onClose={() => setAlbum(null)} />
+      <EditTrackDialog key={track?.id ?? 'track'} track={track} onClose={() => setTrack(null)} />
       <TrackTagsDialog track={tagsFor} onClose={() => setTagsFor(null)} />
     </>
   );

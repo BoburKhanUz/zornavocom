@@ -146,6 +146,7 @@ export const apiErrorMessagesUzCyrl: Record<string, string> = {
   "INVALID_ACCESS_TOKEN": "Сессия тугаган. Қайтадан киринг",
   "INVALID_APPLE_TOKEN": "Apple орқали кириб бўлмади. Қайта уриниб кўринг",
   "INVALID_AVATAR_ASSET": "Расм топилмади ёки ҳали юкланмаган",
+  "COVER_NOT_READY": "Муқова ҳали қайта ишланмоқда. Бироздан кейин сақланг",
   "INVALID_COVER_ASSET": "Муқова файли топилмади ёки ҳали юкланмаган",
   "INVALID_CREDENTIALS": "Email ёки парол нотўғри",
   "INVALID_CURSOR": "Рўйхат эскирган. Саҳифани янгиланг",

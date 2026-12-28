@@ -28,6 +28,7 @@ const REVERTABLE: Record<string, readonly string[]> = {
     'upc',
     'releaseAt',
     'genreId',
+    'coverAssetId',
     'status',
     'takenDownAt',
     'takedownReason',

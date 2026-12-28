@@ -188,6 +188,8 @@ export const catalogAlbumPatchSchema = z
       .nullable(),
     releaseAt: isoDate.nullable(),
     genreId: uuid.nullable(),
+    /** Yangi muqova: `POST /admin/catalog/uploads` orqali yuklangan va qayta ishlangan rasm. */
+    coverUploadId: uuid,
     status: z.enum(['published', 'taken_down']),
     takedownReason: z.enum(TAKEDOWN_REASONS),
   })

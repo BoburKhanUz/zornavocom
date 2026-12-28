@@ -239,6 +239,54 @@ describe('Admin reliz yuklash', () => {
     });
   });
 
+  it("tahrir: chiqqan relizning nomi va muqovasi almashadi, muqova faqat tayyor bo'lgach; tarixdan qaytariladi", async () => {
+    const r = await post('/releases', await release(await artist('Tahrir')));
+    const albumId = r.json().release.id as string;
+    await fx.prisma.album.update({ where: { id: albumId }, data: { status: 'published' } });
+    const old = await fx.prisma.album.findUniqueOrThrow({ where: { id: albumId } });
+    const patch = (payload: object, at = cat.at) =>
+      http({
+        method: 'PATCH',
+        url: `/admin/catalog/albums/${albumId}`,
+        headers: bearer(at),
+        payload,
+      });
+    const coverUploadId = await upload('cover');
+    expect((await patch({ coverUploadId }, reader.at)).statusCode).toBe(403);
+    const early = await patch({ title: 'Yangi nom', coverUploadId });
+    expect([early.statusCode, early.json().code]).toEqual([409, 'COVER_NOT_READY']);
+    // Muqova tayyor bo'lmasa, nom ham o'zgarmaydi (yarim saqlanish yo'q)
+    expect(await fx.prisma.album.findUniqueOrThrow({ where: { id: albumId } })).toMatchObject({
+      title: old.title,
+      coverAssetId: old.coverAssetId,
+    });
+    await fx.prisma.mediaAsset.update({
+      where: { id: coverUploadId },
+      data: { status: 'ready', storageKey: 'img/x/1/display.jpg' },
+    });
+    const ok = await patch({ title: 'Yangi nom', coverUploadId });
+    expect(ok.statusCode).toBe(200);
+    expect(ok.json()).toMatchObject({ title: 'Yangi nom' });
+    expect(ok.json().coverUrl).toMatch(/img\/x\/1\/display\.jpg$/);
+    // Boshqa relizga tegishli yoki yaroqsiz rasm olinmaydi
+    const other = (await post('/releases', await release(await artist('Boshqa')))).json().release
+      .id as string;
+    const taken = await fx.prisma.album.findUniqueOrThrow({ where: { id: other } });
+    expect((await patch({ coverUploadId: taken.coverAssetId })).statusCode).toBe(409);
+    const bad = await upload('cover');
+    await fx.prisma.mediaAsset.update({ where: { id: bad }, data: { status: 'failed' } });
+    expect((await patch({ coverUploadId: bad })).json().code).toBe('INVALID_COVER_ASSET');
+    const change = await fx.prisma.entityChange.findFirstOrThrow({
+      where: { entityId: albumId, source: 'admin' },
+      orderBy: { createdAt: 'desc' },
+    });
+    expect((await post(`/history/${change.id}/revert`, {})).statusCode).toBeLessThan(300);
+    expect(await fx.prisma.album.findUniqueOrThrow({ where: { id: albumId } })).toMatchObject({
+      title: old.title,
+      coverAssetId: old.coverAssetId,
+    });
+  });
+
   it("sana: kelajak — rejalashtiriladi, o'tgan sana — faqat ko'rsatiladi", async () => {
     const artistId = await artist('Sana Artist');
     const future = await post(

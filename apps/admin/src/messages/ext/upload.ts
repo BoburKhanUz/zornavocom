@@ -2,6 +2,13 @@ import type { DeepStrings } from '@zornavo/panel-ui';
 
 /** "Qo'shiq qo'shish" sahifasi matnlari. Asosiy lug'atga `xUpload`. */
 export const uploadUz = {
+  edit: {
+    album: 'Relizni tahrirlash',
+    track: 'Qoʻshiqni tahrirlash',
+    albumHint: 'Bitta qoʻshiqli relizda qoʻshiq nomini «Treklar» boʻlimida alohida oʻzgartiring.',
+    coverWait: 'Muqova tayyorlanmoqda, oynani yopmang…',
+    saved: 'Saqlandi. Saytda bir daqiqa ichida yangilanadi.',
+  },
   nav: 'Qoʻshiq qoʻshish',
   title: 'Qoʻshiq qoʻshish',
   subtitle:
@@ -86,6 +93,13 @@ export const uploadUz = {
 };
 
 export const uploadRu: DeepStrings<typeof uploadUz> = {
+  edit: {
+    album: 'Изменить релиз',
+    track: 'Изменить песню',
+    albumHint: 'Название самой песни меняется отдельно, во вкладке «Треки».',
+    coverWait: 'Обложка обрабатывается, не закрывайте окно…',
+    saved: 'Сохранено. На сайте обновится в течение минуты.',
+  },
   nav: 'Добавить песню',
   title: 'Добавить песню',
   subtitle: 'Выберите артиста, загрузите аудио и обложку. Релиз публикуется после обработки аудио.',
@@ -167,6 +181,13 @@ export const uploadRu: DeepStrings<typeof uploadUz> = {
 };
 
 export const uploadEn: DeepStrings<typeof uploadUz> = {
+  edit: {
+    album: 'Edit release',
+    track: 'Edit song',
+    albumHint: 'The song’s own title is changed separately, in the Tracks tab.',
+    coverWait: 'Processing the cover, keep this window open…',
+    saved: 'Saved. The site updates within a minute.',
+  },
   nav: 'Add a song',
   title: 'Add a song',
   subtitle:
