@@ -17,6 +17,8 @@
     "loading": "Loading…",
     "explicit": "Explicit",
     "verified": "Verified",
+    "aiArtist": "AI artist",
+    "aiTrack": "AI-generated song",
     "tracks": "{count, plural, one {# song} other {# songs}}",
     "dot": "•"
   },

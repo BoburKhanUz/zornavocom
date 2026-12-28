@@ -86,7 +86,16 @@ export function contentApi(c: Client) {
       case 'catalogArtists':
         return c.patch(
           base,
-          pick(patch, ['name', 'slug', 'bio', 'verified', 'autoApprove', 'isClaimable', 'status']),
+          pick(patch, [
+            'name',
+            'slug',
+            'bio',
+            'verified',
+            'ai',
+            'autoApprove',
+            'isClaimable',
+            'status',
+          ]),
         );
       case 'albums':
         return c.patch(
@@ -112,6 +121,7 @@ export function contentApi(c: Client) {
             'version',
             'isrc',
             'explicit',
+            'ai',
             'genreId',
             'commentsEnabled',
             'status',

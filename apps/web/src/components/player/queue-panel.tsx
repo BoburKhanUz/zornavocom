@@ -20,7 +20,7 @@ import { CSS } from '@dnd-kit/utilities';
 import { AnimatePresence, motion } from 'motion/react';
 import { GripVertical, ListMusic, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { ExplicitBadge } from '@/components/ui/badges';
+import { AiBadge, ExplicitBadge } from '@/components/ui/badges';
 import { CoverImage } from '@/components/ui/cover-image';
 import { Equalizer } from '@/components/ui/equalizer';
 import { IconButton } from '@/components/ui/icon-button';
@@ -95,6 +95,7 @@ function QueueRow({
           </span>
           <span className="flex items-center gap-1.5 truncate text-xs text-fg-2">
             {track.explicit && <ExplicitBadge />}
+            {track.ai && <AiBadge />}
             <span className="truncate">{track.artists.map((a) => a.name).join(', ')}</span>
           </span>
         </span>

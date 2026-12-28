@@ -42,7 +42,7 @@ export const ALLOW: RegExp[] = [
   /\b(Zo[ʻ'‘’]rNavo|Zornavo)( Studio| Admin| Premium| Wrapped)?\b/g,
   /\b(Premium|Duo|Family|Lossless|Wrapped)\b/g,
   /\b(Click|Payme|Uzum|Visa|Mastercard|Humo|Uzcard|Google|Apple|Telegram|Instagram|YouTube|TikTok|Facebook|Spotify|Eskiz|Expo|Cloudflare|Turnstile|E-IMZO)\b/g,
-  /\b(ISRC|UPC|ISWC|IPI|HLS|AAC|FLAC|WAV|MP3|LUFS|CSV|PDF|JSON|API|URL|SMS|OTP|TOTP|2FA|MFA|QR|IP|ID|UZS|USD|EUR|RUB|CDN|DNS|SMTP|S3|JWT|HMAC|iOS|Android|Web|OK|PRO|BETA|DEV|kbps|Hz|kHz|dB|px|ms|KB|MB|GB|TB)\b/g,
+  /\b(AI|ISRC|UPC|ISWC|IPI|HLS|AAC|FLAC|WAV|MP3|LUFS|CSV|PDF|JSON|API|URL|SMS|OTP|TOTP|2FA|MFA|QR|IP|ID|UZS|USD|EUR|RUB|CDN|DNS|SMTP|S3|JWT|HMAC|iOS|Android|Web|OK|PRO|BETA|DEV|kbps|Hz|kHz|dB|px|ms|KB|MB|GB|TB)\b/g,
   /\b(uz-Latn|uz-Cyrl|ru|en)\b/g,
   /(O['ʻ‘]zbek(cha)?|Ўзбек(ча)?|Русский|English)/g, // tillar o'z nomida (endonim) — tarjima qilinmaydi
   /\b[\w-]+(\.[\w-]+)*\.(uz|com|ru|net|org|io)\b/g, // domenlar

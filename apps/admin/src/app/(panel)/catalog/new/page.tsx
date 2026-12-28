@@ -47,6 +47,7 @@ interface TrackState {
   composer: string;
   lyricist: string;
   explicit: boolean;
+  ai: boolean;
   durationSec: number;
   uploadId: string | null;
   status: 'uploading' | 'done' | 'error';
@@ -82,6 +83,7 @@ function NewRelease({ onAnother }: { onAnother: () => void }) {
   const genres = useQuery({ queryKey: ['res', 'genres'], queryFn: () => getApi().list('genres') });
   const [artist, setArtist] = useState<PickOption | null>(null);
   const [newArtist, setNewArtist] = useState<string | null>(null);
+  const [newArtistAi, setNewArtistAi] = useState(false);
   const [creating, setCreating] = useState(false);
   const [title, setTitle] = useState('');
   const [chosenType, setType] = useState<ReleaseType | null>(null);
@@ -153,6 +155,7 @@ function NewRelease({ onAnother }: { onAnother: () => void }) {
           composer: '',
           lyricist: '',
           explicit: false,
+          ai: false,
           durationSec: 0,
           uploadId: null,
           status: 'uploading',
@@ -205,9 +208,10 @@ function NewRelease({ onAnother }: { onAnother: () => void }) {
     if (!name) return;
     setCreating(true);
     try {
-      const a = await api.createArtist(name);
+      const a = await api.createArtist(name, newArtistAi);
       setArtist({ id: a.id, name: a.name });
       setNewArtist(null);
+      setNewArtistAi(false);
       toast.success(t('xUpload.artistCreated', { name: a.name }));
     } catch (e) {
       toast.error(errorText(e, t));
@@ -259,6 +263,7 @@ function NewRelease({ onAnother }: { onAnother: () => void }) {
           tracks: tracks.map((x) => ({
             title: x.title.trim(),
             explicit: x.explicit,
+            ai: x.ai || undefined,
             isrc: x.isrc.trim() || undefined,
             durationSec: x.durationSec || undefined,
             audioUploadId: x.uploadId!,
@@ -347,6 +352,13 @@ function NewRelease({ onAnother }: { onAnother: () => void }) {
                       onChange={(e) => setNewArtist(e.target.value)}
                     />
                   </Field>
+                  <label className="flex min-h-10 cursor-pointer items-center gap-2 text-sm text-fg">
+                    <Checkbox
+                      checked={newArtistAi}
+                      onCheckedChange={(v) => setNewArtistAi(v === true)}
+                    />
+                    {t('xAi.artist')}
+                  </label>
                   <div className="flex gap-2">
                     <Button size="sm" type="submit" disabled={!newArtist.trim() || creating}>
                       {t('xUpload.artistCreate')}
@@ -417,13 +429,22 @@ function NewRelease({ onAnother }: { onAnother: () => void }) {
                     </Field>
                   </div>
                   <div className="flex items-center justify-between gap-2">
-                    <label className="flex min-h-10 cursor-pointer items-center gap-2 text-sm text-fg-muted">
-                      <Checkbox
-                        checked={x.explicit}
-                        onCheckedChange={(v) => patchTrack(x.key, { explicit: v === true })}
-                      />
-                      {t('xUpload.explicit')}
-                    </label>
+                    <span className="flex flex-wrap items-center gap-x-5">
+                      <label className="flex min-h-10 cursor-pointer items-center gap-2 text-sm text-fg-muted">
+                        <Checkbox
+                          checked={x.explicit}
+                          onCheckedChange={(v) => patchTrack(x.key, { explicit: v === true })}
+                        />
+                        {t('xUpload.explicit')}
+                      </label>
+                      <label className="flex min-h-10 cursor-pointer items-center gap-2 text-sm text-fg-muted">
+                        <Checkbox
+                          checked={x.ai}
+                          onCheckedChange={(v) => patchTrack(x.key, { ai: v === true })}
+                        />
+                        {t('xAi.track')}
+                      </label>
+                    </span>
                     {tracks.length > 1 && (
                       <span className="flex gap-1">
                         <Button

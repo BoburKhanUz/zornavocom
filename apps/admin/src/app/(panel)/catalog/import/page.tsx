@@ -1,17 +1,20 @@
 'use client';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import {
   AlertTriangle,
   CheckCircle2,
   Download,
   FileAudio,
   FileSpreadsheet,
+  FolderOpen,
   ImageIcon,
   RotateCcw,
   XCircle,
 } from 'lucide-react';
-import { COVER_MIN_SIZE, type RELEASE_LANGUAGES } from '@zornavo/shared';
+import { COVER_MIN_SIZE, RELEASE_LANGUAGES } from '@zornavo/shared';
 import {
+  ApiRequestError,
   Badge,
   Button,
   Callout,
@@ -19,9 +22,11 @@ import {
   CardBody,
   CardHeader,
   Checkbox,
+  Field,
   FileDrop,
   PageHeader,
   Progress,
+  Select,
   Stepper,
   cn,
   downloadBlob,
@@ -29,25 +34,32 @@ import {
   formatBytes,
   readImageSize,
   toast,
+  validateFile,
 } from '@zornavo/panel-ui';
 import { useT } from '@/lib/i18n';
+import { getApi } from '@/lib/api';
 import { useSession } from '@/components/session';
 import { errorText } from '@/lib/api-ext/error-text';
 import { releaseTypeFor, releaseUploadApi } from '@/lib/api-ext/release-upload';
 import {
+  FileIndex,
+  addFiles,
   importRows,
   importableReleases,
   isExplicit,
   mergeServerReport,
   parseCsv,
+  resolveFiles,
   SAMPLE_CSV,
   toServerCsv,
   validateImport,
   withCoverIssues,
+  type FileMap,
   type ImportIssue,
   type ImportRelease,
   type ImportReport,
 } from '@/lib/bulk-import';
+import { folderCsv, rowsFromFolder, type FolderLayout } from '@/lib/folder-csv';
 
 type Lang = (typeof RELEASE_LANGUAGES)[number];
 interface Job extends ImportRelease {
@@ -56,15 +68,116 @@ interface Job extends ImportRelease {
   progress: number;
   error?: string;
 }
-type Files = Map<string, File>;
+type Files = FileMap;
 /** Bitta reliz ichida bir vaqtda yuklanadigan audio soni. */
 const PARALLEL = 2;
+/** Bir vaqtda yuklanadigan relizlar soni (singllar ko'p arxiv ketma-ket kutib turmasligi uchun). */
+const RELEASES_PARALLEL = 2;
+/** Tarmoq uzilganda fayl shu kutishlardan keyin yana uriniladi (ms). */
+const RETRY_DELAYS = [2_000, 8_000];
 
-const addFiles = (prev: Files, list: File[]): Files => {
-  const next = new Map(prev);
-  for (const f of list) next.set(f.name.toLowerCase(), f);
-  return next;
-};
+/** Tanlangan papkadan CSV tuzish: tuzilish, janr va til tanlanadi, natija jadval o'rniga qo'yiladi. */
+function FolderTable({
+  audio,
+  covers,
+  onCsv,
+}: {
+  audio: Files;
+  covers: Files;
+  onCsv: (text: string) => void;
+}) {
+  const { t, locale } = useT();
+  const genres = useQuery({ queryKey: ['res', 'genres'], queryFn: () => getApi().list('genres') });
+  const [layout, setLayout] = useState<FolderLayout>('albums');
+  const [genre, setGenre] = useState('');
+  const [language, setLanguage] = useState<Lang>('uz');
+  const rows = useMemo(() => rowsFromFolder(audio, covers, layout), [audio, covers, layout]);
+  const count = (v: string[]) => new Set(v.map((x) => x.toLowerCase())).size;
+  const noCover = rows.filter((r) => !r.cover).length;
+  return (
+    <div className="flex flex-col gap-3 border-t border-line pt-4">
+      <div>
+        <p className="font-semibold text-fg">{t('xTable.title')}</p>
+        <p className="mt-1 text-sm text-fg-muted">{t('xTable.hint')}</p>
+      </div>
+      <div className="grid gap-3 sm:grid-cols-3">
+        <Field label={t('xTable.layout')}>
+          <Select
+            value={layout}
+            onValueChange={(v) => setLayout(v as FolderLayout)}
+            aria-label={t('xTable.layout')}
+            options={(['albums', 'singles'] as const).map((v) => ({
+              value: v,
+              label: t(`xTable.layouts.${v}`),
+            }))}
+          />
+        </Field>
+        <Field label={t('xUpload.genre')}>
+          <Select
+            value={genre}
+            onValueChange={setGenre}
+            aria-label={t('xUpload.genre')}
+            placeholder={t('xTable.choose')}
+            options={(genres.data ?? [])
+              .filter((g) => g.active)
+              .map((g) => g.names[locale] || g.names['uz-Latn'])
+              .map((name) => ({ value: name, label: name }))}
+          />
+        </Field>
+        <Field label={t('xUpload.language')}>
+          <Select
+            value={language}
+            onValueChange={(v) => setLanguage(v as Lang)}
+            aria-label={t('xUpload.language')}
+            options={RELEASE_LANGUAGES.map((v) => ({ value: v, label: t(`xUpload.langs.${v}`) }))}
+          />
+        </Field>
+      </div>
+      <div className="overflow-x-auto rounded-xl border border-line">
+        <table className="w-full text-sm">
+          <thead className="bg-bg-raised text-left text-xs uppercase tracking-wide text-fg-subtle">
+            <tr>
+              {(['artist', 'release', 'track'] as const).map((c) => (
+                <th key={c} className="px-4 py-2 font-medium">
+                  {t(`xTable.cols.${c}`)}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-line">
+            {rows.slice(0, 5).map((r) => (
+              <tr key={r.audio}>
+                {[r.artist, r.release, r.title].map((v, i) => (
+                  <td key={i} className={cn('px-4 py-2', v ? 'text-fg' : 'text-red-300')}>
+                    {v || '—'}
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p className="text-sm text-fg-muted">
+        {t('xTable.summary', {
+          artists: count(rows.map((r) => r.artist).filter(Boolean)),
+          releases: count(rows.map((r) => `${r.artist}/${r.release}`)),
+          tracks: rows.length,
+        })}
+        {noCover > 0 && (
+          <span className="text-amber-300"> {t('xTable.noCover', { count: noCover })}</span>
+        )}
+      </p>
+      <Button
+        className="self-start"
+        variant="secondary"
+        disabled={!genre}
+        onClick={() => onCsv(folderCsv(rows, { genre, language }))}
+      >
+        <FileSpreadsheet /> {t('xTable.make')}
+      </Button>
+    </div>
+  );
+}
 
 function FilesCard({
   kind,
@@ -117,6 +230,7 @@ export default function ImportPage() {
   const [report, setReport] = useState<ImportReport | null>(null);
   const [jobs, setJobs] = useState<Job[]>([]);
   const [newArtists, setNewArtists] = useState<string[]>([]);
+  const [newArtistsAi, setNewArtistsAi] = useState(false);
   const [rights, setRights] = useState(false);
   const [checking, setChecking] = useState(false);
   const [running, setRunning] = useState(false);
@@ -124,12 +238,40 @@ export default function ImportPage() {
   const artistIds = useRef(new Map<string, string>());
   /** Qayta urinishda yuklangan fayl yana yuborilmaydi: `reliz|fayl` → uploadId. */
   const uploaded = useRef(new Map<string, string>());
+  const folder = useRef<HTMLInputElement>(null);
+
+  /** Butun papka: audio va rasmlar ajratib olinadi, boshqa fayllar e'tiborsiz qoladi. */
+  const pickFolder = (list: FileList | null) => {
+    const all = Array.from(list ?? []).filter((f) => !f.name.startsWith('.'));
+    const a = all.filter((f) => validateFile(f, 'audio').ok);
+    const c = all.filter((f) => validateFile(f, 'cover').ok);
+    setAudio((p) => addFiles(p, a));
+    setCovers((p) => addFiles(p, c));
+    toast.success(t('import.folderFound', { audio: a.length, covers: c.length }));
+  };
 
   useEffect(() => {
     if (!running) return;
     const h = (e: BeforeUnloadEvent) => e.preventDefault();
     window.addEventListener('beforeunload', h);
-    return () => window.removeEventListener('beforeunload', h);
+    // Uzoq yuklashda kompyuter uxlab qolmasin (brauzer qo'llamasa — jim o'tadi)
+    let lock: WakeLockSentinel | null = null;
+    let ended = false;
+    const awake = () => {
+      if (document.visibilityState !== 'visible') return;
+      void navigator.wakeLock?.request('screen').then(
+        (l) => (ended ? void l.release() : (lock = l)),
+        () => undefined,
+      );
+    };
+    awake();
+    document.addEventListener('visibilitychange', awake);
+    return () => {
+      ended = true;
+      window.removeEventListener('beforeunload', h);
+      document.removeEventListener('visibilitychange', awake);
+      void lock?.release();
+    };
   }, [running]);
 
   const issueText = (i: ImportIssue) => {
@@ -142,17 +284,15 @@ export default function ImportPage() {
     setChecking(true);
     try {
       const raw = parseCsv(csv.text);
-      const rows = importRows(raw);
-      let rep = validateImport(raw, {
-        audio: new Set(audio.keys()),
-        cover: new Set(covers.keys()),
-      });
+      const files = {
+        audio: new FileIndex(new Set(audio.keys())),
+        cover: new FileIndex(new Set(covers.keys())),
+      };
+      const rows = resolveFiles(importRows(raw), files);
+      let rep = validateImport(raw, files);
       const genres = new Map<number, string>();
       if (!rep.missingColumns.length && rows.length) {
-        const server = await api.checkCsv(
-          toServerCsv(rows),
-          [...audio.values(), ...covers.values()].map((f) => f.name),
-        );
+        const server = await api.checkCsv(toServerCsv(rows), [...audio.keys(), ...covers.keys()]);
         artistIds.current = new Map();
         for (const r of server.rows) {
           const row = rows[r.row - 2];
@@ -194,7 +334,9 @@ export default function ImportPage() {
     rows: ReturnType<typeof importRows>,
   ): Promise<ImportReport> => {
     const bad = new Set<string>();
+    const used = new Set(rows.map((r) => r.cover));
     for (const [name, f] of covers) {
+      if (!used.has(name)) continue;
       const { width, height } = await readImageSize(f).catch(() => ({ width: 0, height: 0 }));
       if (width !== height || width < COVER_MIN_SIZE) bad.add(name);
     }
@@ -210,12 +352,22 @@ export default function ImportPage() {
     name: string,
     onProgress: (f: number) => void,
   ): Promise<string> => {
-    const id = `${job.key}|${name.toLowerCase()}`;
+    const id = `${job.key}|${name}`;
     const have = uploaded.current.get(id);
     if (have) return have;
-    const file = (kind === 'audio' ? audio : covers).get(name.toLowerCase());
+    const file = (kind === 'audio' ? audio : covers).get(name);
     if (!file) throw new Error('FILE_MISSING');
-    const up = await api.upload(kind, file, onProgress);
+    let up = '';
+    for (let n = 0; !up; n++)
+      try {
+        up = await api.upload(kind, file, onProgress);
+      } catch (e) {
+        // Server rad etgan fayl (4xx) qayta yuborilmaydi — faqat tarmoq, 5xx va "juda ko'p so'rov"
+        const rejected =
+          e instanceof ApiRequestError && e.status >= 400 && e.status < 500 && e.status !== 429;
+        if (rejected || n >= RETRY_DELAYS.length) throw e;
+        await new Promise((r) => setTimeout(r, RETRY_DELAYS[n]));
+      }
     uploaded.current.set(id, up);
     return up;
   };
@@ -263,17 +415,35 @@ export default function ImportPage() {
     }
   };
 
-  const run = async (list: Job[]) => {
+  /** Javobi yetib kelmagan reliz serverda yaratilgan bo'lishi mumkin: qayta urinishdan oldin so'raladi. */
+  const withoutExisting = async (list: Job[]): Promise<Job[]> => {
+    const rows = list.flatMap((j) => j.rows.map((r) => ({ key: j.key, r })));
+    const server = await api.checkCsv(toServerCsv(rows.map((x) => x.r)), []);
+    const done = new Set(
+      server.rows.filter((r) => r.existingReleaseId).map((r) => rows[r.row - 2]?.key),
+    );
+    for (const key of done)
+      if (key) patchJob(key, { state: 'sent', progress: 1, error: undefined });
+    return list.filter((j) => !done.has(j.key));
+  };
+
+  const run = async (all: Job[], retry = false) => {
     setRunning(true);
     try {
+      const list = retry ? await withoutExisting(all) : all;
       // Avval artistlar: qayta tasdiqlash (step-up) so'ralsa — import boshida, o'rtasida emas.
       for (const name of newArtists) {
         const key = name.toLowerCase();
         if (!artistIds.current.has(key))
-          artistIds.current.set(key, (await api.createArtist(name)).id);
+          artistIds.current.set(key, (await api.createArtist(name, newArtistsAi)).id);
       }
       setStep(2);
-      for (const job of list) await importOne(job);
+      let next = 0;
+      await Promise.all(
+        Array.from({ length: RELEASES_PARALLEL }, async () => {
+          while (next < list.length) await importOne(list[next++]!);
+        }),
+      );
     } catch (e) {
       toast.error(errorText(e, t));
     } finally {
@@ -350,11 +520,67 @@ export default function ImportPage() {
                 }
               />
               {csv && (
-                <p className="flex items-center gap-2 text-sm text-fg">
+                <p className="flex flex-wrap items-center gap-2 text-sm text-fg">
                   <CheckCircle2 className="size-4 text-emerald-400" /> {csv.name} ·{' '}
                   {formatBytes(csv.size)}
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    onClick={() =>
+                      downloadBlob(
+                        csv.name,
+                        new Blob([`\ufeff${csv.text.replace(/^\ufeff/, '')}`], {
+                          type: 'text/csv;charset=utf-8',
+                        }),
+                      )
+                    }
+                  >
+                    <Download /> {t('xTable.download')}
+                  </Button>
                 </p>
               )}
+            </CardBody>
+          </Card>
+          <Card className="lg:col-span-2">
+            <CardBody className="flex flex-col gap-4">
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <div className="min-w-0">
+                  <p className="font-semibold text-fg">{t('import.folder')}</p>
+                  <p className="mt-1 text-sm text-fg-muted">{t('import.folderHint')}</p>
+                </div>
+                <Button
+                  variant="secondary"
+                  className="shrink-0"
+                  onClick={() => folder.current?.click()}
+                >
+                  <FolderOpen /> {t('import.folderPick')}
+                </Button>
+              </div>
+              {audio.size > 0 && (
+                <FolderTable
+                  audio={audio}
+                  covers={covers}
+                  onCsv={(text) => {
+                    setCsv({ name: 'arxiv.csv', size: new Blob([text]).size, text });
+                    toast.success(t('xTable.made'));
+                  }}
+                />
+              )}
+              <input
+                ref={(el) => {
+                  folder.current = el;
+                  el?.setAttribute('webkitdirectory', '');
+                }}
+                type="file"
+                multiple
+                className="sr-only"
+                tabIndex={-1}
+                aria-label={t('import.folderPick')}
+                onChange={(e) => {
+                  pickFolder(e.target.files);
+                  e.target.value = '';
+                }}
+              />
             </CardBody>
           </Card>
           <FilesCard kind="audio" files={audio} onChange={setAudio} />
@@ -444,9 +670,19 @@ export default function ImportPage() {
               </table>
             </div>
           </Card>
+          {report.skipped.size > 0 && (
+            <Callout tone="info">{t('import.already', { count: report.skipped.size })}</Callout>
+          )}
           {newArtists.length > 0 && (
             <Callout tone="warning">
               {t('import.newArtists', { names: newArtists.join(', ') })}
+              <label className="mt-2 flex min-h-10 cursor-pointer items-center gap-3 text-fg">
+                <Checkbox
+                  checked={newArtistsAi}
+                  onCheckedChange={(v) => setNewArtistsAi(v === true)}
+                />
+                {t('xAi.newArtists')}
+              </label>
             </Callout>
           )}
           {!canWrite && <Callout tone="warning">{t('import.noWrite')}</Callout>}
@@ -545,7 +781,7 @@ export default function ImportPage() {
                   <Download /> {t('import.downloadReport')}
                 </Button>
                 {failed.length > 0 && (
-                  <Button variant="secondary" onClick={() => void run(failed)}>
+                  <Button variant="secondary" onClick={() => void run(failed, true)}>
                     <RotateCcw /> {t('import.retry')}
                   </Button>
                 )}

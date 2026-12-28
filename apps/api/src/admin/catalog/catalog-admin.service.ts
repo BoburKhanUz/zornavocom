@@ -61,6 +61,7 @@ export class CatalogAdminService {
         name: true,
         slug: true,
         verifiedAt: true,
+        isAi: true,
         autoApprove: true,
         isClaimable: true,
         status: true,
@@ -75,6 +76,7 @@ export class CatalogAdminService {
       name: a.name,
       slug: a.slug,
       verified: Boolean(a.verifiedAt),
+      ai: a.isAi,
       labels: a.labelLinks.map((l) => l.label.name),
       tracks: a._count.trackArtists,
       listeners: a.monthlyListeners,
@@ -93,6 +95,7 @@ export class CatalogAdminService {
     if (patch.name !== undefined) data.name = patch.name;
     if (patch.slug !== undefined) data.slug = patch.slug;
     if (patch.bio !== undefined) data.bio = patch.bio;
+    if (patch.ai !== undefined) data.isAi = patch.ai;
     if (patch.autoApprove !== undefined) data.autoApprove = patch.autoApprove;
     if (patch.isClaimable !== undefined) data.isClaimable = patch.isClaimable;
     if (patch.verified !== undefined)
@@ -241,10 +244,14 @@ export class CatalogAdminService {
         durationMs: true,
         playCount: true,
         explicit: true,
+        isAi: true,
         isrc: true,
         status: true,
         genre: { select: { slug: true, nameI18n: true } },
-        artists: { select: { artist: { select: { name: true } } }, orderBy: { position: 'asc' } },
+        artists: {
+          select: { artist: { select: { name: true, isAi: true } } },
+          orderBy: { position: 'asc' },
+        },
         releaseTracks: { select: { album: { select: { title: true } } }, take: 1 },
       },
     });
@@ -258,10 +265,11 @@ export class CatalogAdminService {
     durationMs: number;
     playCount: bigint;
     explicit: boolean;
+    isAi: boolean;
     isrc: string | null;
     status: string;
     genre: { slug: string; nameI18n: Prisma.JsonValue } | null;
-    artists: { artist: { name: string } }[];
+    artists: { artist: { name: string; isAi: boolean } }[];
     releaseTracks: { album: { title: string } }[];
   }) {
     const gn = (t.genre?.nameI18n ?? {}) as Record<string, string>;
@@ -275,6 +283,8 @@ export class CatalogAdminService {
       durationSec: Math.round(t.durationMs / 1000),
       streams: num(t.playCount),
       explicit: t.explicit,
+      ai: t.isAi,
+      artistAi: t.artists.some((x) => x.artist.isAi),
       isrc: t.isrc ?? '',
       status: t.status,
     };
@@ -294,6 +304,7 @@ export class CatalogAdminService {
       'commentsEnabled',
     ] as const)
       if (patch[k] !== undefined) (data as Record<string, unknown>)[k] = patch[k];
+    if (patch.ai !== undefined) data.isAi = patch.ai;
     if (patch.status !== undefined)
       Object.assign(
         data,
@@ -332,10 +343,11 @@ export class CatalogAdminService {
         durationMs: true,
         playCount: true,
         explicit: true,
+        isAi: true,
         isrc: true,
         status: true,
         genre: { select: { slug: true, nameI18n: true } },
-        artists: { select: { artist: { select: { name: true } } } },
+        artists: { select: { artist: { select: { name: true, isAi: true } } } },
         releaseTracks: { select: { album: { select: { title: true } } }, take: 1 },
       },
     });

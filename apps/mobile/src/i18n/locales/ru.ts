@@ -17,6 +17,8 @@ const ru: LocaleResource = {
     shufflePlay: 'Слушать вперемешку',
     explicit: 'Откровенный контент (18+)',
     verified: 'Подтверждён',
+    aiArtist: 'ИИ-артист',
+    aiTrack: 'Создано с помощью ИИ',
     undo: 'Отменить',
     soon: 'Скоро',
     share: 'Поделиться',

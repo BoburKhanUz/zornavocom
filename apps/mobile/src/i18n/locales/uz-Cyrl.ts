@@ -17,6 +17,8 @@ const uzCyrl: LocaleResource = {
     shufflePlay: 'Аралаш тинглаш',
     explicit: 'Очиқ контент (18+)',
     verified: 'Тасдиқланган',
+    aiArtist: 'AI артист',
+    aiTrack: 'AI яратган қўшиқ',
     undo: 'Бекор қилиш',
     soon: 'Тез орада',
     share: 'Улашиш',

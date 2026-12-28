@@ -19,6 +19,7 @@ import {
   TabsList,
   TabsTrigger,
   Tooltip,
+  cn,
   formatCompact,
   formatDate,
   formatDuration,
@@ -148,6 +149,7 @@ export default function CatalogPage() {
                         aria-label={t('catalog.verified')}
                       />
                     )}
+                    {a.ai && <Badge className="px-1 py-0 text-[10px]">AI</Badge>}
                   </span>
                 ),
               },
@@ -189,6 +191,24 @@ export default function CatalogPage() {
                           undoLabel: undo,
                           before: { verified: a.verified },
                         },
+                      )
+                    }
+                  />
+                ),
+              },
+              {
+                id: 'ai',
+                header: 'AI',
+                cell: (a) => (
+                  <Switch
+                    checked={a.ai}
+                    disabled={!edit}
+                    aria-label={`${a.name}: ${t('xAi.label')}`}
+                    onCheckedChange={(v) =>
+                      updArtist(
+                        a.id,
+                        { ai: v },
+                        { message: t('common.updated'), undoLabel: undo, before: { ai: a.ai } },
                       )
                     }
                   />
@@ -315,6 +335,7 @@ export default function CatalogPage() {
                   <span className="flex items-center gap-1.5 font-medium text-fg">
                     {a.title}
                     {a.explicit && <Badge className="px-1 py-0 text-[10px]">E</Badge>}
+                    {(a.ai || a.artistAi) && <Badge className="px-1 py-0 text-[10px]">AI</Badge>}
                   </span>
                 ),
               },
@@ -361,6 +382,24 @@ export default function CatalogPage() {
                     onClick={() => setTagsFor({ id: a.id, title: a.title })}
                   >
                     <Tags />
+                  </Button>
+                  <Button
+                    size="icon-sm"
+                    variant="ghost"
+                    disabled={a.artistAi}
+                    aria-pressed={a.ai || a.artistAi}
+                    aria-label={`${a.title}: ${t('xAi.label')}`}
+                    title={t(a.artistAi ? 'xAi.byArtist' : 'xAi.label')}
+                    className={cn('text-xs font-bold', (a.ai || a.artistAi) && 'text-accent')}
+                    onClick={() =>
+                      updTrack(
+                        a.id,
+                        { ai: !a.ai },
+                        { message: t('common.updated'), undoLabel: undo, before: { ai: a.ai } },
+                      )
+                    }
+                  >
+                    AI
                   </Button>
                   {a.status === 'published' ? (
                     <Button

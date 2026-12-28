@@ -7,7 +7,7 @@ import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { ExplicitBadge, VerifiedBadge } from '@/components/ui/badges';
+import { AiBadge, ExplicitBadge, VerifiedBadge } from '@/components/ui/badges';
 import { CoverImage } from '@/components/ui/cover-image';
 import { useFocusTrap } from '@/components/ui/modal';
 import { useVisibleTracks } from '@/hooks/use-visible-tracks';
@@ -26,6 +26,7 @@ interface Option {
   cover?: string | null;
   explicit?: boolean;
   verified?: boolean;
+  ai?: boolean;
   run(): void;
 }
 
@@ -80,6 +81,7 @@ export function CommandPalette() {
         subtitle: x.artists.map((a) => a.name).join(', '),
         cover: x.coverUrl,
         explicit: x.explicit,
+        ai: x.ai,
         run: playTrack(x),
       })),
       ...data.artists.slice(0, 3).map<Option>((a) => ({
@@ -89,6 +91,7 @@ export function CommandPalette() {
         subtitle: t('artist.label'),
         cover: a.avatarUrl,
         verified: a.verified,
+        ai: a.ai,
         run: go(`/artist/${a.id}`),
       })),
       ...data.albums.slice(0, 3).map<Option>((a) => ({
@@ -280,10 +283,12 @@ export function CommandPalette() {
                           >
                             <span className="truncate">{o.title}</span>
                             {o.verified && <VerifiedBadge className="size-4" />}
+                            {o.ai && o.kind === 'artist' && <AiBadge kind="artist" />}
                           </span>
                           {o.subtitle && (
                             <span className="flex items-center gap-1.5 truncate text-[13px] text-fg-2">
                               {o.explicit && <ExplicitBadge />}
+                              {o.ai && o.kind === 'track' && <AiBadge />}
                               <span className="truncate">{o.subtitle}</span>
                             </span>
                           )}

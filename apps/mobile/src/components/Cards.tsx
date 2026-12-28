@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import type { Collection } from '@/api/types';
 import { joinArtists } from '@/lib/format';
 import { colors } from '@/theme';
+import { AiBadge } from './ui/AiBadge';
 import { Cover } from './ui/Cover';
 import { Icon } from './ui/Icon';
 import { PressableScale } from './ui/PressableScale';
@@ -56,7 +57,7 @@ export function ArtistCircle({ artist, size = 112 }: { artist: ArtistSummary; si
     <PressableScale
       style={[styles.artist, { width: size }]}
       onPress={() => router.push(`/artist/${artist.id}`)}
-      accessibilityLabel={artist.name}
+      accessibilityLabel={artist.ai ? `${artist.name}, ${t('common.aiArtist')}` : artist.name}
       accessibilityRole="link"
     >
       <Cover uri={artist.avatarUrl} size={size} round />
@@ -72,6 +73,7 @@ export function ArtistCircle({ artist, size = 112 }: { artist: ArtistSummary; si
             accessibilityLabel={t('common.verified')}
           />
         ) : null}
+        {artist.ai ? <AiBadge kind="artist" /> : null}
       </View>
     </PressableScale>
   );

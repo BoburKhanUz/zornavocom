@@ -13,6 +13,7 @@ import Animated, {
 import { useTranslation } from 'react-i18next';
 import { HeartButton } from '@/components/ui/HeartButton';
 import { Cover } from '@/components/ui/Cover';
+import { AiBadge } from '@/components/ui/AiBadge';
 import { ExplicitBadge } from '@/components/ui/ExplicitBadge';
 import { PlayPauseButton } from '@/components/ui/PlayPauseButton';
 import { PressableScale } from '@/components/ui/PressableScale';
@@ -101,6 +102,7 @@ export function MiniPlayer() {
                 </Text>
                 <View style={styles.subRow}>
                   {track.explicit ? <ExplicitBadge /> : null}
+                  {track.ai ? <AiBadge /> : null}
                   <Text variant="caption" numberOfLines={1} style={styles.flex}>
                     {joinArtists(track.artists)}
                   </Text>

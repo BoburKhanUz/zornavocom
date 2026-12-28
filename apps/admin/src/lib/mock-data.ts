@@ -284,6 +284,7 @@ export interface CatalogArtist {
   id: string;
   name: string;
   verified: boolean;
+  ai: boolean;
   /** San'atkor bir nechta leyblda bo'lishi mumkin */ labels: string[];
   tracks: number;
   listeners: number;
@@ -295,6 +296,7 @@ export const catalogArtists: CatalogArtist[] = ARTISTS.map((name, i) => ({
   id: id('art', i + 1),
   name,
   verified: i < 9,
+  ai: i === 2,
   labels: [
     ...(i % 4 === 1 || i === 0 ? ['Oltin Nota Records'] : []),
     ...(i % 5 === 2 || i === 0 ? ['Tarona Music'] : []),
@@ -334,6 +336,8 @@ export interface CatalogTrack {
   durationSec: number;
   streams: number;
   explicit: boolean;
+  /** Trekning o'z belgisi. */ ai: boolean;
+  /** Artisti AI — trek belgisiz ham AI ko'rinadi. */ artistAi: boolean;
   isrc: string;
   status: 'published' | 'taken_down';
 }
@@ -347,6 +351,8 @@ export const catalogTracks: CatalogTrack[] = Array.from({ length: 80 }, (_, i) =
   durationSec: int(140, 290),
   streams: int(500, 2_500_000),
   explicit: i % 11 === 0,
+  ai: i % 13 === 0,
+  artistAi: i % ARTISTS.length === 2,
   isrc: `UZ-ZRN-26-${String(i + 1).padStart(5, '0')}`,
   status: i === 33 ? 'taken_down' : 'published',
 }));

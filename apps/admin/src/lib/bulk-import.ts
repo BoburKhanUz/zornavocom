@@ -68,6 +68,8 @@ export interface ImportReport {
   errors: number;
   issues: ImportIssue[];
   missingColumns: string[];
+  /** Allaqachon yuklangan relizlarning qatorlari: tekshirilmaydi va qayta yuborilmaydi. */
+  skipped: Set<number>;
 }
 
 const TRUE = ['true', '1', 'yes', 'ha'];
@@ -130,10 +132,73 @@ export function groupReleases(rows: ImportRow[]): ImportRelease[] {
   return [...map.values()];
 }
 
-/** Tanlangan fayllar nomi (kichik harfda). Berilmasa — fayl borligi tekshirilmaydi. */
+/** Fayl yo'li bir xil ko'rinishda: macOS harflari (NFC), `\\` → `/`, kichik harf, boshidagi `./` siz. */
+export const fileKey = (path: string): string =>
+  path
+    .normalize('NFC')
+    .replace(/\\/g, '/')
+    .replace(/^(\.?\/)+/, '')
+    .trim()
+    .toLowerCase();
+
+/** Tanlangan fayllar: kalit — papka ichidagi yo'l (yoki faqat nom). */
+export type FileMap = Map<string, File>;
+const pathOf = (f: File) => fileKey(f.webkitRelativePath || f.name);
+/** Yangi fayllarni qo'shadi. Bir xil nomli boshqa fayl eskisini bosib ketmaydi: ikkalasi ham qoladi (`ambiguous_file`). */
+export function addFiles(prev: FileMap, list: File[]): FileMap {
+  const next = new Map(prev);
+  for (const f of list) {
+    const path = pathOf(f);
+    let key = path;
+    for (let n = 2; next.has(key); n++) {
+      const old = next.get(key)!;
+      if (old.size === f.size && old.lastModified === f.lastModified) break;
+      key = `#${n}/${path}`;
+    }
+    next.set(key, f);
+  }
+  return next;
+}
+
+/** CSV dagi nom bo'yicha qidiruv: to'liq yo'l yoki yo'lning oxiri (`01.wav`, `Albom/01.wav`). */
+export class FileIndex {
+  private readonly byName = new Map<string, string[]>();
+  constructor(private readonly keys: ReadonlySet<string>) {
+    for (const k of keys) {
+      const name = k.slice(k.lastIndexOf('/') + 1);
+      this.byName.set(name, [...(this.byName.get(name) ?? []), k]);
+    }
+  }
+  /** Topilgan kalit; bir nechtasi mos kelsa — `ambiguous`; yo'q bo'lsa — null. */
+  find(name: string): { key: string } | 'ambiguous' | null {
+    const want = fileKey(name);
+    const all = (this.byName.get(want.slice(want.lastIndexOf('/') + 1)) ?? []).filter(
+      (k) => k === want || k.endsWith(`/${want}`),
+    );
+    if (!all.length) return null;
+    // Aniq yo'l ustun, lekin shu yo'lda ikki xil fayl (`#2/…`) bo'lsa — noaniq
+    const rivals = this.keys.has(want) ? all.filter((k) => k === want || /^#\d+\//.test(k)) : all;
+    return rivals.length === 1 ? { key: rivals[0]! } : 'ambiguous';
+  }
+}
+
+/** Berilmasa — fayl borligi tekshirilmaydi. */
 export interface ImportFiles {
-  audio: Set<string>;
-  cover: Set<string>;
+  audio: FileIndex;
+  cover: FileIndex;
+}
+
+/** CSV dagi fayl nomlarini topilgan faylning kalitiga almashtiradi (topilmagani o'zgarmaydi). */
+export function resolveFiles(rows: ImportRow[], files: ImportFiles): ImportRow[] {
+  const one = (ix: FileIndex, name: string) => {
+    const hit = name ? ix.find(name) : null;
+    return hit && hit !== 'ambiguous' ? hit.key : name;
+  };
+  return rows.map((r) => ({
+    ...r,
+    audio: one(files.audio, r.audio),
+    cover: one(files.cover, r.cover),
+  }));
 }
 
 /** Har bir qatorni tekshiradi. `row` — fayldagi qator raqami (sarlavha = 1). */
@@ -168,15 +233,20 @@ export function validateImport(rows: string[][], files?: ImportFiles): ImportRep
     if (r.date && (!/^\d{4}-\d{2}-\d{2}$/.test(r.date) || Number.isNaN(Date.parse(r.date))))
       add('release_date', 'date_format');
     if (r.audio) {
-      const name = r.audio.toLowerCase();
+      const hit = files?.audio.find(r.audio);
+      const name = hit && hit !== 'ambiguous' ? hit.key : fileKey(r.audio);
       if (!AUDIO_EXT.test(name)) add('audio_file', 'audio_ext');
       else if (seenAudio.has(name)) add('audio_file', `audio_duplicate:${seenAudio.get(name)}`);
-      else if (files && !files.audio.has(name)) add('audio_file', 'not_selected');
+      else if (hit === 'ambiguous') add('audio_file', 'ambiguous_file');
+      else if (files && !hit) add('audio_file', 'not_selected');
       if (!seenAudio.has(name)) seenAudio.set(name, r.row);
     }
     if (r.cover && !IMAGE_EXT.test(r.cover)) add('cover_file', 'image_ext');
-    else if (r.cover && files && !files.cover.has(r.cover.toLowerCase()))
-      add('cover_file', 'not_selected');
+    else if (r.cover && files) {
+      const hit = files.cover.find(r.cover);
+      if (hit === 'ambiguous') add('cover_file', 'ambiguous_file');
+      else if (!hit) add('cover_file', 'not_selected');
+    }
   }
   for (const g of groupReleases(data)) {
     // Muqovasiz reliz qabul qilinmaydi; bitta qatorda bo'lsa — butun relizga ishlatiladi.
@@ -195,16 +265,23 @@ export function validateImport(rows: string[][], files?: ImportFiles): ImportRep
   return summarize(data.length, issues, missingColumns);
 }
 
-function summarize(total: number, issues: ImportIssue[], missingColumns: string[]): ImportReport {
+function summarize(
+  total: number,
+  all: ImportIssue[],
+  missingColumns: string[],
+  skipped: Set<number> = new Set(),
+): ImportReport {
+  const issues = all.filter((i) => !skipped.has(i.row));
   const bad = new Set(issues.filter((i) => i.level === 'error').map((i) => i.row));
   const warn = new Set(issues.map((i) => i.row).filter((r) => !bad.has(r)));
   return {
     total,
-    ok: total - bad.size - warn.size,
+    ok: total - bad.size - warn.size - skipped.size,
     warnings: warn.size,
     errors: bad.size,
     issues: [...issues].sort((a, b) => a.row - b.row),
     missingColumns,
+    skipped,
   };
 }
 
@@ -233,7 +310,8 @@ export function mergeServerReport(local: ImportReport, server: BulkImportReport)
         message: SERVER_ISSUE[field] ?? 'server_rejected',
       });
     }
-  return summarize(local.total, [...local.issues, ...extra], local.missingColumns);
+  const skipped = new Set(server.rows.filter((r) => r.existingReleaseId).map((r) => r.row));
+  return summarize(local.total, [...local.issues, ...extra], local.missingColumns, skipped);
 }
 
 /** O'lchami mos kelmagan muqovalar (`bad` — fayl nomlari, kichik harfda) shu relizga xato bo'lib yoziladi. */
@@ -250,18 +328,20 @@ export function withCoverIssues(
       level: 'error' as const,
       message: 'cover_size',
     }));
-  return summarize(rep.total, [...rep.issues, ...extra], rep.missingColumns);
+  return summarize(rep.total, [...rep.issues, ...extra], rep.missingColumns, rep.skipped);
 }
 
 /** Import qilinadigan relizlar: bitta qatorida xato bo'lsa ham reliz butunlay qoldiriladi (yarim albom chiqmaydi). */
 export function importableReleases(rows: ImportRow[], report: ImportReport): ImportRelease[] {
   const bad = new Set(report.issues.filter((i) => i.level === 'error').map((i) => i.row));
-  return groupReleases(rows).filter((g) => !g.rows.some((r) => bad.has(r.row)));
+  return groupReleases(rows).filter(
+    (g) => !g.rows.some((r) => bad.has(r.row) || report.skipped.has(r.row)),
+  );
 }
 
 export const isExplicit = (r: ImportRow): boolean => TRUE.includes(r.explicit);
 
-const cell = (v: string) => (/[",;\r\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v);
+export const csvCell = (v: string) => (/[",;\r\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v);
 /** Serverga yuboriladigan CSV: ajratgich va true/false bir xil ko'rinishda, qator raqamlari o'zgarmaydi. */
 export function toServerCsv(rows: ImportRow[]): string {
   return [
@@ -279,7 +359,7 @@ export function toServerCsv(rows: ImportRow[]): string {
         r.audio,
         r.cover,
       ]
-        .map(cell)
+        .map(csvCell)
         .join(','),
     ),
   ].join('\n');

@@ -12,7 +12,7 @@ import {
   type PointerEvent,
   type ReactNode,
 } from 'react';
-import { ExplicitBadge } from '@/components/ui/badges';
+import { AiBadge, ExplicitBadge } from '@/components/ui/badges';
 import { CoverImage } from '@/components/ui/cover-image';
 import { Equalizer } from '@/components/ui/equalizer';
 import { HeartButton } from '@/components/ui/heart-button';
@@ -213,6 +213,7 @@ export const TrackRow = memo(function TrackRow({
           </div>
           <div className="mt-0.5 flex min-w-0 items-center gap-1.5 text-[13px] text-fg-2">
             {track.explicit && <ExplicitBadge />}
+            {track.ai && <AiBadge />}
             <ArtistLinks
               artists={track.artists}
               linkClassName="[&]:focus-visible:outline-offset-0"

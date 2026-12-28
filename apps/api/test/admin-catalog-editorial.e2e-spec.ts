@@ -235,6 +235,69 @@ describe('Admin katalog va muharrirlik', () => {
     expect((await check({}, reader.at)).statusCode).toBe(403);
   });
 
+  it('CSV import: oldin yuklangan reliz takrorlanmaydi (artist + nom + treklar bir xil)', async () => {
+    const artist = await fx.artist('Davomchi');
+    const genre = await fx.prisma.genre.findFirstOrThrow({ select: { slug: true } });
+    const mk = async (
+      title: string,
+      status: 'in_review' | 'published' | 'rejected',
+      tr: string[],
+    ) => {
+      const album = await fx.prisma.album.create({
+        data: {
+          slug: `imp-${title}-${status}-${Date.now()}`.toLowerCase().replace(/\s/g, '-'),
+          title,
+          type: 'single',
+          status,
+          rightsHolderType: 'artist',
+          ownerArtistId: artist.id,
+          artists: { create: { artistId: artist.id, role: 'primary' } },
+        },
+      });
+      for (const [i, t] of tr.entries()) {
+        const track = await fx.track(artist.id, {
+          status: status === 'published' ? 'published' : 'draft',
+          title: t,
+          ...(title === 'Bor' && i === 0 ? { isrc: 'UZA012600777' } : {}),
+        });
+        await fx.prisma.releaseTrack.create({
+          data: { albumId: album.id, trackId: track.id, position: i + 1 },
+        });
+      }
+      return album.id;
+    };
+    const bor = await mk('Bor', 'published', ['Bir', 'Ikki']);
+    await mk('Rad', 'rejected', ['Uch']);
+    await mk('Boshqa', 'in_review', ['Singl']);
+    const row = (t: string, a: string, f: string, isrc = '') =>
+      `${t},Davomchi,${a},${isrc},${genre.slug},uz,false,${f}.wav`;
+    const csv = [
+      'title,artist,album,isrc,genre,language,explicit,audio_file',
+      row('ikki', ' BOR ', 'a'), // tartib, harf va bo'shliq farqi — baribir o'sha reliz
+      row('Bir', 'Bor', 'b', 'UZA012600777'),
+      row('Uch', 'Rad', 'c'), // rad etilgan — qayta yuklash mumkin
+      row('Singl', 'Boshqa', 'd'), // nomi bir xil, treklari ko'proq — boshqa reliz
+      row('Yana', 'Boshqa', 'e'),
+    ].join('\n');
+    const rep = (
+      await http({
+        method: 'POST',
+        url: '/admin/catalog/import',
+        headers: bearer(cat.at),
+        payload: { csv },
+      })
+    ).json();
+    expect(rep).toMatchObject({ totalRows: 5, validRows: 3, failedRows: 0 });
+    expect(rep.rows.map((r: { existingReleaseId: string | null }) => r.existingReleaseId)).toEqual([
+      bor,
+      bor,
+      null,
+      null,
+      null,
+    ]);
+    expect(rep.rows[1]).toMatchObject({ status: 'skipped', errors: [] });
+  });
+
   it('video: YouTube havolasi tekshiriladi', async () => {
     const artist = await fx.artist('Video Artist');
     const bad = await http({

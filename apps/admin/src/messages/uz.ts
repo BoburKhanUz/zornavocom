@@ -8,6 +8,8 @@ import { bootstrapUz, payoutRequestsUz } from './ext/payout-requests';
 import { oqimUz } from './ext/oqim';
 import { presaleUz } from './ext/presale';
 import { shareUz } from './ext/share';
+import { importTableUz } from './ext/import-table';
+import { aiUz } from './ext/ai';
 import { uploadUz } from './ext/upload';
 import { gapsUz } from './ext/gaps';
 
@@ -363,6 +365,12 @@ export const uz = {
     hidden: 'Yashirilgan',
   },
   import: {
+    folder: 'Arxiv papkasi',
+    folderHint:
+      'Butun papkani tanlang: audio va muqovalar oʻzi ajratiladi. Bir xil nomli fayllar boʻlsa, CSV ga papkasi bilan yozing, masalan: Albom/01.wav',
+    folderPick: 'Papkani tanlash',
+    folderFound: 'Topildi: {audio} ta audio, {covers} ta rasm',
+    already: '{count} ta qator oldin yuklangan relizlarga tegishli. Ular qayta yuklanmaydi.',
     title: 'Ommaviy import',
     subtitle: 'CSV jadval, audio va muqova fayllari orqali koʻp relizni birdan yuklash',
     step1: 'Fayllar',
@@ -404,6 +412,8 @@ export const uz = {
       audio_ext: 'Faqat WAV, FLAC yoki MP3',
       audio_duplicate: 'Bu audio {row}-qatorda ham bor',
       not_selected: 'Bu nomli fayl tanlanmagan',
+      ambiguous_file:
+        'Bu nomli bir nechta fayl tanlangan. CSV ga papkasi bilan yozing yoki tanlovni tozalab, qayta tanlang',
       image_ext: 'Faqat JPG yoki PNG',
       no_cover: 'Relizning umumiy muqovasi ishlatiladi',
       cover_required: 'Relizning birorta qatorida ham muqova yoʻq',
@@ -413,7 +423,8 @@ export const uz = {
       server_rejected: 'Server bu qiymatni qabul qilmadi',
     },
     missingColumns: 'Majburiy ustunlar yoʻq: {cols}',
-    importing: 'Yuklanmoqda: {done} / {total}. Sahifani yopmang',
+    importing:
+      'Yuklanmoqda: {done} / {total}. Sahifani yopmang. Uzilib qolsa, shu fayllarni yana tanlang: qolgani davom etadi',
     done: '{count} ta reliz moderatsiyaga yuborildi',
     doneFailed: '{count} ta reliz yuklanmadi',
     release: 'Reliz',
@@ -1031,6 +1042,8 @@ export const uz = {
   xPresale: presaleUz,
   xUpload: uploadUz,
   xShare: shareUz,
+  xTable: importTableUz,
+  xAi: aiUz,
   integrations: {
     title: 'Integratsiyalar',
     subtitle:

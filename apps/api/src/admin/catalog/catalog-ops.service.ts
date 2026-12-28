@@ -19,7 +19,7 @@ import { parseCsv } from './csv';
 
 /** Qaytarish (revert) mumkin bo'lgan maydonlar — boshqalari (masalan, egalik) tarixdan qaytarilmaydi. */
 const REVERTABLE: Record<string, readonly string[]> = {
-  artist: ['name', 'slug', 'bio', 'autoApprove', 'isClaimable', 'verifiedAt', 'status'],
+  artist: ['name', 'slug', 'bio', 'autoApprove', 'isClaimable', 'verifiedAt', 'isAi', 'status'],
   album: [
     'title',
     'slug',
@@ -38,6 +38,7 @@ const REVERTABLE: Record<string, readonly string[]> = {
     'version',
     'isrc',
     'explicit',
+    'isAi',
     'genreId',
     'commentsEnabled',
     'status',
@@ -633,6 +634,17 @@ export class CatalogOpsService {
       ).map((t) => t.isrc!),
     );
     const seenIsrc = new Set<string>();
+    const existing = await this.existingReleases(
+      dataRows.map((r) => {
+        const get = (c: string) => (r[header.indexOf(c)] ?? '').trim();
+        const found = artists.get(get('artist').toLowerCase()) ?? [];
+        return {
+          artistId: found.length === 1 ? found[0]! : null,
+          album: get('album'),
+          title: get('title'),
+        };
+      }),
+    );
 
     const job = await this.prisma.bulkImportJob.create({
       data: {
@@ -689,15 +701,17 @@ export class CatalogOpsService {
       if (!audio) errors.push("audio_file: bo'sh");
       else if (!/\.(wav|flac|mp3)$/.test(audio)) errors.push('audio_file: wav/flac/mp3');
       else if (seenAudio.has(audio)) errors.push('audio_file: faylda takrorlangan');
-      seenAudio.add(audio);
+      if (audio) seenAudio.add(audio);
       for (const c of ['audio_file', 'cover_file']) {
         const f = get(c);
         if (f && files && !files.has(f.toLowerCase())) errors.push(`${c}: "${f}" tanlanmagan`);
       }
+      const existingReleaseId = existing[i] ?? null;
       report.push({
         row: i + 2,
-        status: errors.length ? 'failed' : 'pending',
-        errors,
+        status: existingReleaseId ? 'skipped' : errors.length ? 'failed' : 'pending',
+        errors: existingReleaseId ? [] : errors,
+        existingReleaseId,
         entityId: null,
         artistId,
         genreId: genreId ?? null,
@@ -715,19 +729,20 @@ export class CatalogOpsService {
       })),
     });
     const failed = report.filter((r) => r.status === 'failed').length;
+    const skipped = report.filter((r) => r.status === 'skipped').length;
     await this.audit.log({
       actorUserId: user.id,
       action: 'catalog.import',
       entityType: 'bulk_import_job',
       entityId: job.id,
-      meta: { dryRun: true, rows: report.length, failed },
+      meta: { dryRun: true, rows: report.length, failed, skipped },
     });
     await this.prisma.bulkImportJob.update({
       where: { id: job.id },
       data: {
         status: 'completed',
         processedRows: report.length,
-        successRows: report.length - failed,
+        successRows: report.length - failed - skipped,
         failedRows: failed,
         finishedAt: new Date(),
       },
@@ -737,11 +752,53 @@ export class CatalogOpsService {
       dryRun: true,
       status: 'completed',
       totalRows: report.length,
-      validRows: report.length - failed,
+      validRows: report.length - failed - skipped,
       failedRows: failed,
       createdTracks: 0,
       rows: report,
     };
+  }
+
+  /**
+   * Har qator uchun — katalogda allaqachon bor reliz id'si: artist, reliz nomi va treklar ro'yxati bir xil bo'lsa.
+   * Uzilib qolgan importni xuddi shu CSV bilan davom ettirganda nusxa yaratilmasligi uchun.
+   */
+  private async existingReleases(
+    rows: { artistId: string | null; album: string; title: string }[],
+  ): Promise<(string | null)[]> {
+    const norm = (v: string) => v.normalize('NFC').trim().replace(/\s+/g, ' ').toLowerCase();
+    const signature = (titles: string[]) => JSON.stringify(titles.map(norm).sort());
+    const key = (r: { artistId: string | null; album: string }) => `${r.artistId}|${norm(r.album)}`;
+    const groups = new Map<string, string[]>();
+    for (const r of rows)
+      if (r.artistId && r.album) groups.set(key(r), [...(groups.get(key(r)) ?? []), r.title]);
+    if (!groups.size) return rows.map(() => null);
+    const artistIds = [...new Set(rows.flatMap((r) => (r.artistId ? [r.artistId] : [])))];
+    const albums = await this.prisma.album.findMany({
+      where: {
+        deletedAt: null,
+        status: { notIn: ['draft', 'rejected'] },
+        artists: { some: { artistId: { in: artistIds }, role: 'primary' } },
+      },
+      select: {
+        id: true,
+        title: true,
+        artists: { where: { role: 'primary' }, select: { artistId: true } },
+        releaseTracks: {
+          where: { track: { deletedAt: null } },
+          select: { track: { select: { title: true } } },
+        },
+      },
+    });
+    const found = new Map<string, string>();
+    for (const a of albums)
+      for (const { artistId } of a.artists) {
+        const k = key({ artistId, album: a.title });
+        const titles = groups.get(k);
+        if (titles && signature(titles) === signature(a.releaseTracks.map((t) => t.track.title)))
+          found.set(k, a.id);
+      }
+    return rows.map((r) => (r.artistId && r.album ? (found.get(key(r)) ?? null) : null));
   }
 
   async importJob(jobId: string, user: AuthUser): Promise<BulkImportReport> {

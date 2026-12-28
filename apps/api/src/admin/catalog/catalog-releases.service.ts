@@ -51,7 +51,9 @@ export class CatalogReleasesService {
         slug: `${slugify(body.name)}-${Date.now().toString(36)}`,
         city: body.city || null,
         status: 'active',
-        isClaimable: true,
+        // AI artist sahifasiga hech kim da'vo qila olmaydi.
+        isClaimable: !body.ai,
+        isAi: body.ai ?? false,
       },
       select: { id: true, name: true },
     });
@@ -60,7 +62,7 @@ export class CatalogReleasesService {
       action: 'catalog.artist.create',
       entityType: 'artist',
       entityId: artist.id,
-      meta: { name: artist.name },
+      meta: { name: artist.name, ...(body.ai ? { ai: true } : {}) },
     });
     await this.jobs.searchIndex({
       op: 'upsert',
@@ -84,7 +86,8 @@ export class CatalogReleasesService {
     const assetIds = [body.coverUploadId, ...body.tracks.map((t) => t.audioUploadId)];
     if (new Set(assetIds).size !== assetIds.length)
       throw Errors.badRequest('DUPLICATE_UPLOAD', "Bitta fayl ikki marta ko'rsatilgan");
-    const tracks: StudioTrackInput[] = body.tracks.map((t) => {
+    const aiAudio = body.tracks.filter((t) => t.ai).map((t) => t.audioUploadId);
+    const tracks: StudioTrackInput[] = body.tracks.map(({ ai: _ai, ...t }) => {
       const credits = t.credits ?? [];
       return {
         ...t,
@@ -124,6 +127,11 @@ export class CatalogReleasesService {
         },
         req,
       );
+      if (aiAudio.length)
+        await this.prisma.track.updateMany({
+          where: { audioAssetId: { in: aiAudio }, releaseTracks: { some: { albumId: draft.id } } },
+          data: { isAi: true },
+        });
       const res = await this.releases.submit(user, draft.id, req);
       await this.audit.log({
         actorUserId: user.id,

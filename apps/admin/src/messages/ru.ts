@@ -8,6 +8,8 @@ import { bootstrapRu, payoutRequestsRu } from './ext/payout-requests';
 import { oqimRu } from './ext/oqim';
 import { presaleRu } from './ext/presale';
 import { shareRu } from './ext/share';
+import { importTableRu } from './ext/import-table';
+import { aiRu } from './ext/ai';
 import { uploadRu } from './ext/upload';
 import { gapsRu } from './ext/gaps';
 import type { AdminMessages } from './uz';
@@ -370,6 +372,12 @@ export const ru: DeepStrings<AdminMessages> = {
     hidden: 'Скрыт',
   },
   import: {
+    folder: 'Папка с архивом',
+    folderHint:
+      'Выберите всю папку: аудио и обложки распределятся сами. Если имена файлов повторяются, укажите в CSV путь с папкой, например: Альбом/01.wav',
+    folderPick: 'Выбрать папку',
+    folderFound: 'Найдено аудио: {audio}, изображений: {covers}',
+    already: 'Строк с уже загруженными релизами: {count}. Повторно они не загружаются.',
     title: 'Массовый импорт',
     subtitle: 'Загрузка многих релизов сразу: таблица CSV, аудио и обложки',
     step1: 'Файлы',
@@ -411,6 +419,8 @@ export const ru: DeepStrings<AdminMessages> = {
       audio_ext: 'Только WAV, FLAC или MP3',
       audio_duplicate: 'Это аудио уже есть в строке {row}',
       not_selected: 'Файл с таким именем не выбран',
+      ambiguous_file:
+        'Выбрано несколько файлов с таким именем. Укажите в CSV путь с папкой или очистите выбор и выберите заново',
       image_ext: 'Только JPG или PNG',
       no_cover: 'Будет использована общая обложка релиза',
       cover_required: 'Ни в одной строке релиза нет обложки',
@@ -420,7 +430,8 @@ export const ru: DeepStrings<AdminMessages> = {
       server_rejected: 'Сервер не принял это значение',
     },
     missingColumns: 'Нет обязательных столбцов: {cols}',
-    importing: 'Загрузка: {done} / {total}. Не закрывайте страницу',
+    importing:
+      'Загрузка: {done} / {total}. Не закрывайте страницу. Если загрузка прервётся, выберите те же файлы снова: продолжится с оставшихся',
     done: 'Релизов отправлено на модерацию: {count}',
     doneFailed: 'Не загружено релизов: {count}',
     release: 'Релиз',
@@ -1038,6 +1049,8 @@ export const ru: DeepStrings<AdminMessages> = {
   xPresale: presaleRu,
   xUpload: uploadRu,
   xShare: shareRu,
+  xTable: importTableRu,
+  xAi: aiRu,
   integrations: {
     title: 'Интеграции',
     subtitle: 'Ключи сторонних сервисов: SMS, платежи, вход, почта, push. Только супер-админ.',

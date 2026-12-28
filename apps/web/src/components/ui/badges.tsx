@@ -21,6 +21,31 @@ export function ExplicitBadge({ className }: { className?: string }) {
   );
 }
 
+/** AI artist yoki AI yaratgan qo'shiq. */
+export function AiBadge({
+  kind = 'track',
+  className,
+}: {
+  kind?: 'track' | 'artist';
+  className?: string;
+}) {
+  const t = useTranslations('common');
+  const label = t(kind === 'artist' ? 'aiArtist' : 'aiTrack');
+  return (
+    <span
+      role="img"
+      aria-label={label}
+      title={label}
+      className={cn(
+        'inline-flex h-4 shrink-0 items-center justify-center rounded-[3px] border border-white/40 px-1 text-[10px] font-bold leading-none tracking-normal text-fg',
+        className,
+      )}
+    >
+      AI
+    </span>
+  );
+}
+
 export function VerifiedBadge({ className }: { className?: string }) {
   const t = useTranslations('artist');
   return (

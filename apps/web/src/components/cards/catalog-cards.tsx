@@ -74,12 +74,12 @@ export function PlaylistCard({ playlist }: { playlist: PlaylistSummary }) {
 }
 
 export function ArtistCard({ artist }: { artist: ArtistSummary }) {
-  const t = useTranslations('artist');
+  const t = useTranslations();
   return (
     <MediaCard
       href={`/artist/${artist.id}`}
       title={artist.name}
-      subtitle={t('label')}
+      subtitle={t(artist.ai ? 'common.aiArtist' : 'artist.label')}
       coverUrl={artist.avatarUrl}
       contextId={artist.id}
       source="artist"

@@ -15,7 +15,7 @@ import { CommentsPanel } from '@/components/social/comments-panel';
 import { LyricsView } from '@/components/player/lyrics-view';
 import { TrackList } from '@/components/track/track-list';
 import { MediaExtras } from '@/components/video/media-extras';
-import { ExplicitBadge } from '@/components/ui/badges';
+import { AiBadge, ExplicitBadge } from '@/components/ui/badges';
 import { CoverImage } from '@/components/ui/cover-image';
 import { HeartButton } from '@/components/ui/heart-button';
 import { PlayButton } from '@/components/ui/play-button';
@@ -176,6 +176,7 @@ export function TrackView({ id }: { id: string }) {
             <Dot />
             <span>{t('track.playsCount', { count: formatCompact(data.playCount, locale) })}</span>
             {data.explicit && <ExplicitBadge className="ml-1" />}
+            {data.ai && <AiBadge className="ml-1" />}
             <TrackSupporterBadge trackId={data.id} />
           </>
         }
