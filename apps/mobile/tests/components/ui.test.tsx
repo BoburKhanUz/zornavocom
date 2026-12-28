@@ -164,3 +164,9 @@ it('ActionsEnd: o`ngga tekislanadi va yangi qatorga butunligicha o`tadi', async 
     marginLeft: 'auto',
   });
 });
+
+it('katta tugma yozuvida g/q/y pasti kesilmaydi (qator balandligi shriftdan yetarli katta)', async () => {
+  await render(<Button title="Yangilash" size="lg" />);
+  const s = StyleSheet.flatten(screen.getByText('Yangilash').props.style);
+  expect(Number(s.lineHeight)).toBeGreaterThanOrEqual(Number(s.fontSize) * 1.25);
+});

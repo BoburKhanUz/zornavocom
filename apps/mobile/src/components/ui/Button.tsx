@@ -92,5 +92,6 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 8, maxWidth: '100%' },
   // Tor joyda (320 dp, katta shrift, uzun tarjima) yozuv kesilmaydi — ikkinchi qatorga o'tadi, tugma balandlashadi.
   text: { flexShrink: 1, textAlign: 'center' },
-  lgText: { fontSize: 16 },
+  // Qator balandligi 18 bo'lsa g/q/y harflarining pasti kesiladi.
+  lgText: { fontSize: 16, lineHeight: 20 },
 });
