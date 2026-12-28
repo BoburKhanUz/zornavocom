@@ -120,7 +120,7 @@ backup) — `infra/SECURITY.md`.
   (`FOUR_EYES_SETTING_KEYS`, `src/settings/settings.registry.ts`): `sms_daily_budget`, `sms_providers_order`,
   `otp_captcha_mode`, `otp_captcha_ip_threshold`, `otp_limits`, `otp_allowed_phone_prefixes`,
   `password_max_failed_attempts`, `free_skip_limit_per_hour`, `ad_frequency_tracks`, `ads_enabled`, `all_free_mode`,
-  `platform_share_bps`, `payout_min_amount_minor`, `subscription_grace_days`. `PUT /admin/settings/:key` ular uchun
+  `platform_share_bps`, `payment_fees_bps`, `revenue_tax`, `payout_min_amount_minor`, `subscription_grace_days`. `PUT /admin/settings/:key` ular uchun
   darhol qo'llamaydi: qiymat tekshiriladi va `202 {approvalRequired, approvalRequest}` (72 soat amal qiladi).
   `GET /admin/approval-requests`, `POST /admin/approval-requests/:id/approve|reject` (`settings.manage` + step-up +
   audit): so'rovchi o'zini tasdiqlay olmaydi (`FOUR_EYES_SELF`; DB CHECK `approved_by_id <> requested_by_id`),

@@ -68,7 +68,7 @@ Sanʼatkor shartnomasidagi atamalar (**Kontent**, **Xizmat**, **Hisoblangan ting
 
 ## 7. Royalti va hisob-kitob
 
-7.1. Royalti pro-rata usulida hisoblanadi: `Leybl royaltisi = Royalti fondi × (Leybl relizlarining hisoblangan tinglashlari / jami hisoblangan tinglashlar)`, bu yerda Royalti fondi = Sof daromad − Platforma ulushi (**[X]%**, admin sozlamalarida belgilanadi).
+7.1. Royalti pro-rata usulida hisoblanadi: `Leybl royaltisi = Royalti fondi × (Leybl relizlarining hisoblangan tinglashlari / jami hisoblangan tinglashlar)`, bu yerda Royalti fondi = Sof daromad − Platforma ulushi (**30%**; tomonlar yozma ravishda boshqa foizni kelishgan boʻlsa, Leyblga tegishli qismdan oʻsha foiz — **[__]%** — ushlanadi).
 
 7.2. Leybl relizlari boʻyicha barcha royalti **Leyblga** yoziladi. Trekda bir nechta huquq egasi boʻlsa (masalan, ikki leybl yoki leybl va mustaqil sanʼatkor hamkorligi), kabinetda kelishilgan ulushlar (split) boʻyicha boʻlinadi.
 

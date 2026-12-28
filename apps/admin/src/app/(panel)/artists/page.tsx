@@ -22,10 +22,14 @@ import { ResourceTable } from '@/components/resource-table';
 import type { ApplicationRow } from '@/lib/mock-data';
 import { ApplicationReviewSheet, type ReviewApplication } from './application-review';
 import { LabelArtistsCard } from './label-artists';
+import { PlatformShareCell, PlatformShareDialog, type ShareHolder } from './platform-share';
+import { useSession } from '@/components/session';
 
 export default function ArtistsPage() {
   const { t, locale } = useT();
   const [review, setReview] = useState<ReviewApplication | null>(null);
+  const { can } = useSession();
+  const [share, setShare] = useState<ShareHolder | null>(null);
   const updClaim = useUpdateRow('claims');
   const updArtist = useUpdateRow('catalogArtists');
   const undo = t('common.undo');
@@ -167,6 +171,21 @@ export default function ArtistsPage() {
                 sortValue: (a) => a.listeners,
                 cell: (a) => formatCompact(a.listeners, locale),
               },
+              ...(can('royalty.read')
+                ? [
+                    {
+                      id: 'platformShare',
+                      header: t('xShare.column'),
+                      align: 'right' as const,
+                      cell: (a: { id: string; name: string }) => (
+                        <PlatformShareCell
+                          holder={{ holderType: 'artist', id: a.id, name: a.name }}
+                          onOpen={setShare}
+                        />
+                      ),
+                    },
+                  ]
+                : []),
               {
                 id: 'verified',
                 header: t('catalog.verified'),
@@ -243,6 +262,21 @@ export default function ArtistsPage() {
                 sortValue: (l) => l.artists,
                 cell: (l) => l.artists,
               },
+              ...(can('royalty.read')
+                ? [
+                    {
+                      id: 'platformShare',
+                      header: t('xShare.column'),
+                      align: 'right' as const,
+                      cell: (l: { id: string; name: string }) => (
+                        <PlatformShareCell
+                          holder={{ holderType: 'label', id: l.id, name: l.name }}
+                          onOpen={setShare}
+                        />
+                      ),
+                    },
+                  ]
+                : []),
               {
                 id: 'created',
                 header: t('cols.created'),
@@ -332,6 +366,7 @@ export default function ArtistsPage() {
           />
         </TabsContent>
       </Tabs>
+      <PlatformShareDialog holder={share} onClose={() => setShare(null)} />
     </>
   );
 }

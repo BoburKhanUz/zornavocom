@@ -643,6 +643,7 @@ export function mockStatements(scopes: (string | null)[]): RevenueStatement[] {
       sharePercent: 0,
       grossUzs: 0,
       netUzs: 0,
+      platformSharePercent: 30,
       status: i === 0 ? ('open' as const) : ('calculated' as const),
       labelId,
       labelName: labelNameOf(labelId),

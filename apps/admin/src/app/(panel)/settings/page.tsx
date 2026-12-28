@@ -7,6 +7,8 @@ import type { z } from 'zod';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Lock, MessageSquareText, ShieldCheck } from 'lucide-react';
 import {
+  PAYMENT_FEE_PROVIDERS,
+  REVENUE_TAX_MODES,
   ANNOUNCEMENT_TEXT_REQUIRED,
   LOCALES,
   platformSettingsSchema,
@@ -520,6 +522,57 @@ export default function SettingsPage() {
                 error={errors.minPayoutUzs && t('validation.invalid')}
               >
                 <Input type="number" min={0} step={1000} {...form.register('minPayoutUzs', num)} />
+              </Field>
+              <fieldset className="grid gap-3 sm:col-span-2">
+                <legend className="text-sm font-medium text-fg">{t('xShare.fees')}</legend>
+                <p className="text-xs text-fg-subtle">{t('xShare.feesHint')}</p>
+                <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+                  {PAYMENT_FEE_PROVIDERS.map((p) => (
+                    <Field
+                      key={p}
+                      label={t(`xShare.providers.${p}`)}
+                      error={errors.paymentFeePercents?.[p] && t('validation.invalid')}
+                    >
+                      <Input
+                        type="number"
+                        min={0}
+                        max={50}
+                        step={0.01}
+                        {...form.register(`paymentFeePercents.${p}`, num)}
+                      />
+                    </Field>
+                  ))}
+                </div>
+              </fieldset>
+              <Field label={t('xShare.tax')} hint={t('xShare.taxHint')}>
+                <Controller
+                  control={form.control}
+                  name="revenueTaxMode"
+                  render={({ field }) => (
+                    <Select
+                      value={field.value ?? 'none'}
+                      onValueChange={field.onChange}
+                      aria-label={t('xShare.tax')}
+                      options={REVENUE_TAX_MODES.map((m) => ({
+                        value: m,
+                        label: t(`xShare.taxModes.${m}`),
+                      }))}
+                    />
+                  )}
+                />
+              </Field>
+              <Field
+                label={t('xShare.taxPercent')}
+                error={errors.revenueTaxPercent && t('validation.invalid')}
+              >
+                <Input
+                  type="number"
+                  min={0}
+                  max={50}
+                  step={0.01}
+                  disabled={form.watch('revenueTaxMode') === 'none'}
+                  {...form.register('revenueTaxPercent', num)}
+                />
               </Field>
             </CardBody>
           </Card>

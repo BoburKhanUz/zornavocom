@@ -78,7 +78,8 @@ Quyidagi maʼlumotlar 2026-12-22 sanasida lex.uz sahifalaridan olingan (rasmiy b
 - [ ] Maʼlumotlar sizib chiqqanda xabar berish tartibi.
 
 **Sanʼatkor va leybllar**
-- [ ] Platforma ulushi **[X]%** (admin sozlamalarida ham).
+- [x] Platforma ulushi: standart **30%**; alohida kelishilgan foiz admin paneldagi «Artistlar» sahifasida kiritiladi va shartnomada **[__]%** oʻrniga yoziladi.
+- [ ] Ulushni oshirishdan oldin xabar berish muddati (9.3-band: 30 kun).
 - [ ] Hisoblangan tinglash chegarasi (30 s), minimal chiqarish summasi, toʻlov muddati, hisobot sanasi, eʼtiroz muddati.
 - [ ] Bepul davr uchun royalti siyosati.
 - [ ] Soliq ushlash stavkalari (rezident jismoniy shaxs, YaTT, yuridik shaxs, norezident), hisob-faktura va dalolatnoma elektron tartibi.

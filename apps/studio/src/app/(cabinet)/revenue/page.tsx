@@ -132,6 +132,13 @@ export default function RevenuePage() {
       cell: (r) => formatUzs(r.grossUzs, locale),
     },
     {
+      id: 'platformShare',
+      header: t('revenue.platformShare'),
+      align: 'right',
+      cell: (r) => (r.platformSharePercent === null ? '—' : `${r.platformSharePercent}%`),
+      hideOnMobile: true,
+    },
+    {
       id: 'net',
       header: t('revenue.net'),
       align: 'right',
@@ -213,12 +220,21 @@ export default function RevenuePage() {
                 disabled={!q.data}
                 onClick={() =>
                   downloadCsv('zornavo-revenue.csv', [
-                    ['period', 'publisher', 'counted_streams', 'gross_uzs', 'net_uzs', 'status'],
+                    [
+                      'period',
+                      'publisher',
+                      'counted_streams',
+                      'gross_uzs',
+                      'platform_share_percent',
+                      'net_uzs',
+                      'status',
+                    ],
                     ...(q.data ?? []).map((r) => [
                       r.period,
                       r.labelName ?? 'independent',
                       r.countedStreams,
                       r.grossUzs,
+                      r.platformSharePercent ?? '',
                       r.netUzs,
                       r.status,
                     ]),

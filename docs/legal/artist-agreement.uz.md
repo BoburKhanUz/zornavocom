@@ -77,7 +77,7 @@ Sanʼatkor quyidagilarni kafolatlaydi va tasdiqlaydi:
 
 6.1. **Hisoblash usuli (pro-rata).** Har oy oxirida:
 1. Oy uchun Sof daromad aniqlanadi;
-2. Platforma ulushi — Sof daromadning **[X]%** i ayiriladi (miqdor admin panel sozlamalarida belgilanadi va oʻzgarganda 9.3-band boʻyicha xabar beriladi);
+2. Platforma ulushi — Sof daromadning **30%** i ayiriladi; tomonlar yozma ravishda boshqa foizni kelishgan boʻlsa, Sanʼatkorga tegishli qismdan oʻsha foiz (**[__]%**) ushlanadi (ulush oshganda 9.3-band boʻyicha xabar beriladi);
 3. Royalti fondi har bir huquq egasiga uning Hisoblangan tinglashlari ulushiga qarab taqsimlanadi:
    `Sanʼatkor royaltisi = Royalti fondi × (Sanʼatkor Kontentining hisoblangan tinglashlari / Xizmatdagi jami hisoblangan tinglashlar)`;
 4. Leyblga tegishli relizlar boʻyicha royalti leyblga, mustaqil relizlar boʻyicha — Sanʼatkorga yoziladi. Bir trekda bir nechta huquq egasi boʻlsa, kabinetda koʻrsatilgan ulushlar (split) boʻyicha boʻlinadi.

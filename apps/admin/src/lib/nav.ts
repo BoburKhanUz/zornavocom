@@ -19,6 +19,7 @@ import {
   Languages,
   LayoutDashboard,
   Building,
+  CirclePlus,
   Clapperboard,
   LifeBuoy,
   ListMusic,
@@ -89,6 +90,13 @@ export const NAV: NavGroupDef[] = [
         keywords: 'artists albums tracks genres',
       },
       {
+        id: 'catalogNew',
+        href: '/catalog/new',
+        icon: CirclePlus,
+        label: 'xUpload.nav',
+        keywords: 'upload song track release add yuklash',
+      },
+      {
         id: 'media',
         href: '/catalog/media',
         icon: Clapperboard,
@@ -100,7 +108,7 @@ export const NAV: NavGroupDef[] = [
         href: '/catalog/import',
         icon: UploadCloud,
         label: 'nav.import',
-        keywords: 'csv zip bulk',
+        keywords: 'csv bulk',
       },
       {
         id: 'duplicates',

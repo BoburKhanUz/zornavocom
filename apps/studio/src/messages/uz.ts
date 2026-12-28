@@ -439,8 +439,9 @@ export const uz = {
     requestPayout: 'Soʻrov yuborish',
     payoutDisabled: 'Hozircha mavjud emas',
     howItWorks: 'Qanday hisoblanadi?',
+    platformShare: 'Platforma ulushi',
     formula:
-      'Summa = oylik fond × (sizning tinglashlaringiz ÷ platformadagi jami hisoblangan tinglashlar)',
+      'Avval qaytarilgan pullar, toʻlov komissiyasi va soliq ayriladi. Qolgan summa tinglashlar boʻyicha boʻlinadi, sizning qismingizdan platforma ulushi ushlanadi.',
     noAccess:
       'Daromad maʼlumotlarini faqat leybl koʻradi. Leybl sizga ruxsat bergan boʻlsa, bu sahifa ochiladi.',
     bankOnFile: 'Toʻlov rekvizitlari',

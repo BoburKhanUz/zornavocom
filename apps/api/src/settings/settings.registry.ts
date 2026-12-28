@@ -12,6 +12,10 @@ import {
   supportAttachmentLimitsSchema,
   type SupportAttachmentLimits,
   FOUR_EYES_SETTING_KEYS as SHARED_FOUR_EYES_SETTING_KEYS,
+  PAYMENT_FEE_PROVIDERS,
+  REVENUE_TAX_MODES,
+  type PaymentFeeProvider,
+  type RevenueTaxMode,
 } from '@zornavo/shared';
 
 import { PRESALE_SETTINGS } from '../presale/presale.settings';
@@ -62,6 +66,31 @@ export const SETTINGS = {
   /** Video kreativ fayli maksimal hajmi (MB) — admin yuklash bileti berilmaydi. */
   video_ad_max_upload_mb: { schema: z.number().int().min(1).max(200), default: 100, public: false },
   platform_share_bps: { schema: z.number().int().min(0).max(10000), default: 3000, public: false },
+  /**
+   * To'lov tizimlari komissiyasi (bps) — har to'lovdan 70/30 bo'linishidan oldin ushlanadi. Aniq foiz shartnomadan;
+   * 0 — kiritilmagan. Daromad tan olinganda (sinxronlashda) qo'llanadi, tan olingan bo'laklar o'zgarmaydi.
+   */
+  payment_fees_bps: {
+    schema: z.object(
+      Object.fromEntries(
+        PAYMENT_FEE_PROVIDERS.map((p) => [p, z.number().int().min(0).max(5000).default(0)]),
+      ) as Record<PaymentFeeProvider, z.ZodDefault<z.ZodNumber>>,
+    ),
+    default: Object.fromEntries(PAYMENT_FEE_PROVIDERS.map((p) => [p, 0])) as Record<
+      PaymentFeeProvider,
+      number
+    >,
+    public: false,
+  },
+  /** Tushum solig'i: `vat_included` — QQS narx ichida (summa×r/(1+r)), `turnover` — aylanma solig'i (summa×r). */
+  revenue_tax: {
+    schema: z.object({
+      mode: z.enum(REVENUE_TAX_MODES),
+      bps: z.number().int().min(0).max(5000),
+    }),
+    default: { mode: 'none' as const, bps: 0 } as { mode: RevenueTaxMode; bps: number },
+    public: false,
+  },
   payout_min_amount_minor: { schema: z.number().int().min(0), default: 10_000_000, public: false },
   subscription_grace_days: { schema: z.number().int().min(0).max(30), default: 3, public: false },
   /** Bepul foydalanuvchi davr ichida yuklab oladigan ringtonlar soni (0 — faqat Premium). Premium — cheksiz. */

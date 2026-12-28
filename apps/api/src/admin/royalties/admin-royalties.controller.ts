@@ -8,10 +8,14 @@ import {
   createRoyaltyRunSchema,
   payoutMarkFailedSchema,
   payoutMarkPaidSchema,
+  platformShareQuerySchema,
+  platformShareSetSchema,
   royaltyHoldCreateSchema,
   royaltyHoldResolveSchema,
   royaltyRevenueInputCreateSchema,
   type PayoutBatchView,
+  type PlatformShareCurrent,
+  type PlatformShareView,
   type RoyaltyPeriod as RoyaltyPeriodRow,
   type RoyaltyPeriodDetail,
   type RoyaltyRunDetail,
@@ -31,6 +35,7 @@ import {
 import { Errors } from '../../common/errors/app-exception';
 import type { AuthUser } from '../../common/security/auth-user';
 import { PrismaService } from '../../prisma/prisma.service';
+import { PlatformShareService } from '../../royalty/platform-share.service';
 import { RevenueRecognitionService } from '../../royalty/revenue-recognition.service';
 import type { RoyaltyConfigSnapshot } from '../../royalty/royalty-calc';
 import { monthOf, RoyaltyCalculationService } from '../../royalty/royalty-calculation.service';
@@ -65,7 +70,38 @@ export class AdminRoyaltiesController {
     private readonly ledger: RoyaltyLedgerService,
     private readonly revenue: RevenueRecognitionService,
     private readonly queues: QueueProducer,
+    private readonly shares: PlatformShareService,
   ) {}
+
+  // ---------------------------------------------------------------- alohida platforma ulushi
+
+  @RequirePermission('royalty.read')
+  @Get('royalties/platform-shares/current')
+  currentShares(): Promise<PlatformShareCurrent> {
+    return this.shares.current();
+  }
+
+  @RequirePermission('royalty.read')
+  @Get('royalties/platform-shares')
+  @ApiZodQuery(platformShareQuerySchema)
+  holderShare(
+    @ZodQuery(platformShareQuerySchema) q: z.infer<typeof platformShareQuerySchema>,
+  ): Promise<PlatformShareView> {
+    return this.shares.view(q.holderType, q.holderId);
+  }
+
+  @RequirePermission('royalty.approve')
+  @StepUp(600)
+  @Audit('royalty.platform_share.set', { entityType: 'platform_share' })
+  @Post('royalties/platform-shares')
+  @HttpCode(200)
+  @ApiZodBody(platformShareSetSchema)
+  setHolderShare(
+    @ZodBody(platformShareSetSchema) body: z.infer<typeof platformShareSetSchema>,
+    @CurrentUser() user: AuthUser,
+  ): Promise<PlatformShareView> {
+    return this.shares.set(body, user.id);
+  }
 
   // ---------------------------------------------------------------- ro'yxatlar (admin UI resurslari)
 
@@ -276,6 +312,7 @@ export class AdminRoyaltiesController {
         countedPlays: Number(st.countedPlays),
         heldPlays: Number(st.heldPlays),
         sharePpm: st.sharePpm,
+        platformShareBps: appliedShare(st, run.configSnapshot),
         amountMinor: s(st.amountMinor),
         heldAmountMinor: s(st.heldAmountMinor),
         status: st.status,
@@ -299,6 +336,7 @@ export class AdminRoyaltiesController {
     const st = await this.prisma.royaltyStatement.findUnique({
       where: { id },
       include: {
+        run: { select: { configSnapshot: true } },
         artist: { select: { name: true } },
         label: { select: { name: true } },
         lines: {
@@ -317,6 +355,7 @@ export class AdminRoyaltiesController {
       countedPlays: Number(st.countedPlays),
       heldPlays: Number(st.heldPlays),
       sharePpm: st.sharePpm,
+      platformShareBps: appliedShare(st, st.run.configSnapshot),
       amountMinor: s(st.amountMinor),
       heldAmountMinor: s(st.heldAmountMinor),
       status: st.status,
@@ -609,6 +648,11 @@ export class AdminRoyaltiesController {
       completedAt: iso(r.completedAt),
     };
   }
+}
+
+/** Eski hisobotlarda ustun bo'sh — o'sha run'ning standart ulushi. */
+function appliedShare(st: { platformShareBps: number | null }, config: unknown): number {
+  return st.platformShareBps ?? (config as RoyaltyConfigSnapshot).platformShareBps;
 }
 
 function revenueView(r: RoyaltyRevenueInput) {

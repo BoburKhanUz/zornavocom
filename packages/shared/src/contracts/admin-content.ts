@@ -5,7 +5,7 @@
  */
 import { z } from 'zod';
 import { partialPatch } from '../zod-compat';
-import { LOCALES, ROLES } from '../enums';
+import { LOCALES, RELEASE_TYPES, ROLES } from '../enums';
 import {
   COPYRIGHT_CLAIM_STATUSES,
   CONTRACT_AUDIENCES,
@@ -20,6 +20,7 @@ import {
   VIDEO_TYPES,
 } from '../domain-enums';
 import { REJECTION_REASONS } from '../admin';
+import { RELEASE_LANGUAGES, studioTrackInputSchema, studioUploadCreateSchema } from './studio';
 
 const uuid = z.string().uuid();
 const isoDate = z.string().datetime({ offset: true });
@@ -289,13 +290,14 @@ export const ringtonePatchSchema = z
   .partial()
   .strict();
 
-/** Ommaviy import: CSV matni (UTF-8) + ixtiyoriy ZIP (audio/muqova) media_asset ID'si. */
+/** Ommaviy import CSV ustunlari (`track_title`/`release_title` ham qabul qilinadi). */
 export const IMPORT_CSV_COLUMNS = [
   'title',
   'artist',
   'album',
   'isrc',
   'genre',
+  'language',
   'explicit',
   'release_date',
   'audio_file',
@@ -304,10 +306,12 @@ export const IMPORT_CSV_COLUMNS = [
 export const bulkImportRequestSchema = z.object({
   type: z.enum(['tracks']).default('tracks'),
   csv: z.string().min(1).max(5_000_000),
-  zipAssetId: uuid.optional(),
-  /** Ixtiyoriy: ZIP ichidagi fayl nomlari (klient JSZip bilan o'qiydi) — audio_file/cover_file tekshiruvi uchun. */
-  zipEntries: z.array(z.string().max(255)).max(5000).optional(),
-  dryRun: z.boolean().default(true),
+  /** Tanlangan fayllar nomi — audio_file/cover_file shu ro'yxatda borligi tekshiriladi. */
+  fileNames: z.array(z.string().max(255)).max(10_000).optional(),
+  /** Katalogda yo'q artist xato hisoblanmaydi (import paytida klient avval artistni yaratadi). */
+  allowNewArtists: z.boolean().default(false),
+  /** Import faqat tekshiradi: relizlar fayllari bilan `POST /admin/catalog/releases` orqali yaratiladi. */
+  dryRun: z.literal(true).default(true),
 });
 export type BulkImportRequest = z.infer<typeof bulkImportRequestSchema>;
 export const bulkImportReportSchema = z.object({
@@ -324,10 +328,67 @@ export const bulkImportReportSchema = z.object({
       status: z.enum(['pending', 'success', 'failed', 'skipped']),
       errors: z.array(z.string()),
       entityId: z.string().nullable(),
+      /** Topilgan artist va janr — klient relizni shu id'lar bilan yaratadi. */
+      artistId: z.string().nullable().optional(),
+      genreId: z.string().nullable().optional(),
     }),
   ),
 });
 export type BulkImportReport = z.infer<typeof bulkImportReportSchema>;
+
+// ---------- Admin reliz yuklash ("Qo'shiq qo'shish") ----------
+/** Admin yuklaydigan fayl turlari (yuklash bileti — studiyadagi bilan bir xil). */
+export const adminReleaseUploadSchema = studioUploadCreateSchema.extend({
+  kind: z.enum(['audio', 'cover']),
+});
+export type AdminReleaseUpload = z.infer<typeof adminReleaseUploadSchema>;
+
+export const adminArtistCreateSchema = z.object({
+  name: z.string().trim().min(1).max(120),
+  city: z.string().trim().max(80).optional(),
+});
+export type AdminArtistCreate = z.infer<typeof adminArtistCreateSchema>;
+
+/** Reliz bitta so'rovda to'liq yaratiladi va moderatsiyaga yuboriladi (yarim qoralama qolmaydi). */
+export const adminReleaseCreateSchema = z.object({
+  artistId: uuid,
+  type: z.enum(RELEASE_TYPES),
+  title: z.string().trim().min(1).max(200),
+  genreId: uuid,
+  language: z.enum(RELEASE_LANGUAGES),
+  coverUploadId: uuid,
+  /** YYYY-MM-DD. Kelajakda — o'sha kuni 00:00 (Toshkent) da ochiladi; o'tgan sana — faqat ko'rsatiladi; null — bugun. */
+  releaseDate: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/)
+    .refine((v) => !Number.isNaN(Date.parse(v)))
+    .nullable()
+    .default(null),
+  copyrightLine: z.string().trim().max(200).optional(),
+  upc: z
+    .string()
+    .regex(/^\d{12,13}$/)
+    .optional(),
+  tracks: z
+    .array(
+      studioTrackInputSchema
+        .pick({
+          title: true,
+          version: true,
+          durationSec: true,
+          explicit: true,
+          isrc: true,
+          credits: true,
+          featuredArtistIds: true,
+        })
+        .extend({ audioUploadId: uuid }),
+    )
+    .min(1)
+    .max(100),
+  /** Yuklovchi platformada bu yozuvlarni tarqatish huquqi borligini tasdiqlaydi (auditga yoziladi). */
+  rightsConfirmed: z.literal(true),
+});
+export type AdminReleaseCreate = z.input<typeof adminReleaseCreateSchema>;
 
 export const mergeRequestSchema = z.object({
   entityType: z.enum([

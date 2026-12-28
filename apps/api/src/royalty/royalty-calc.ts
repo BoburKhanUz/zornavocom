@@ -6,6 +6,8 @@
  *   T  = Σ_t (counted_t + held_t)                         (maxraj; excluded kirmaydi)
  *   A_t: P ni treklar orasida (counted_t + held_t) og'irligi bilan **eng katta qoldiq** usulida taqsimlash
  *   Trek ichida: A_t ni segmentlar (split × hold) orasida plays × share_bps og'irligi bilan, yana eng katta qoldiq
+ *   Alohida ulushli ega (artist/leybl kelishuvi): summasi N dan o'z ulushi ayirilib hisoblanadi. Farq faqat platforma
+ *   ulushidan chiqadi/unga qo'shiladi — boshqa egalarning summasi bir tiyin ham o'zgarmaydi.
  *   Hold oynasidagi segment summasi — heldAmount (escrow), qolgani — amount (to'lanadigan).
  *
  * DB.md'dagi `⌊…⌋` + "qoldiq run'da" o'rniga eng katta qoldiq usuli ishlatiladi: Σ = P aniq (T > 0 bo'lsa
@@ -19,8 +21,17 @@ export const FRAUD_RULES_VERSION = '2026-12-23.1';
 
 export type HolderType = 'artist' | 'label';
 
+/** Standartdan boshqacha kelishilgan platforma ulushi. */
+export interface HolderShare {
+  holderType: HolderType;
+  holderId: string;
+  shareBps: number;
+}
+
 export interface RoyaltyConfigSnapshot {
   platformShareBps: number;
+  /** Shu oyda amal qilgan alohida ulushlar (yo'q bo'lsa — maydon yozilmaydi). */
+  holderShares?: HolderShare[];
   minPlaySeconds: number;
   fraudRulesVersion: string;
   splitSource: 'track_rights_splits';
@@ -78,6 +89,8 @@ export interface StatementResult {
   countedPlays: bigint;
   heldPlays: bigint;
   sharePpm: number;
+  /** Shu egaga qo'llangan platforma ulushi. */
+  platformShareBps: number;
   amountMinor: bigint;
   heldAmountMinor: bigint;
   /** holdId → escrow summasi (ledger `royalty_hold` yozuvlari shu bo'yicha). */
@@ -172,13 +185,21 @@ const segKey = (s: PlaySegment) =>
 
 /** Asosiy hisob. Kirish tartibi natijaga ta'sir qilmaydi. */
 export function calculateRoyalties(input: {
-  config: Pick<RoyaltyConfigSnapshot, 'platformShareBps'>;
+  config: Pick<RoyaltyConfigSnapshot, 'platformShareBps' | 'holderShares'>;
   revenue: RevenueLine[];
   tracks: TrackPlayTotals[];
   segments: PlaySegment[];
 }): RoyaltyResult {
   const net = netRevenue(input.revenue);
-  const { platformShare, pool } = poolFromNet(net, input.config.platformShareBps);
+  const base = poolFromNet(net, input.config.platformShareBps);
+  let { platformShare, pool } = base;
+  const custom = new Map<string, number>();
+  for (const h of input.config.holderShares ?? []) {
+    if (!Number.isInteger(h.shareBps) || h.shareBps < 0 || h.shareBps > 10_000)
+      throw new RoyaltyCalcError('INVALID_CONFIG', "Alohida ulush 0..10000 bo'lishi kerak", h);
+    if (h.shareBps !== input.config.platformShareBps)
+      custom.set(holderKey(h.holderType, h.holderId), h.shareBps);
+  }
 
   const tracks = [...input.tracks].sort((a, b) => cmp(a.trackId, b.trackId));
   const segByTrack = new Map<string, PlaySegment[]>();
@@ -217,10 +238,10 @@ export function calculateRoyalties(input: {
 
   const totalCounted = tracks.reduce((a, t) => a + t.counted, 0n);
   const totalHeld = tracks.reduce((a, t) => a + t.held, 0n);
-  const trackAmounts = largestRemainder(
-    pool,
-    tracks.map((t) => ({ key: t.trackId, weight: t.counted + t.held })),
-  );
+  const trackWeights = tracks.map((t) => ({ key: t.trackId, weight: t.counted + t.held }));
+  const trackAmounts = largestRemainder(pool, trackWeights);
+  // Alohida ulush uchun: platforma ulushi ayirilmagan (N dan) taqsimot.
+  const trackNets = custom.size ? largestRemainder(net, trackWeights) : null;
 
   const statements = new Map<string, StatementResult>();
   const lines = new Map<string, StatementLineResult>();
@@ -229,15 +250,29 @@ export function calculateRoyalties(input: {
 
   for (const t of tracks) {
     const a = trackAmounts.get(t.trackId) ?? 0n;
-    trackResults.push({ ...t, amountMinor: a });
-    distributed += a;
     const segs = (segByTrack.get(t.trackId) ?? [])
       .slice()
       .sort((x, y) => cmp(segKey(x), segKey(y)));
-    const segAmounts = largestRemainder(
-      a,
-      segs.map((s) => ({ key: segKey(s), weight: s.plays * BigInt(s.shareBps) })),
-    );
+    const segWeights = segs.map((s) => ({ key: segKey(s), weight: s.plays * BigInt(s.shareBps) }));
+    const segAmounts = largestRemainder(a, segWeights);
+    if (trackNets && segs.some((s) => custom.has(holderKey(s.holderType, s.holderId)))) {
+      const segNets = largestRemainder(trackNets.get(t.trackId) ?? 0n, segWeights);
+      for (const s of segs) {
+        const bps = custom.get(holderKey(s.holderType, s.holderId));
+        if (bps === undefined) continue;
+        const std = segAmounts.get(segKey(s)) ?? 0n;
+        const gross = segNets.get(segKey(s)) ?? 0n;
+        let delta = gross - (gross * BigInt(bps)) / 10_000n - std;
+        // Yaxlitlash tufayli platforma ulushi manfiy bo'lib qolmasin.
+        if (delta > platformShare) delta = platformShare;
+        segAmounts.set(segKey(s), std + delta);
+        platformShare -= delta;
+        pool += delta;
+      }
+    }
+    const trackAmount = [...segAmounts.values()].reduce((x, y) => x + y, 0n);
+    trackResults.push({ ...t, amountMinor: trackAmount });
+    distributed += trackAmount;
     for (const s of segs) {
       const amt = segAmounts.get(segKey(s)) ?? 0n;
       const hk = holderKey(s.holderType, s.holderId);
@@ -249,6 +284,7 @@ export function calculateRoyalties(input: {
           countedPlays: 0n,
           heldPlays: 0n,
           sharePpm: 0,
+          platformShareBps: custom.get(hk) ?? input.config.platformShareBps,
           amountMinor: 0n,
           heldAmountMinor: 0n,
           holdAmounts: new Map(),

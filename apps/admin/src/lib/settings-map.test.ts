@@ -20,6 +20,27 @@ const s = {
 } as PlatformSettings;
 
 describe('toSettingChanges', () => {
+  it("to'lov komissiyasi va soliq: foiz ↔ bps, ikki soliq maydoni bitta kalitga", () => {
+    const s = fromApiSettings({
+      payment_fees_bps: { click: 200, card: 175 },
+      revenue_tax: { mode: 'vat_included', bps: 1200 },
+    });
+    expect(s.paymentFeePercents).toMatchObject({ click: 2, card: 1.75, payme: 0 });
+    expect([s.revenueTaxMode, s.revenueTaxPercent]).toEqual(['vat_included', 12]);
+    const { changes, unsupported } = toSettingChanges(
+      ['paymentFeePercents', 'revenueTaxMode', 'revenueTaxPercent'],
+      s,
+    );
+    expect(unsupported).toEqual([]);
+    expect(changes).toEqual([
+      {
+        key: 'payment_fees_bps',
+        value: { click: 200, payme: 0, uzum: 0, card: 175, app_store: 0, google_play: 0 },
+      },
+      { key: 'revenue_tax', value: { mode: 'vat_included', bps: 1200 } },
+    ]);
+  });
+
   it("API kalitlariga o'giradi (bps, tiyin), maintenance bir marta", () => {
     const r = toSettingChanges(
       [

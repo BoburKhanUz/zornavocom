@@ -15,6 +15,7 @@ export type SectionId =
   | 'analytics'
   | 'moderation'
   | 'catalog'
+  | 'catalogNew'
   | 'media'
   | 'import'
   | 'duplicates'
@@ -58,6 +59,7 @@ export const SECTION_PERMISSION: Record<SectionId, AdminPermission> = {
   analytics: 'analytics.view',
   moderation: 'moderation.review',
   catalog: 'catalog.read',
+  catalogNew: 'catalog.write',
   media: 'catalog.read',
   import: 'catalog.import',
   duplicates: 'catalog.merge',
@@ -132,6 +134,7 @@ export const SECTION_PATHS: [string, SectionId][] = (
     ['/analytics', 'analytics'],
     ['/moderation', 'moderation'],
     ['/catalog', 'catalog'],
+    ['/catalog/new', 'catalogNew'],
     ['/catalog/media', 'media'],
     ['/catalog/import', 'import'],
     ['/catalog/duplicates', 'duplicates'],

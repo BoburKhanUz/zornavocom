@@ -289,7 +289,8 @@ export const LYRICS_LANGUAGES = [
   'tr',
   'other',
 ] as const;
-const releaseLanguage = z.enum(['uz', 'ru', 'en', 'tg', 'kk', 'tr', 'other']);
+export const RELEASE_LANGUAGES = ['uz', 'ru', 'en', 'tg', 'kk', 'tr', 'other'] as const;
+const releaseLanguage = z.enum(RELEASE_LANGUAGES);
 
 export const studioCreditInputSchema = z.object({
   role: z.enum(CREDIT_ROLES),

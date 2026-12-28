@@ -285,14 +285,6 @@ export const gapsUz = {
     confirmBody: '{n} ta yozuv «{target}» ga birlashtiriladi.',
     done: '{n} ta yozuv birlashtirildi',
   },
-  import: {
-    jobTitle: 'Import holati',
-    created: 'Yaratilgan treklar',
-    lookupTitle: 'Avvalgi importni tekshirish',
-    lookupHint: 'Import IDʼsi boʻyicha natija va xatolarni koʻring',
-    jobId: 'Import ID',
-    check: 'Tekshirish',
-  },
   support: {
     assignee: 'Masʼul',
     nobody: 'Biriktirilmagan',
@@ -645,14 +637,6 @@ export const gapsRu: DeepStrings<typeof gapsUz> = {
     confirmBody: 'Записей будет объединено в «{target}»: {n}.',
     done: 'Объединено записей: {n}',
   },
-  import: {
-    jobTitle: 'Статус импорта',
-    created: 'Создано треков',
-    lookupTitle: 'Проверить прошлый импорт',
-    lookupHint: 'Результат и ошибки по ID импорта',
-    jobId: 'ID импорта',
-    check: 'Проверить',
-  },
   support: {
     assignee: 'Ответственный',
     nobody: 'Не назначен',
@@ -1003,14 +987,6 @@ export const gapsEn: DeepStrings<typeof gapsUz> = {
     confirmTitle: 'Merge these records?',
     confirmBody: '{n} records will be merged into “{target}”.',
     done: '{n} records merged',
-  },
-  import: {
-    jobTitle: 'Import status',
-    created: 'Tracks created',
-    lookupTitle: 'Check a previous import',
-    lookupHint: 'See results and errors by import ID',
-    jobId: 'Import ID',
-    check: 'Check',
   },
   support: {
     assignee: 'Assignee',

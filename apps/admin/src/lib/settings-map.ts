@@ -4,6 +4,8 @@
  * Pul qiymatlari API'da minor birlikda (tiyin) va foizlar bazis punktlarda (bps).
  */
 import {
+  PAYMENT_FEE_PROVIDERS,
+  REVENUE_TAX_MODES,
   SMS_PROVIDERS,
   type ApprovalRequest,
   type FourEyesAction,
@@ -37,12 +39,27 @@ const MAP: Partial<Record<Field, (s: PlatformSettings) => SettingChange>> = {
     key: 'platform_share_bps',
     value: Math.round(s.platformSharePercent * 100),
   }),
+  paymentFeePercents: (s) => ({
+    key: 'payment_fees_bps',
+    value: Object.fromEntries(
+      PAYMENT_FEE_PROVIDERS.map((p) => [p, Math.round(s.paymentFeePercents[p] * 100)]),
+    ),
+  }),
+  revenueTaxMode: revenueTax,
+  revenueTaxPercent: revenueTax,
   minPayoutUzs: (s) => ({ key: 'payout_min_amount_minor', value: s.minPayoutUzs * 100 }),
   guestAccessWeb: (s) => ({ key: 'guest_access_web', value: s.guestAccessWeb }),
   guestAccessMobile: (s) => ({ key: 'guest_access_mobile', value: s.guestAccessMobile }),
   maintenanceMode: maintenance,
   maintenanceMessage: maintenance,
 };
+
+function revenueTax(s: PlatformSettings): SettingChange {
+  return {
+    key: 'revenue_tax',
+    value: { mode: s.revenueTaxMode, bps: Math.round(s.revenueTaxPercent * 100) },
+  };
+}
 
 function maintenance(s: PlatformSettings): SettingChange {
   return {
@@ -156,6 +173,8 @@ export function fromApiSettings(raw: Record<string, unknown>): PlatformSettings 
   const maintenance =
     (raw.maintenance_mode as { enabled?: boolean; message?: Record<string, string> } | undefined) ??
     {};
+  const fees = (raw.payment_fees_bps ?? {}) as Record<string, number | undefined>;
+  const tax = (raw.revenue_tax ?? {}) as { mode?: string; bps?: number };
   const num = (k: string, d: number) => (typeof raw[k] === 'number' ? (raw[k] as number) : d);
   return {
     allFree: raw.all_free_mode !== false,
@@ -173,6 +192,11 @@ export function fromApiSettings(raw: Record<string, unknown>): PlatformSettings 
     supportedLocales: ['uz-Latn', 'uz-Cyrl', 'ru', 'en'],
     defaultLocale: 'uz-Latn',
     platformSharePercent: num('platform_share_bps', 3000) / 100,
+    paymentFeePercents: Object.fromEntries(
+      PAYMENT_FEE_PROVIDERS.map((p) => [p, (fees[p] ?? 0) / 100]),
+    ) as PlatformSettings['paymentFeePercents'],
+    revenueTaxMode: REVENUE_TAX_MODES.find((m) => m === tax.mode) ?? 'none',
+    revenueTaxPercent: (tax.bps ?? 0) / 100,
     minPayoutUzs: Math.round(num('payout_min_amount_minor', 10_000_000) / 100),
     maintenanceMode: !!maintenance.enabled,
     maintenanceMessage: maintenance.message?.['uz-Latn'] ?? '',

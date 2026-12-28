@@ -80,6 +80,8 @@ describe('admin permissions', () => {
     expect(sectionForPath('/')).toBe('dashboard');
     expect(sectionForPath('/catalog')).toBe('catalog');
     expect(sectionForPath('/catalog/import')).toBe('import');
+    expect(sectionForPath('/catalog/new')).toBe('catalogNew');
+    expect(SECTION_PERMISSION.catalogNew).toBe('catalog.write');
     expect(sectionForPath('/catalog/media')).toBe('media');
     expect(sectionForPath('/ads/advertisers')).toBe('advertisers');
     expect(sectionForPath('/ads/c1')).toBe('ads');

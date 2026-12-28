@@ -248,6 +248,7 @@ export class StudioRevenueService {
       sharePercent: total ? Math.round((counted / total) * 1e6) / 1e4 : 0,
       grossUzs: toUzs(amount),
       netUzs: toUzs(amount),
+      platformSharePercent: s.platformShareBps === null ? null : s.platformShareBps / 100,
       status: this.statementStatus(s),
       labelId,
       labelName,

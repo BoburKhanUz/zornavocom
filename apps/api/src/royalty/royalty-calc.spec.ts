@@ -121,6 +121,95 @@ describe('calculateRoyalties', () => {
     expect(r.statements.find((s) => s.holderId === 'A1')!.sharePpm).toBe(666_667);
   });
 
+  describe('alohida platforma ulushi', () => {
+    const input = {
+      revenue: [rev('r', 1_000_003n)],
+      tracks: [T('t1', 3), T('t2', 2, 1), T('t3', 1)],
+      segments: [
+        S('t1', 'A1', 3),
+        S('t2', 'A2', 2, { splitId: 's1', shareBps: 6000 }),
+        S('t2', 'A1', 2, { splitId: 's2', shareBps: 4000 }),
+        S('t2', 'A2', 1, { splitId: 's1', shareBps: 6000, holdId: 'h' }),
+        S('t2', 'A1', 1, { splitId: 's2', shareBps: 4000, holdId: 'h' }),
+        S('t3', 'A3', 1),
+      ],
+    };
+    const of = (r: ReturnType<typeof calculateRoyalties>, id: string) =>
+      r.statements.find((s) => s.holderId === id)!;
+    const std = calculateRoyalties({ config: { platformShareBps: 3000 }, ...input });
+
+    it("20% va 40%: farq faqat platforma ulushidan, boshqalar o'zgarmaydi, Σ = sof daromad", () => {
+      for (const bps of [0, 2000, 4000, 10_000]) {
+        const r = calculateRoyalties({
+          config: {
+            platformShareBps: 3000,
+            holderShares: [{ holderType: 'artist', holderId: 'A1', shareBps: bps }],
+          },
+          ...input,
+        });
+        const total = of(r, 'A1').amountMinor + of(r, 'A1').heldAmountMinor;
+        // A1 ulushi: (3 + 3×0.4) / 7 = 0.6 → 600 001,8 × (1 − ulush)
+        const want = (600_001.8 * (10_000 - bps)) / 10_000;
+        expect(Math.abs(Number(total) - want)).toBeLessThanOrEqual(4);
+        expect(of(r, 'A1').platformShareBps).toBe(bps);
+        for (const id of ['A2', 'A3'])
+          expect(of(r, id)).toMatchObject({
+            amountMinor: of(std, id).amountMinor,
+            heldAmountMinor: of(std, id).heldAmountMinor,
+            platformShareBps: 3000,
+          });
+        expect(sumAll(r)).toBe(r.poolMinor);
+        expect(r.poolMinor + r.platformShareMinor).toBe(1_000_003n);
+        expect(r.roundingRemainderMinor).toBe(0n);
+        expect(r.tracks.reduce((a, t) => a + t.amountMinor, 0n)).toBe(r.poolMinor);
+        const held = of(r, 'A1');
+        expect([...held.holdAmounts.values()].reduce((a, b) => a + b, 0n)).toBe(
+          held.heldAmountMinor,
+        );
+      }
+    });
+
+    it("standartga teng ulush natijani o'zgartirmaydi; platforma ulushi hech qachon manfiy emas", () => {
+      const same = calculateRoyalties({
+        config: {
+          platformShareBps: 3000,
+          holderShares: [{ holderType: 'artist', holderId: 'A1', shareBps: 3000 }],
+        },
+        ...input,
+      });
+      expect(resultFingerprint(same)).toBe(resultFingerprint(std));
+      for (let n = 0n; n < 40n; n++) {
+        const r = calculateRoyalties({
+          config: {
+            platformShareBps: 1,
+            holderShares: ['A1', 'A2'].map((holderId) => ({
+              holderType: 'artist' as const,
+              holderId,
+              shareBps: 0,
+            })),
+          },
+          ...input,
+          revenue: [rev('r', n)],
+        });
+        expect(r.platformShareMinor >= 0n).toBe(true);
+        expect(r.poolMinor + r.platformShareMinor).toBe(n);
+        expect(sumAll(r)).toBe(r.poolMinor);
+      }
+    });
+
+    it('chegaradan tashqari ulush — xato', () => {
+      expect(() =>
+        calculateRoyalties({
+          config: {
+            platformShareBps: 3000,
+            holderShares: [{ holderType: 'artist', holderId: 'A1', shareBps: 10_001 }],
+          },
+          ...input,
+        }),
+      ).toThrow(RoyaltyCalcError);
+    });
+  });
+
   it("ko'p leybl split: trek ulushlari bo'yicha, yaxlitlash bilan ham yig'indi = trek summasi", () => {
     const r = calculateRoyalties({
       config: { platformShareBps: 0 },

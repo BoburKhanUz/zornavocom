@@ -76,6 +76,8 @@ export const royaltyStatementSchema = z.object({
   countedPlays: z.number(),
   heldPlays: z.number(),
   sharePpm: z.number().int(),
+  /** Shu egaga qo'llangan platforma ulushi (bps). */
+  platformShareBps: z.number().int(),
   amountMinor: minorAmountSchema,
   heldAmountMinor: minorAmountSchema,
   status: z.enum(['draft', 'final', 'void']),
@@ -116,6 +118,55 @@ export const royaltyRunDetailSchema = royaltyRunSummarySchema.extend({
   nextCursor: z.string().nullable(),
 });
 export type RoyaltyRunDetail = z.infer<typeof royaltyRunDetailSchema>;
+
+// ---------- Alohida platforma ulushi (artist/leybl kelishuvi) ----------
+const holderRef = { holderType: z.enum(['artist', 'label']), holderId: z.string().uuid() };
+export const platformShareQuerySchema = z.object(holderRef);
+export const platformShareSetSchema = z.object({
+  ...holderRef,
+  /** null — standartga qaytish. */
+  shareBps: z.number().int().min(0).max(10_000).nullable(),
+  /** Qaysi oydan kuchga kiradi. */
+  month: royaltyMonthSchema,
+  note: z.string().trim().max(255).optional(),
+});
+export type PlatformShareSet = z.infer<typeof platformShareSetSchema>;
+export const platformShareViewSchema = z.object({
+  standardBps: z.number().int(),
+  currentBps: z.number().int(),
+  custom: z.boolean(),
+  currentMonth: royaltyMonthSchema,
+  nextMonth: royaltyMonthSchema,
+  history: z.array(
+    z.object({
+      id: z.string(),
+      month: royaltyMonthSchema,
+      shareBps: z.number().int().nullable(),
+      note: z.string().nullable(),
+      createdAt: z.string(),
+    }),
+  ),
+});
+export type PlatformShareView = z.infer<typeof platformShareViewSchema>;
+export const platformShareCurrentSchema = z.object({
+  standardBps: z.number().int(),
+  holders: z.array(z.object({ ...holderRef, shareBps: z.number().int() })),
+});
+export type PlatformShareCurrent = z.infer<typeof platformShareCurrentSchema>;
+
+/** Komissiyasi sozlanadigan to'lov tizimlari (`card` — Octo). */
+export const PAYMENT_FEE_PROVIDERS = [
+  'click',
+  'payme',
+  'uzum',
+  'card',
+  'app_store',
+  'google_play',
+] as const;
+export type PaymentFeeProvider = (typeof PAYMENT_FEE_PROVIDERS)[number];
+/** Tushumdan ushlanadigan soliq: QQS narx ichida yoki aylanma solig'i. */
+export const REVENUE_TAX_MODES = ['none', 'vat_included', 'turnover'] as const;
+export type RevenueTaxMode = (typeof REVENUE_TAX_MODES)[number];
 
 // ---------- So'rovlar ----------
 export const createRoyaltyPeriodSchema = z.object({ month: royaltyMonthSchema });
