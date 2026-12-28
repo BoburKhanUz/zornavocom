@@ -102,7 +102,7 @@ describe('radio — cheksiz navbat', () => {
     expect(radioNext).not.toHaveBeenCalled();
 
     store.setState({ source: 'radio', contextId: 'radio:s3' });
-    radioNext.mockRejectedValue(new Error('RADIO_NOT_FOUND'));
+    radioNext.mockRejectedValue({ statusCode: 404, code: 'RADIO_NOT_FOUND' });
     await radio.topUpRadio();
     expect(radio.useRadio.getState().sessionId).toBeNull();
   });

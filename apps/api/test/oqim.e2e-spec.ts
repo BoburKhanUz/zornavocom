@@ -684,6 +684,49 @@ describe('Oqim', () => {
     expect([tuned.statusCode, tuned.json().code]).toEqual([403, 'PREMIUM_REQUIRED']);
   });
 
+  it("kichik katalog (3 ta trek): to'lqin ham, radio ham to'xtamaydi, qo'shiqlar aylanaveradi", async () => {
+    const keep = artists.C.tracks.slice(0, 3);
+    const hidden = await prisma.track.findMany({
+      where: { id: { notIn: keep } },
+      select: { id: true },
+    });
+    const where = { id: { in: hidden.map((t) => t.id) } };
+    await prisma.track.updateMany({ where, data: { status: 'draft' } });
+    try {
+      const b = await start(alice);
+      expect(b.tracks.length).toBeGreaterThan(0);
+      const heard = b.tracks.map((t) => t.id);
+      for (let i = 0; i < 12; i++) {
+        const n = await next(alice, b.sessionId);
+        expect(n.tracks.length).toBeGreaterThan(0);
+        heard.push(...n.tracks.map((t) => t.id));
+      }
+      expect(new Set(heard)).toEqual(new Set(keep));
+
+      const r = await http({
+        method: 'POST',
+        url: '/radio',
+        headers: bearer(free.token),
+        payload: { seedType: 'track', seedId: keep[0], limit: 5 },
+      });
+      const rb = radioBatchSchema.parse(r.json());
+      for (let i = 0; i < 6; i++) {
+        const n = radioBatchSchema.parse(
+          (
+            await http({
+              method: 'GET',
+              url: `/radio/${rb.sessionId}/next?limit=5`,
+              headers: bearer(free.token),
+            })
+          ).json(),
+        );
+        expect(n.tracks.length).toBeGreaterThan(0);
+      }
+    } finally {
+      await prisma.track.updateMany({ where, data: { status: 'published' } });
+    }
+  });
+
   it('tinglash hodisasi source=oqim qabul qilinadi', async () => {
     const b: OqimBatch = await start(alice);
     const r = await http({

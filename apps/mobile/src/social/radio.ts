@@ -1,4 +1,10 @@
-import type { RadioSeedType, TrackSummary } from '@zornavo/shared';
+import {
+  createWaveGate,
+  isWaveSessionGone,
+  waveAppend,
+  type RadioSeedType,
+  type TrackSummary,
+} from '@zornavo/shared';
 import { create } from 'zustand';
 
 /** Radio: navbat tugashiga yaqin (≤ LOW_WATER trek qolganda) keyingi to'plam avtomatik olinadi — cheksiz navbat. */
@@ -42,6 +48,7 @@ export const useRadio = create<RadioState>()(() => ({
 export const radioContextId = (sid: string) => `radio:${sid}`;
 
 export function createRadio(deps: RadioDeps) {
+  const gate = createWaveGate();
   /** Radio boshlaydi; muvaffaqiyatda urug' nomini, bo'sh to'plamda `null` qaytaradi. */
   async function start(seedType: RadioSeedType, seedId: string): Promise<string | null> {
     const batch = await deps.start(seedType, seedId);
@@ -73,18 +80,25 @@ export function createRadio(deps: RadioDeps) {
     const p = deps.player.getState();
     if (!radio.sessionId || radio.fetching || !radio.source || p.source !== radio.source) return;
     if (p.queue.length - p.index - 1 > RADIO_LOW_WATER) return;
+    // Shu o'rin: sessiya + indeks (kichik katalogda bir trek navbatda takrorlanishi mumkin).
+    const at = `${radio.sessionId}:${p.index}`;
+    if (!gate.ready(at)) return;
     const sid = radio.sessionId;
     useRadio.setState({ fetching: true });
     try {
       const batch = await deps.next(sid);
       const now = deps.player.getState();
       if (useRadio.getState().sessionId !== sid || now.source !== radio.source) return;
-      const queued = new Set(now.queue.slice(Math.max(0, now.index)).map((q) => q.id));
-      const fresh = batch.tracks.filter((t) => !queued.has(t.id));
-      if (fresh.length > 0) await deps.player.append(fresh);
-    } catch {
-      // Sessiya muddati tugagan bo'lsa — radio to'xtaydi, navbat odatdagidek tugaydi.
-      useRadio.setState({ sessionId: null });
+      const more = waveAppend(
+        batch.tracks,
+        now.queue.slice(Math.max(0, now.index)).map((q) => q.id),
+      );
+      if (more.length) await deps.player.append(more);
+      else gate.miss(at);
+    } catch (e) {
+      // Sessiya muddati tugagan bo'lsa — radio to'xtaydi; aloqa uzilishi — birozdan keyin qayta so'raladi.
+      if (isWaveSessionGone(e)) useRadio.setState({ sessionId: null });
+      else gate.miss(at);
     } finally {
       useRadio.setState({ fetching: false });
     }

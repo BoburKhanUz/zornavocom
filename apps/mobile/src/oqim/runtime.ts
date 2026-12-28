@@ -6,6 +6,7 @@ import { useSettings } from '@/stores/settings';
 import { oqimApi } from './api';
 import { createOqim } from './core';
 import { oqimT } from './i18n';
+import { topUpOfflineMix } from './offline';
 
 /** Pleyer sarlavhasidagi manba: "Mening To'lqinim" yoki "To'lqin: {trek}". */
 const sourceLabel = (seedTitle?: string) =>
@@ -44,6 +45,7 @@ export function OqimAutoTopUp() {
       playerStore.subscribe((s, prev) => {
         oqim.observe(s, prev);
         void oqim.topUp();
+        void topUpOfflineMix();
       }),
     [],
   );

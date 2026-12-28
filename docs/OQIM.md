@@ -177,7 +177,7 @@ tiklanadi.
    Erta skip — `positionMs < earlySkipSec`. Bir xil (trek, tur) signali faqat bir marta hisoblanadi.
    `dislike` va `less_like_this` trekni sessiyadan chiqaradi; `dislike` uni doimiy ro'yxatga ham qo'shadi.
 7. **Sessiya**: TTL — `sessionTtlHours`. Ko'rilgan treklar 3000 tagacha saqlanadi. Hovuz tugasa, ko'rilganlar
-   ro'yxati tozalanadi va oxirgi 50 tasi qoldiriladi (yaqinda eshitilganlar takrorlanmasligi uchun).
+   ro'yxati tozalanadi va oxirgilari qoldiriladi: 50 tagacha, lekin mavjud treklarning yarmidan ko'p emas (yaqinda eshitilganlar takrorlanmasligi uchun).
 
 ### Urug'lar: trek, artist, albom (`seedTrackId` | `seedArtistId` | `seedAlbumId`)
 

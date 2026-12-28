@@ -345,6 +345,16 @@ export class CatalogReadService {
     });
   }
 
+  /** Tinglovchiga ko'rinadigan treklar soni, `max` gacha sanaladi (to'lqin qayta aylanishi uchun). */
+  async countVisible(v: Viewer, excludeIds: readonly string[], max: number): Promise<number> {
+    const rows = await this.prisma.track.findMany({
+      where: { AND: [{ id: { notIn: excludeIds.slice(0, 2000) } }, this.visibleTrackWhere(v)] },
+      select: { id: true },
+      take: max,
+    });
+    return rows.length;
+  }
+
   async trackRows(
     where: Prisma.TrackWhereInput,
     v: Viewer,

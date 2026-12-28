@@ -329,6 +329,36 @@ describe("oqim — mobil boshqaruv mantig'i", () => {
     ]);
   });
 
+  it("kichik katalog: yangi trek yo'q — oxirgi trekda takror qo'shiladi, orada qayta-qayta so'ralmaydi", async () => {
+    const { o, deps, player } = make();
+    deps.start.mockResolvedValue(batch('s1', [1, 2, 3]));
+    deps.next.mockResolvedValue(batch('s1', [2, 3]));
+    await o.start(DEF as never);
+    await o.topUp();
+    await o.topUp();
+    expect(deps.next).toHaveBeenCalledTimes(1); // navbatda hali bor — kutadi
+    player.set({ index: 2 });
+    deps.next.mockResolvedValue(batch('s1', [1, 2]));
+    await o.topUp();
+    expect(player.getState().queue.map((q) => q.id)).toEqual(['t1', 't2', 't3', 't1', 't2']);
+  });
+
+  it("aloqa uzilsa to'lqin o'chmaydi, sessiya tugasa — o'chadi", async () => {
+    const { o, deps, player } = make();
+    await o.start(DEF as never);
+    player.set({ index: 3 });
+    deps.next.mockRejectedValueOnce({ statusCode: 0 });
+    await o.topUp();
+    expect(useOqim.getState().sessionId).toBe('s1');
+    player.set({ index: 4 });
+    await o.topUp();
+    expect(player.getState().queue.map((q) => q.id)).toContain('t8');
+    player.set({ index: 7 });
+    deps.next.mockRejectedValueOnce({ statusCode: 404 });
+    await o.topUp();
+    expect(useOqim.getState().sessionId).toBeNull();
+  });
+
   it("o'tishlar: auto → complete, skip → skip (ms); dislike — bitta faol signal + skip; limit tugasa trek qoladi", async () => {
     const { o, deps, player } = make();
     await o.start(DEF as never);
