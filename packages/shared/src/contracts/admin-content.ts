@@ -395,6 +395,47 @@ export const adminReleaseCreateSchema = z.object({
 });
 export type AdminReleaseCreate = z.input<typeof adminReleaseCreateSchema>;
 
+/**
+ * Reliz tahrirlash sahifasi: faqat o'zgargan maydonlar yuboriladi, hammasi bitta tranzaksiyada saqlanadi.
+ * `tracks` berilsa — relizdagi barcha treklar yangi tartibda (qo'shish/o'chirish yo'q).
+ */
+export const adminReleaseUpdateSchema = z
+  .object({
+    title: adminReleaseCreateSchema.shape.title,
+    type: z.enum(RELEASE_TYPES),
+    genreId: uuid,
+    language: z.enum(RELEASE_LANGUAGES),
+    /** Yangi muqova; qayta ishlanib bo'lmaguncha `COVER_NOT_READY`. */
+    coverUploadId: uuid,
+    releaseDate: z
+      .string()
+      .regex(/^\d{4}-\d{2}-\d{2}$/)
+      .refine((v) => !Number.isNaN(Date.parse(v))),
+    copyrightLine: z.string().trim().max(200),
+    tracks: z
+      .array(
+        z
+          .object({
+            id: uuid,
+            title: z.string().trim().min(1).max(200),
+            isrc: z.string().regex(/^[A-Z]{2}-?[A-Z0-9]{3}-?\d{2}-?\d{5}$/),
+            explicit: z.boolean(),
+            ai: z.boolean(),
+            /** Bir nechta ism vergul bilan; bo'sh satr — olib tashlash. */
+            composer: z.string().trim().max(400),
+            lyricist: z.string().trim().max(400),
+          })
+          .partial()
+          .required({ id: true })
+          .strict(),
+      )
+      .min(1)
+      .max(100),
+  })
+  .partial()
+  .strict();
+export type AdminReleaseUpdate = z.infer<typeof adminReleaseUpdateSchema>;
+
 export const mergeRequestSchema = z.object({
   entityType: z.enum([
     'artist',

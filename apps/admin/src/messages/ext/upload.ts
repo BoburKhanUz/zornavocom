@@ -2,6 +2,26 @@ import type { DeepStrings } from '@zornavo/panel-ui';
 
 /** "Qo'shiq qo'shish" sahifasi matnlari. Asosiy lug'atga `xUpload`. */
 export const uploadUz = {
+  edit: {
+    title: 'Relizni tahrirlash',
+    subtitle: 'Saqlangan oʻzgarish saytda va ilovada bir daqiqa ichida koʻrinadi.',
+    back: 'Albomlar roʻyxati',
+    artistHint: 'Sanʼatkorni bu yerda almashtirib boʻlmaydi: daromad shu sanʼatkorga hisoblanadi.',
+    tracksHint: 'Audio faylning oʻzi almashtirilmaydi. Boshqa yozuv boʻlsa, yangi reliz qoʻshing.',
+    dateOut: 'Reliz chiqqan. Bugungi yoki oʻtgan sanani tanlash mumkin.',
+    dateScheduled: 'Reliz shu kuni 00:00 da ochiladi.',
+    coverWait: 'Yangi muqova tayyorlanmoqda. Sahifani yopmang…',
+    clean: 'Hali oʻzgarish yoʻq',
+    dirty: 'Saqlanmagan oʻzgarishlar bor',
+    isrcEmpty: 'Berilgan ISRC ni oʻchirib boʻlmaydi',
+    dateEmpty: 'Sanani tanlang',
+    leave: 'Saqlamasdan chiqasizmi?',
+    leaveHint: 'Kiritilgan oʻzgarishlar yoʻqoladi.',
+    leaveYes: 'Saqlamasdan chiqish',
+    stay: 'Tahrirda qolish',
+    saved: 'Saqlandi',
+    notFound: 'Reliz topilmadi',
+  },
   nav: 'Qoʻshiq qoʻshish',
   title: 'Qoʻshiq qoʻshish',
   subtitle:
@@ -86,6 +106,26 @@ export const uploadUz = {
 };
 
 export const uploadRu: DeepStrings<typeof uploadUz> = {
+  edit: {
+    title: 'Изменить релиз',
+    subtitle: 'Изменения появятся на сайте и в приложении в течение минуты.',
+    back: 'Список альбомов',
+    artistHint: 'Сменить артиста здесь нельзя: доход начисляется этому артисту.',
+    tracksHint: 'Сам аудиофайл не заменяется. Для другой записи добавьте новый релиз.',
+    dateOut: 'Релиз уже вышел. Можно выбрать сегодняшнюю или прошедшую дату.',
+    dateScheduled: 'Релиз откроется в этот день в 00:00.',
+    coverWait: 'Новая обложка обрабатывается. Не закрывайте страницу…',
+    clean: 'Изменений пока нет',
+    dirty: 'Есть несохранённые изменения',
+    isrcEmpty: 'Присвоенный ISRC нельзя удалить',
+    dateEmpty: 'Выберите дату',
+    leave: 'Выйти без сохранения?',
+    leaveHint: 'Внесённые изменения пропадут.',
+    leaveYes: 'Выйти без сохранения',
+    stay: 'Продолжить',
+    saved: 'Сохранено',
+    notFound: 'Релиз не найден',
+  },
   nav: 'Добавить песню',
   title: 'Добавить песню',
   subtitle: 'Выберите артиста, загрузите аудио и обложку. Релиз публикуется после обработки аудио.',
@@ -167,6 +207,27 @@ export const uploadRu: DeepStrings<typeof uploadUz> = {
 };
 
 export const uploadEn: DeepStrings<typeof uploadUz> = {
+  edit: {
+    title: 'Edit release',
+    subtitle: 'Saved changes appear on the site and in the app within a minute.',
+    back: 'All albums',
+    artistHint: 'The artist can’t be changed here: revenue is credited to this artist.',
+    tracksHint:
+      'The audio file itself can’t be replaced. For another recording, add a new release.',
+    dateOut: 'This release is already out. Pick today or a past date.',
+    dateScheduled: 'The release opens on this day at 00:00.',
+    coverWait: 'Processing the new cover. Keep this page open…',
+    clean: 'No changes yet',
+    dirty: 'You have unsaved changes',
+    isrcEmpty: 'An assigned ISRC can’t be removed',
+    dateEmpty: 'Pick a date',
+    leave: 'Leave without saving?',
+    leaveHint: 'Your changes will be lost.',
+    leaveYes: 'Leave without saving',
+    stay: 'Keep editing',
+    saved: 'Saved',
+    notFound: 'Release not found',
+  },
   nav: 'Add a song',
   title: 'Add a song',
   subtitle:

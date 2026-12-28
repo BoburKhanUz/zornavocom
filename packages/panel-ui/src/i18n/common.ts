@@ -170,7 +170,7 @@ export const commonUz = {
   },
   upload: {
     drop: 'Faylni shu yerga tashlang yoki',
-    browse: 'kompyuterdan tanlang',
+    browse: 'qurilmadan tanlang',
     uploading: 'Yuklanmoqda… {percent}%',
     done: 'Yuklandi',
     failed: 'Yuklab boʻlmadi',
@@ -442,7 +442,7 @@ export const commonRu: DeepStrings<CommonMessages> = {
   },
   upload: {
     drop: 'Перетащите файл сюда или',
-    browse: 'выберите на компьютере',
+    browse: 'выберите на устройстве',
     uploading: 'Загрузка… {percent}%',
     done: 'Загружено',
     failed: 'Не удалось загрузить',
@@ -711,7 +711,7 @@ export const commonEn: DeepStrings<CommonMessages> = {
   },
   upload: {
     drop: 'Drop a file here or',
-    browse: 'browse your computer',
+    browse: 'choose from your device',
     uploading: 'Uploading… {percent}%',
     done: 'Uploaded',
     failed: 'Upload failed',

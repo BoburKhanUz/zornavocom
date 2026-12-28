@@ -1,7 +1,8 @@
 'use client';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import Link from 'next/link';
 import { useQueryClient } from '@tanstack/react-query';
-import { BadgeCheck, EyeOff, Pencil, Plus, RotateCcw, Tags, Zap } from 'lucide-react';
+import { BadgeCheck, Disc3, EyeOff, Pencil, Plus, RotateCcw, Tags, Zap } from 'lucide-react';
 import { LOCALES, type Genre } from '@zornavo/shared';
 import {
   Badge,
@@ -96,6 +97,8 @@ function GenreDialog({ genre, onClose }: { genre: Genre | 'new' | null; onClose:
   );
 }
 
+const TABS = ['artists', 'albums', 'tracks', 'genres'];
+
 export default function CatalogPage() {
   const { t, locale } = useT();
   const { can } = useSession();
@@ -105,6 +108,16 @@ export default function CatalogPage() {
   const updGenre = useUpdateRow('genres');
   const [genre, setGenre] = useState<Genre | 'new' | null>(null);
   const [tagsFor, setTagsFor] = useState<{ id: string; title: string } | null>(null);
+  // Bo'lim manzilda turadi: tahrirlashdan qaytganda va sahifa yangilanganda o'sha bo'lim ochiladi.
+  const [tab, setTab] = useState('artists');
+  useEffect(() => {
+    const v = new URLSearchParams(window.location.search).get('tab');
+    if (v && TABS.includes(v)) setTab(v);
+  }, []);
+  const changeTab = (v: string) => {
+    setTab(v);
+    window.history.replaceState(null, '', `?tab=${v}`);
+  };
   const undo = t('common.undo');
   const statusFilter = <T extends { status: string }>(): FilterDef<T>[] => [
     {
@@ -119,8 +132,20 @@ export default function CatalogPage() {
   ];
   return (
     <>
-      <PageHeader title={t('catalog.title')} description={t('catalog.subtitle')} />
-      <Tabs defaultValue="artists">
+      <PageHeader
+        title={t('catalog.title')}
+        description={t('catalog.subtitle')}
+        actions={
+          edit && (
+            <Button asChild>
+              <Link href="/catalog/new">
+                <Plus /> {t('xUpload.nav')}
+              </Link>
+            </Button>
+          )
+        }
+      />
+      <Tabs value={tab} onValueChange={changeTab}>
         <TabsList>
           <TabsTrigger value="artists">{t('catalog.tabArtists')}</TabsTrigger>
           <TabsTrigger value="albums">{t('catalog.tabAlbums')}</TabsTrigger>
@@ -264,7 +289,23 @@ export default function CatalogPage() {
                 header: t('cols.title'),
                 primary: true,
                 sortValue: (a) => a.title,
-                cell: (a) => <span className="font-medium text-fg">{a.title}</span>,
+                cell: (a) => (
+                  <span className="flex items-center gap-3 font-medium text-fg">
+                    {a.coverUrl ? (
+                      <img
+                        src={a.coverUrl}
+                        alt=""
+                        loading="lazy"
+                        className="size-10 shrink-0 rounded-md border border-line object-cover"
+                      />
+                    ) : (
+                      <span className="grid size-10 shrink-0 place-items-center rounded-md border border-line text-fg-subtle">
+                        <Disc3 className="size-4" />
+                      </span>
+                    )}
+                    {a.title}
+                  </span>
+                ),
               },
               {
                 id: 'artist',
@@ -305,6 +346,18 @@ export default function CatalogPage() {
                 cell: (a) => <StatusBadge status={a.status} />,
               },
             ]}
+            rowActions={(a) =>
+              edit && (
+                <Button size="sm" variant="ghost" asChild>
+                  <Link
+                    href={`/catalog/${a.id}/edit`}
+                    aria-label={`${t('common.edit')}: ${a.title}`}
+                  >
+                    <Pencil /> {t('common.edit')}
+                  </Link>
+                </Button>
+              )
+            }
           />
         </TabsContent>
         <TabsContent value="tracks">
@@ -375,6 +428,17 @@ export default function CatalogPage() {
             rowActions={(a) =>
               edit && (
                 <>
+                  {a.albumId && (
+                    <Button size="icon-sm" variant="ghost" asChild>
+                      <Link
+                        href={`/catalog/${a.albumId}/edit?track=${a.id}`}
+                        aria-label={`${t('common.edit')}: ${a.title}`}
+                        title={t('common.edit')}
+                      >
+                        <Pencil />
+                      </Link>
+                    </Button>
+                  )}
                   <Button
                     size="icon-sm"
                     variant="ghost"

@@ -172,7 +172,7 @@ export const uzCyrl: DeepStrings<StudioMessages> = {
   },
   "upload": {
     "drop": "Файлни шу ерга ташланг ёки",
-    "browse": "компьютердан танланг",
+    "browse": "қурилмадан танланг",
     "uploading": "Юкланмоқда… {percent}%",
     "done": "Юкланди",
     "failed": "Юклаб бўлмади",

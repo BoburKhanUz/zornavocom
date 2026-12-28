@@ -20,7 +20,7 @@ import { Errors } from '../../common/errors/app-exception';
 import type { AuthUser } from '../../common/security/auth-user';
 import { PrismaService } from '../../prisma/prisma.service';
 import { PermissionService } from '../../rbac/permission.service';
-import { diffOf, iso, slugify } from '../common/admin-view.util';
+import { AdminViewHelper, diffOf, iso, slugify } from '../common/admin-view.util';
 import { JobQueueService } from '../common/job-queue.service';
 
 type ArtistPatch = z.infer<typeof catalogArtistPatchSchema>;
@@ -43,6 +43,7 @@ export class CatalogAdminService {
     private readonly audit: AuditService,
     private readonly permissions: PermissionService,
     private readonly jobs: JobQueueService,
+    private readonly view: AdminViewHelper,
   ) {}
 
   // ------------------------------------------------------------------ artistlar
@@ -147,10 +148,12 @@ export class CatalogAdminService {
         releaseDate: true,
         publishedAt: true,
         createdAt: true,
+        coverAssetId: true,
         artists: { select: { artist: { select: { name: true } } }, orderBy: { position: 'asc' } },
         releaseTracks: { select: { track: { select: { playCount: true } } } },
       },
     });
+    const covers = await this.view.assetUrls(rows.map((a) => a.coverAssetId));
     return rows.map((a) => ({
       id: a.id,
       title: a.title,
@@ -163,6 +166,7 @@ export class CatalogAdminService {
       status: a.status,
       upc: a.upc,
       explicit: a.explicit,
+      coverUrl: (a.coverAssetId && covers.get(a.coverAssetId)) || null,
     }));
   }
 
@@ -252,7 +256,11 @@ export class CatalogAdminService {
           select: { artist: { select: { name: true, isAi: true } } },
           orderBy: { position: 'asc' },
         },
-        releaseTracks: { select: { album: { select: { title: true } } }, take: 1 },
+        releaseTracks: {
+          where: { album: { deletedAt: null } },
+          select: { album: { select: { id: true, title: true } } },
+          take: 1,
+        },
       },
     });
     return rows.map((t) => this.trackRow(t));
@@ -270,7 +278,7 @@ export class CatalogAdminService {
     status: string;
     genre: { slug: string; nameI18n: Prisma.JsonValue } | null;
     artists: { artist: { name: string; isAi: boolean } }[];
-    releaseTracks: { album: { title: string } }[];
+    releaseTracks: { album: { id: string; title: string } }[];
   }) {
     const gn = (t.genre?.nameI18n ?? {}) as Record<string, string>;
     return {
@@ -279,6 +287,7 @@ export class CatalogAdminService {
       slug: t.slug,
       artist: t.artists.map((x) => x.artist.name).join(', '),
       album: t.releaseTracks[0]?.album.title ?? '',
+      albumId: t.releaseTracks[0]?.album.id ?? null,
       genre: gn['uz-Latn'] ?? t.genre?.slug ?? '',
       durationSec: Math.round(t.durationMs / 1000),
       streams: num(t.playCount),
@@ -348,7 +357,11 @@ export class CatalogAdminService {
         status: true,
         genre: { select: { slug: true, nameI18n: true } },
         artists: { select: { artist: { select: { name: true, isAi: true } } } },
-        releaseTracks: { select: { album: { select: { title: true } } }, take: 1 },
+        releaseTracks: {
+          where: { album: { deletedAt: null } },
+          select: { album: { select: { id: true, title: true } } },
+          take: 1,
+        },
       },
     });
     return this.trackRow(row);

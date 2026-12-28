@@ -444,6 +444,7 @@ export const studioTrackSchema = z.object({
   status: z.enum(CONTENT_STATUSES),
   durationMs: z.number().int(),
   explicit: z.boolean(),
+  ai: z.boolean().optional(),
   isrc: z.string().nullable(),
   language: z.string().nullable(),
   audio: z

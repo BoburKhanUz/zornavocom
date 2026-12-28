@@ -330,6 +330,7 @@ export class StudioReleasesService {
           status: t.status,
           durationMs: t.durationMs,
           explicit: t.explicit,
+          ai: t.isAi,
           isrc: t.isrc,
           language: t.language,
           audio: t.audio

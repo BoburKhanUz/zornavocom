@@ -309,6 +309,7 @@ export const catalogArtists: CatalogArtist[] = ARTISTS.map((name, i) => ({
 }));
 export interface CatalogAlbum {
   id: string;
+  coverUrl?: string | null;
   title: string;
   artist: string;
   type: 'single' | 'ep' | 'album';
@@ -332,6 +333,7 @@ export interface CatalogTrack {
   title: string;
   artist: string;
   album: string;
+  /** Tahrirlash sahifasi reliz bo'yicha ochiladi. */ albumId?: string | null;
   genre: string;
   durationSec: number;
   streams: number;
@@ -347,6 +349,7 @@ export const catalogTracks: CatalogTrack[] = Array.from({ length: 80 }, (_, i) =
     TRACKS[i % TRACKS.length]! + (i >= 20 ? ` ${['(Remix)', '(Akustik)', '', ''][i % 4]}` : ''),
   artist: ARTISTS[i % ARTISTS.length]!,
   album: TRACKS[(i + 3) % TRACKS.length]!,
+  albumId: id('alb', (i % 30) + 1),
   genre: pick(['Pop', 'Estrada', 'Hip-hop', 'Maqom', 'Rok', 'Elektron']),
   durationSec: int(140, 290),
   streams: int(500, 2_500_000),
