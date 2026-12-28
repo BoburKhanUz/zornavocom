@@ -1,7 +1,7 @@
 import { maintenanceMessage } from '@zornavo/shared';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useState } from 'react';
-import { Linking, Platform, StyleSheet, View } from 'react-native';
+import { Linking, Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
 import Animated, { FadeInDown, FadeOutDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/Button';
 import { Icon } from '@/components/ui/Icon';
 import { IconButton } from '@/components/ui/IconButton';
 import { Text } from '@/components/ui/Text';
+import { useFontScale } from '@/lib/qaFontScale';
 import { toast } from '@/stores/toast';
 import { colors, radius } from '@/theme';
 import {
@@ -82,6 +83,18 @@ export function SoftUpdateBanner({ belowBanner = false }: { belowBanner?: boolea
   const insets = useSafeAreaInsets();
   const gate = useClientConfig((s) => s.gate);
   const dismiss = useClientConfig((s) => s.dismissUpdate);
+  const { width } = useWindowDimensions();
+  // Tor ekran yoki katta shriftda tugma matnni qisib qo'ymasin — pastki qatorga tushadi.
+  const stacked = width / useFontScale() < 380;
+  const action = (
+    <Button
+      title={t('update.action')}
+      size="sm"
+      fullWidth={stacked}
+      style={stacked ? undefined : styles.softAction}
+      onPress={() => void openStore(storeUrlFor(gate), t('update.openFailed'))}
+    />
+  );
   return (
     <Animated.View
       entering={FadeInDown}
@@ -90,29 +103,28 @@ export function SoftUpdateBanner({ belowBanner = false }: { belowBanner?: boolea
       accessibilityRole="alert"
       testID="soft-update"
     >
-      <Icon name="sparkles" size={20} color={colors.accent} />
-      <View style={styles.softText}>
-        <Text variant="label" numberOfLines={1}>
-          {t('update.softTitle')}
-        </Text>
-        <Text variant="caption" numberOfLines={2}>
-          {gate?.latest
-            ? t('update.softBody', { version: gate.latest })
-            : t('update.softBodyNoVersion')}
-        </Text>
+      <View style={styles.softRow}>
+        <Icon name="sparkles" size={20} color={colors.accent} />
+        <View style={styles.softText}>
+          <Text variant="label" numberOfLines={2}>
+            {t('update.softTitle')}
+          </Text>
+          <Text variant="caption" numberOfLines={2}>
+            {gate?.latest
+              ? t('update.softBody', { version: gate.latest })
+              : t('update.softBodyNoVersion')}
+          </Text>
+        </View>
+        {stacked ? null : action}
+        <IconButton
+          icon="close"
+          label={t('update.later')}
+          size={20}
+          color={colors.textSecondary}
+          onPress={dismiss}
+        />
       </View>
-      <Button
-        title={t('update.action')}
-        size="sm"
-        onPress={() => void openStore(storeUrlFor(gate), t('update.openFailed'))}
-      />
-      <IconButton
-        icon="close"
-        label={t('update.later')}
-        size={20}
-        color={colors.textSecondary}
-        onPress={dismiss}
-      />
+      {stacked ? action : null}
     </Animated.View>
   );
 }
@@ -194,8 +206,6 @@ const styles = StyleSheet.create({
   top: { position: 'absolute', top: 0, left: 0, right: 0, zIndex: 50, elevation: 50 },
   soft: {
     marginHorizontal: 12,
-    flexDirection: 'row',
-    alignItems: 'center',
     gap: 10,
     padding: 12,
     borderRadius: radius.lg,
@@ -203,7 +213,9 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.borderStrong,
   },
+  softRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   softText: { flex: 1, gap: 2 },
+  softAction: { alignSelf: 'center' },
   maint: {
     flexDirection: 'row',
     alignItems: 'center',
