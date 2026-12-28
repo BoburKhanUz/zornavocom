@@ -166,7 +166,7 @@ export default function NotificationsPage() {
                 value={channel}
                 onChange={setChannel}
                 options={[
-                  { value: 'push', label: 'Push' },
+                  { value: 'push', label: t('xOps.push.channelPush') },
                   { value: 'telegram', label: 'Telegram' },
                   { value: 'both', label: t('xOps.push.channelBoth') },
                 ]}

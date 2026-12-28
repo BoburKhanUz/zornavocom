@@ -1386,6 +1386,7 @@ export const uzCyrl: DeepStrings<AdminMessages> = {
       "audienceSize": "Фойдаланувчилар",
       "tokens": "Қурилмалар",
       "channels": "Қаерга юборилсин",
+      "channelPush": "Push",
       "channelBoth": "Push + Telegram",
       "telegram": "Telegram (рози бўлганлар)",
       "byLocale": "Тил бўйича",
