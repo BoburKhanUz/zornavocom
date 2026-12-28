@@ -3,6 +3,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { Linking } from 'react-native';
 import { api } from '@/api';
 import OtpScreen from '@/app/(auth)/otp';
+import { useClientConfig } from '@/features/listener/clientConfig';
 import { openTelegram } from '@/features/telegram';
 import { i18n } from '@/i18n';
 import { useAuthFlow } from '@/stores/authFlow';
@@ -72,4 +73,18 @@ it('"Telegramni ochish" botni ochadi; begona havola ochilmaydi', async () => {
 it('SMS so`ralsa Telegram holati tozalanadi', () => {
   useAuthFlow.getState().setSent('+998901234567', 1, 60);
   expect(useAuthFlow.getState().telegram).toBeNull();
+});
+
+it('oddiy kod ekranida Telegram eslatmasi va SMS tugmasi (kanal aytilmaydi)', async () => {
+  useAuthFlow.getState().setSent('+998901234567', Date.now() - 120_000, 60);
+  await render(<OtpScreen />);
+  expect(screen.queryByText(/botiga ulangan/)).toBeNull();
+  await act(async () => {
+    useClientConfig.setState((c) => ({
+      settings: { ...c.settings, telegram_bot: 'zornavo_bot', otp_telegram_first: true },
+    }));
+  });
+  expect(screen.getByText(/botiga ulangan/)).toBeTruthy();
+  expect(screen.getByText('Kodni kiriting')).toBeTruthy();
+  expect(screen.getByText('Kodni SMS orqali olish')).toBeTruthy();
 });

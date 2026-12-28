@@ -57,6 +57,7 @@ const TYPE_ICON: Record<NotificationType, LucideIcon> = {
   payment: CreditCard,
   payout: Wallet,
   royalty_statement: BarChart3,
+  artist_weekly: BarChart3,
   support: LifeBuoy,
   system: Info,
   marketing: Megaphone,

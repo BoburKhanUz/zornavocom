@@ -241,10 +241,14 @@ const ru: LocaleResource = {
     telegramSubtitle: 'Нажмите «Старт» в боте и отправьте свой номер. Код придёт туда же.',
     telegramOpen: 'Открыть Telegram',
     telegramRestart: 'Начать заново',
+    otpTitleAny: 'Введите код',
     otpTitle: 'Введите код из SMS',
     otpSubtitle: 'Мы отправили 6-значный код на номер {{phone}}',
     otpLabel: 'Код подтверждения',
     resendIn: 'Отправить код повторно: {{time}}',
+    resendSms: 'Получить код по SMS',
+    telegramHint:
+      'Если вы подключили бота ZoʻrNavo, код придёт в Telegram. Не нашли — после таймера получите код по SMS.',
     resend: 'Отправить код повторно',
     changeNumber: 'Изменить номер',
     verifying: 'Проверяем…',
@@ -503,6 +507,12 @@ const ru: LocaleResource = {
     presale_premiere_1h_buyer_title: 'Премьера через час',
     presale_premiere_1h_buyer_body:
       '«{{title}}» станет доступен всем через час. Поделитесь с друзьями!',
+    artist_weekly_title: '«{{artist}}»: итоги недели',
+    artist_weekly_body:
+      'Прослушивания: {{plays}}. Новые подписчики: {{followers}}. Самая популярная: «{{track}}».',
+    artist_weekly_balance_title: '«{{artist}}»: итоги недели',
+    artist_weekly_balance_body:
+      'Прослушивания: {{plays}}. Новые подписчики: {{followers}}. Самая популярная: «{{track}}». На вашем счёте: {{balance}} сум.',
     presale_digest_title: 'Ранний доступ: продажи за день',
     presale_digest_body:
       '«{{title}}»: {{count}} покупок за сутки ({{amount}} сум). Всего поддержавших: {{total}}.',
@@ -624,6 +634,7 @@ const ru: LocaleResource = {
     types_subscription: 'Подписка',
     types_payment: 'Платежи',
     types_payout: 'Выплаты роялти',
+    types_artist_weekly: 'Отчёт за неделю',
     types_royalty_statement: 'Отчёты по роялти',
     types_support: 'Поддержка',
     types_system: 'Система',

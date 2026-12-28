@@ -64,6 +64,7 @@ function usedKeys(): string[] {
     '../../../worker/src/domain-events/domain-events.processor.ts',
     '../../../worker/src/notifications/notifications.processor.ts',
     '../../../worker/src/notifications/legal-change.ts',
+    '../../../worker/src/notifications/artist-weekly.ts',
     '../../../worker/src/privacy/privacy.processor.ts',
   ];
   const keys = new Set<string>();
@@ -91,6 +92,10 @@ function usedKeys(): string[] {
 
 const SAMPLE_PARAMS: Record<string, unknown> = {
   artist: 'Shahzoda',
+  plays: '1 240 (+12%)',
+  followers: '35',
+  track: 'Yangi tong',
+  balance: '120 000',
   title: 'Yangi tong',
   actorName: 'Ali',
   trackTitle: 'Qo‘shiq',

@@ -368,6 +368,7 @@ export function mockApi(): StudioApi {
       return mockDelay(db.bank, 700);
     },
     platformFreeMode: () => mockDelay(true),
+    telegramFirst: () => mockDelay(true),
     payoutBalance: async () => {
       const pending = db.payoutRequests
         .filter(

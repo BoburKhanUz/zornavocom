@@ -235,10 +235,14 @@ const en: LocaleResource = {
     telegramSubtitle: 'Tap “Start” in the bot and share your number. The code arrives there.',
     telegramOpen: 'Open Telegram',
     telegramRestart: 'Start again',
+    otpTitleAny: 'Enter the code',
     otpTitle: 'Enter the SMS code',
     otpSubtitle: 'We sent a 6-digit code to {{phone}}',
     otpLabel: 'Verification code',
     resendIn: 'Resend code in {{time}}',
+    resendSms: 'Get the code by SMS',
+    telegramHint:
+      'If you connected the ZoʻrNavo bot, the code is in Telegram. Can’t find it? Get it by SMS when the timer ends.',
     resend: 'Resend code',
     changeNumber: 'Change number',
     verifying: 'Verifying…',
@@ -498,6 +502,11 @@ const en: LocaleResource = {
     presale_premiere_1h_buyer_title: 'Premiere in 1 hour',
     presale_premiere_1h_buyer_body:
       '"{{title}}" opens to everyone in an hour. Share it with friends!',
+    artist_weekly_title: '“{{artist}}”: your week',
+    artist_weekly_body: 'Plays: {{plays}}. New followers: {{followers}}. Top song: “{{track}}”.',
+    artist_weekly_balance_title: '“{{artist}}”: your week',
+    artist_weekly_balance_body:
+      'Plays: {{plays}}. New followers: {{followers}}. Top song: “{{track}}”. Your balance: {{balance}} UZS.',
     presale_digest_title: 'Early access: daily sales',
     presale_digest_body:
       '"{{title}}": {{count}} purchases in the last day ({{amount}} UZS). Total supporters: {{total}}.',
@@ -617,6 +626,7 @@ const en: LocaleResource = {
     types_subscription: 'Subscription',
     types_payment: 'Payments',
     types_payout: 'Royalty payouts',
+    types_artist_weekly: 'Weekly report',
     types_royalty_statement: 'Royalty statements',
     types_support: 'Support',
     types_system: 'System',

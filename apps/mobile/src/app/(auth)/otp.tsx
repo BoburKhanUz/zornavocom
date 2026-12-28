@@ -25,6 +25,7 @@ import { Button } from '@/components/ui/Button';
 import { Text } from '@/components/ui/Text';
 import { loginErrorMessage } from '@/features/authErrors';
 import { completeLogin } from '@/features/authNavigation';
+import { usePublicSettings } from '@/features/listener/clientConfig';
 import { openTelegram } from '@/features/telegram';
 import { env } from '@/lib/env';
 import { authFlows } from '@/stores/auth';
@@ -52,6 +53,9 @@ export default function OtpScreen() {
   const input = useRef<TextInputInstance>(null);
   const shake = useSharedValue(0);
   const reduce = useReducedMotion();
+  // Kod avval Telegram'ga borishi mumkin; qaysi kanaldan ketgani aytilmaydi (raqam ro'yxatda borligi bilinmasin).
+  const settings = usePublicSettings();
+  const telegramFirst = Boolean(settings.telegram_bot && settings.otp_telegram_first);
   const remaining = resendRemaining(sentAt, resendAfterSec, now);
 
   const verified = useRef(false);
@@ -139,7 +143,9 @@ export default function OtpScreen() {
   return (
     <AuthScaffold
       onBack={() => router.replace('/login')}
-      title={t(telegram ? 'auth.telegramTitle' : 'auth.otpTitle')}
+      title={t(
+        telegram ? 'auth.telegramTitle' : telegramFirst ? 'auth.otpTitleAny' : 'auth.otpTitle',
+      )}
       subtitle={subtitle}
     >
       <Pressable onPress={() => input.current?.focus()} accessible={false}>
@@ -222,13 +228,18 @@ export default function OtpScreen() {
         </View>
       ) : (
         <View style={styles.actions}>
+          {telegramFirst ? (
+            <Text variant="caption" style={styles.center}>
+              {t('auth.telegramHint')}
+            </Text>
+          ) : null}
           {remaining > 0 ? (
             <Text variant="body" style={styles.center} accessibilityLiveRegion="none">
               {t('auth.resendIn', { time: fmt(remaining) })}
             </Text>
           ) : (
             <Button
-              title={t('auth.resend')}
+              title={t(telegramFirst ? 'auth.resendSms' : 'auth.resend')}
               kind="secondary"
               onPress={() => void resend()}
               fullWidth

@@ -239,10 +239,14 @@ const uzLatn = {
       'Botda «Boshlash» ni bosing va raqamingizni yuboring. Kod oʻsha yerga keladi.',
     telegramOpen: 'Telegramni ochish',
     telegramRestart: 'Qaytadan boshlash',
+    otpTitleAny: 'Kodni kiriting',
     otpTitle: 'SMS kodni kiriting',
     otpSubtitle: '{{phone}} raqamiga 6 xonali kod yubordik',
     otpLabel: 'Tasdiqlash kodi',
     resendIn: 'Kodni qayta yuborish: {{time}}',
+    resendSms: 'Kodni SMS orqali olish',
+    telegramHint:
+      'ZoʻrNavo botiga ulangan boʻlsangiz, kod Telegramga keladi. Topa olmasangiz, vaqt tugagach kodni SMS orqali oling.',
     resend: 'Kodni qayta yuborish',
     changeNumber: 'Raqamni oʻzgartirish',
     verifying: 'Tekshirilmoqda…',
@@ -504,6 +508,12 @@ const uzLatn = {
     presale_premiere_1h_buyer_title: '1 soatdan keyin premyera',
     presale_premiere_1h_buyer_body:
       '«{{title}}» bir soatdan keyin hamma uchun ochiladi. Doʻstlaringizga ulashing!',
+    artist_weekly_title: '«{{artist}}»: haftalik hisobot',
+    artist_weekly_body:
+      'Tinglashlar: {{plays}}. Yangi obunachilar: {{followers}}. Eng koʻp tinglangan: «{{track}}».',
+    artist_weekly_balance_title: '«{{artist}}»: haftalik hisobot',
+    artist_weekly_balance_body:
+      'Tinglashlar: {{plays}}. Yangi obunachilar: {{followers}}. Eng koʻp tinglangan: «{{track}}». Hisobingizda: {{balance}} soʻm.',
     presale_digest_title: 'Erta tinglash: kunlik sotuv',
     presale_digest_body:
       '«{{title}}»: oxirgi sutkada {{count}} ta xarid ({{amount}} soʻm). Jami qoʻllab-quvvatlovchilar: {{total}}.',
@@ -626,6 +636,7 @@ const uzLatn = {
     types_subscription: 'Obuna',
     types_payment: 'Toʻlovlar',
     types_payout: 'Royalti toʻlovlari',
+    types_artist_weekly: 'Haftalik hisobot',
     types_royalty_statement: 'Royalti hisobotlari',
     types_support: 'Qoʻllab-quvvatlash',
     types_system: 'Tizim',

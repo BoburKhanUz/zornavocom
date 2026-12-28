@@ -145,6 +145,7 @@ export const uzCyrl: DeepStrings<AdminMessages> = {
     "phoneHint": "СМС орқали тасдиқлаш коди юборамиз",
     "getCode": "Код олиш",
     "code": "Тасдиқлаш коди",
+    "telegramHint": "ZoʻrNavo ботига уланган бўлсангиз, код Telegramга келади. Топа олмасангиз, вақт тугагач кодни СМС орқали олинг.",
     "codeSentTo": "{phone} рақамига 6 хонали код юбордик",
     "resend": "Кодни қайта юбориш",
     "resendIn": "Қайта юбориш: {sec} с",
@@ -1375,6 +1376,13 @@ export const uzCyrl: DeepStrings<AdminMessages> = {
         "NO_VIDEO_STREAM": "Файлда видео оқими йўқ",
         "generic": "Файлни қайта ишлаб бўлмади — бошқа файл юкланг"
       }
+    },
+    "tg": {
+      "title": "Telegram бот",
+      "otpFirst": "Кириш кодини аввал Telegramга юбориш",
+      "otpFirstHint": "Рақамини ботда тасдиқлаганларга код Telegramда келади, қайта сўралса СМС кетади. СМС харажати камаяди",
+      "weekly": "Санъаткорга ҳафталик ҳисобот",
+      "weeklyHint": "Ҳар душанба: тинглашлар, янги обуначилар, энг кўп тингланган қўшиқ ва баланс"
     },
     "push": {
       "campaignName": "Ички ном",

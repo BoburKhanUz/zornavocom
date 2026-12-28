@@ -125,6 +125,9 @@ function PhoneFlow({
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [resendAt, setResendAt] = useState(0);
+  // Kod avval Telegram'ga borishi mumkin; qaysi kanaldan ketgani aytilmaydi (raqam ro'yxatda borligi bilinmasin).
+  const settings = usePublicSettings();
+  const telegramFirst = Boolean(settings.telegram_bot && settings.otp_telegram_first);
   const [now, setNow] = useState(() => Date.now());
   const phoneId = useId();
   const codeLabelId = useId();
@@ -271,7 +274,7 @@ function PhoneFlow({
           </div>
           <div>
             <span id={codeLabelId} className="mb-2 block text-sm font-medium text-fg-2">
-              {t('code')}
+              {t(telegramFirst ? 'codeAny' : 'code')}
             </span>
             <OtpInput
               value={code}
@@ -287,6 +290,7 @@ function PhoneFlow({
               </p>
             )}
           </div>
+          {telegramFirst && <p className="text-sm text-fg-3">{t('telegramHint')}</p>}
           {captcha.node}
           <Button
             type="submit"
@@ -309,7 +313,7 @@ function PhoneFlow({
                 disabled={busy}
                 className="font-semibold text-accent hover:underline"
               >
-                {t('resend')}
+                {t(telegramFirst ? 'resendSms' : 'resend')}
               </button>
             )}
           </div>

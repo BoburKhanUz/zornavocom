@@ -82,7 +82,7 @@ import {
   todayIn,
 } from '@zornavo/panel-ui';
 import { MOCK_OTP, type Persona } from './mock-constants';
-import { gapsRealApi, platformFreeModeOf, type StudioGapsApi } from './api-gaps';
+import { gapsRealApi, platformFreeModeOf, telegramFirstOf, type StudioGapsApi } from './api-gaps';
 import type { StudioMode } from './mode';
 
 export interface Genre {
@@ -173,6 +173,8 @@ export interface StudioApi extends StudioGapsApi {
   updateBankDetails(data: BankDetails): Promise<MaskedBankDetails>;
   /** GET /settings/public → `all_free_mode` (ishga tushish davri: hamma uchun bepul). */
   platformFreeMode(): Promise<boolean>;
+  /** Kirish kodi avval Telegram'ga yuboriladimi (kod ekranidagi eslatma uchun). */
+  telegramFirst(): Promise<boolean>;
   /** GET /studio/payout/balance — mavjud balans va minimal chiqarish summasi (settings: payout_min_amount_minor). */
   payoutBalance(): Promise<Balance>;
   /** GET /studio/payout/requests — chiqarib olish so'rovlari tarixi. */
@@ -565,6 +567,7 @@ function realApi(): StudioApi {
           schema: payoutAccountSchema,
         }),
       ),
+    telegramFirst: async () => telegramFirstOf(await api.get('/settings/public').catch(() => null)),
     platformFreeMode: async () =>
       platformFreeModeOf(await api.get('/settings/public').catch(() => null)),
     payoutBalance: () =>

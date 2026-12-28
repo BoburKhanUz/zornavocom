@@ -145,6 +145,7 @@ export const uzCyrl: DeepStrings<StudioMessages> = {
     "phoneHint": "СМС орқали тасдиқлаш коди юборамиз",
     "getCode": "Код олиш",
     "code": "Тасдиқлаш коди",
+    "telegramHint": "ZoʻrNavo ботига уланган бўлсангиз, код Telegramга келади. Топа олмасангиз, вақт тугагач кодни СМС орқали олинг.",
     "codeSentTo": "{phone} рақамига 6 хонали код юбордик",
     "resend": "Кодни қайта юбориш",
     "resendIn": "Қайта юбориш: {sec} с",

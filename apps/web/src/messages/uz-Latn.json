@@ -430,6 +430,9 @@
     "code": "SMS kod",
     "codeDigit": "{index}-raqam",
     "resendIn": "Kodni {time} dan keyin qayta yuborish mumkin",
+    "resendSms": "Kodni SMS orqali olish",
+    "codeAny": "Tasdiqlash kodi",
+    "telegramHint": "ZoʻrNavo botiga ulangan boʻlsangiz, kod Telegramga keladi. Topa olmasangiz, vaqt tugagach kodni SMS orqali oling.",
     "resend": "Kodni qayta yuborish",
     "resent": "Yangi kod yuborildi",
     "verify": "Tasdiqlash",
@@ -545,6 +548,16 @@
     }
   },
   "notifications": {
+    "artist": {
+      "weekly": {
+        "title": "«{artist}»: haftalik hisobot",
+        "body": "Tinglashlar: {plays}. Yangi obunachilar: {followers}. Eng koʻp tinglangan: «{track}»."
+      },
+      "weekly_balance": {
+        "title": "«{artist}»: haftalik hisobot",
+        "body": "Tinglashlar: {plays}. Yangi obunachilar: {followers}. Eng koʻp tinglangan: «{track}». Hisobingizda: {balance} soʻm."
+      }
+    },
     "legal_update": {
       "title": "Hujjat yangilanmoqda: {document}",
       "body": "«{document}»ning yangi tahriri {date}dan kuchga kiradi. Oʻzgarishlar bilan tanishib chiqing."
@@ -944,6 +957,7 @@
       "subscription": "Obuna",
       "payment": "Toʻlovlar",
       "payout": "Royalti toʻlovlari",
+      "artist_weekly": "Haftalik hisobot",
       "royalty_statement": "Royalti hisobotlari",
       "support": "Qoʻllab-quvvatlash",
       "system": "Tizim",

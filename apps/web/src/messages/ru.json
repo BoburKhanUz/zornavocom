@@ -430,6 +430,9 @@
     "code": "Код из SMS",
     "codeDigit": "Цифра {index}",
     "resendIn": "Отправить код повторно можно через {time}",
+    "resendSms": "Получить код по SMS",
+    "codeAny": "Код подтверждения",
+    "telegramHint": "Если вы подключили бота ZoʻrNavo, код придёт в Telegram. Не нашли — после таймера получите код по SMS.",
     "resend": "Отправить код ещё раз",
     "resent": "Новый код отправлен",
     "verify": "Подтвердить",
@@ -545,6 +548,16 @@
     }
   },
   "notifications": {
+    "artist": {
+      "weekly": {
+        "title": "«{artist}»: итоги недели",
+        "body": "Прослушивания: {plays}. Новые подписчики: {followers}. Самая популярная: «{track}»."
+      },
+      "weekly_balance": {
+        "title": "«{artist}»: итоги недели",
+        "body": "Прослушивания: {plays}. Новые подписчики: {followers}. Самая популярная: «{track}». На вашем счёте: {balance} сум."
+      }
+    },
     "legal_update": {
       "title": "Обновление документа: {document}",
       "body": "Новая редакция «{document}» вступит в силу {date}. Пожалуйста, ознакомьтесь с изменениями."
@@ -944,6 +957,7 @@
       "subscription": "Подписка",
       "payment": "Платежи",
       "payout": "Выплаты роялти",
+      "artist_weekly": "Отчёт за неделю",
       "royalty_statement": "Отчёты по роялти",
       "support": "Поддержка",
       "system": "Система",

@@ -71,6 +71,7 @@ function LoginForm() {
   const [phone, setPhone] = useState('');
   const [phoneError, setPhoneError] = useState<string | null>(null);
   const [code, setCode] = useState('');
+  const [telegramFirst, setTelegramFirst] = useState(false);
   const [codeError, setCodeError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [cooldown, setCooldown] = useState(0);
@@ -126,6 +127,7 @@ function LoginForm() {
     try {
       await api.requestOtp(`+998${phone}`, captcha);
       setStep('code');
+      void api.telegramFirst().then(setTelegramFirst);
       setCode('');
       setCooldown(60);
     } catch {
@@ -251,6 +253,9 @@ function LoginForm() {
                   >
                     {t('auth.changePhone')}
                   </button>
+                  {telegramFirst && (
+                    <p className="mt-2 text-xs text-fg-subtle">{t('auth.telegramHint')}</p>
+                  )}
                 </div>
                 <OtpInput
                   value={code}

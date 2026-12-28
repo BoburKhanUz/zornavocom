@@ -12,6 +12,7 @@ export const CREATOR_NOTIFICATION_TYPES: readonly NotificationType[] = [
   'label_invitation',
   'payout',
   'royalty_statement',
+  'artist_weekly',
 ];
 
 const CREATOR_ROLES: readonly Role[] = ['artist', 'label_member', 'staff'];

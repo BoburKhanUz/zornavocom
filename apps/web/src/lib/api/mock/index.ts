@@ -1136,6 +1136,7 @@ export function createMockApi(opts: { latencyMs?: number } = {}): ZornavoApi {
         delay(() => ({
           ...DEFAULT_PUBLIC_SETTINGS,
           telegram_bot: 'zornavo_demo_bot',
+          otp_telegram_first: true,
           free_skip_limit_per_hour: MOCK_SKIP_LIMIT,
           ads_enabled: true,
           welcome_trial_days: 30,

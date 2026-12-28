@@ -1301,6 +1301,8 @@ export const initialSettings: PlatformSettings = {
   maintenanceMode: false,
   maintenanceMessage: 'Texnik ishlar olib borilmoqda. Tez orada qaytamiz!',
   guestAccessWeb: true,
+  otpTelegramFirst: true,
+  artistWeeklyReport: true,
   guestAccessMobile: true,
   appPromo: {
     iosUrl: '',

@@ -430,6 +430,9 @@
     "code": "SMS code",
     "codeDigit": "Digit {index}",
     "resendIn": "You can resend the code in {time}",
+    "resendSms": "Get the code by SMS",
+    "codeAny": "Verification code",
+    "telegramHint": "If you connected the ZoʻrNavo bot, the code is in Telegram. Can’t find it? Get it by SMS when the timer ends.",
     "resend": "Resend code",
     "resent": "A new code is on its way",
     "verify": "Confirm",
@@ -545,6 +548,16 @@
     }
   },
   "notifications": {
+    "artist": {
+      "weekly": {
+        "title": "“{artist}”: your week",
+        "body": "Plays: {plays}. New followers: {followers}. Top song: “{track}”."
+      },
+      "weekly_balance": {
+        "title": "“{artist}”: your week",
+        "body": "Plays: {plays}. New followers: {followers}. Top song: “{track}”. Your balance: {balance} UZS."
+      }
+    },
     "legal_update": {
       "title": "Policy update: {document}",
       "body": "A new version of \"{document}\" takes effect on {date}. Please review the changes."
@@ -944,6 +957,7 @@
       "subscription": "Subscription",
       "payment": "Payments",
       "payout": "Royalty payouts",
+      "artist_weekly": "Weekly report",
       "royalty_statement": "Royalty statements",
       "support": "Support",
       "system": "System",
