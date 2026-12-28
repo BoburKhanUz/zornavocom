@@ -245,7 +245,7 @@ export default function RootLayout() {
               <RadioAutoTopUp />
               <OqimAutoTopUp />
               <GuestAccessGate />
-              <AppUpdateGate />
+              <AppUpdateGate ready={!intro} />
               {splash}
             </View>
           </ThemeProvider>

@@ -25,6 +25,7 @@ export const SETTINGS_FIELDS: Record<Field, { tab: SettingsTab; label: AdminKey 
   announcement: { tab: 'app', label: 'settings.announcement' },
   maintenanceMode: { tab: 'app', label: 'health.maintenance' },
   maintenanceMessage: { tab: 'app', label: 'settings.maintenanceMessage' },
+  appPromo: { tab: 'app', label: 'xAppPromo.title' },
   minAppVersion: { tab: 'app', label: 'flags.minVersion' },
   forceUpdate: { tab: 'app', label: 'flags.forceUpdate' },
   platformSharePercent: { tab: 'money', label: 'settings.share' },

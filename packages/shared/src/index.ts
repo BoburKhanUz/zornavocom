@@ -41,4 +41,5 @@ export * from './contracts/payout-requests';
 export * from './contracts/audio-quality';
 export * from './contracts/free-tier';
 export * from './contracts/presale';
+export * from './contracts/app-promo';
 export * from './zod-compat';

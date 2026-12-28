@@ -87,7 +87,7 @@ export default function ProfileScreen() {
   const { quality } = useEffectiveQuality();
   const sleepEndsAt = usePlayer((s) => s.sleepTimerEndsAt);
   const sleepAtEnd = usePlayer((s) => s.sleepAtTrackEnd);
-  const version = Constants.expoConfig?.version ?? '0.1.0';
+  const version = Constants.expoConfig?.version ?? '1.0.0';
   const { data: unread = 0 } = useUnreadCount();
 
   const sleepValue = sleepEndsAt

@@ -2,8 +2,8 @@
 const uzLatn = {
   update: {
     softTitle: 'Yangi versiya chiqdi',
-    softBody: 'ZoʻrNavo {{version}} — yangiliklar va tuzatishlar bilan.',
-    softBodyNoVersion: 'ZoʻrNavo’ning yangi versiyasi yangiliklar va tuzatishlar bilan.',
+    softBody: 'ZoʻrNavo {{version}} tayyor. Yangiliklar va tuzatishlar bilan.',
+    softBodyNoVersion: 'Yangiliklar va tuzatishlar bilan.',
     action: 'Yangilash',
     later: 'Keyinroq',
     forceTitle: 'Ilovani yangilang',

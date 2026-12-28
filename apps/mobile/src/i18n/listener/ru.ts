@@ -4,8 +4,8 @@ import type { ListenerTranslation } from './uz-Latn';
 const ru: DeepStrings<ListenerTranslation> = {
   update: {
     softTitle: 'Вышла новая версия',
-    softBody: 'ZoʻrNavo {{version}} — с новыми функциями и исправлениями.',
-    softBodyNoVersion: 'Новая версия ZoʻrNavo с новыми функциями и исправлениями.',
+    softBody: 'ZoʻrNavo {{version}} готова: новые функции и исправления.',
+    softBodyNoVersion: 'Новые функции и исправления.',
     action: 'Обновить',
     later: 'Позже',
     forceTitle: 'Обновите приложение',

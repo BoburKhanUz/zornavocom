@@ -1,16 +1,22 @@
 import { maintenanceMessage } from '@zornavo/shared';
 import { LinearGradient } from 'expo-linear-gradient';
-import { useState } from 'react';
+import { usePathname } from 'expo-router';
+import { useEffect, useState } from 'react';
 import { Linking, Platform, StyleSheet, View } from 'react-native';
-import Animated, { FadeInDown, FadeOutDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
+import { BottomSheet } from '@/components/ui/BottomSheet';
 import { Button } from '@/components/ui/Button';
 import { Icon } from '@/components/ui/Icon';
 import { IconButton } from '@/components/ui/IconButton';
 import { Text } from '@/components/ui/Text';
+import { ZornavoMark } from '@/components/ui/ZornavoMark';
+import { usePlayer } from '@/player';
+import { useFreeTier } from '@/stores/freeTier';
+import { usePlayerUi } from '@/stores/playerUi';
+import { useSheet } from '@/stores/sheet';
 import { toast } from '@/stores/toast';
-import { colors, radius } from '@/theme';
+import { colors } from '@/theme';
 import {
   appVersion,
   storeUrlFor,
@@ -76,44 +82,68 @@ export function ForceUpdateScreen() {
   );
 }
 
-/** Yumshoq yangilash banneri (yopsa — shu versiya uchun qayta chiqmaydi). */
-export function SoftUpdateBanner({ belowBanner = false }: { belowBanner?: boolean }) {
+/** Bosh sahifa ochilib, ko'z o'rgangach chiqadi (ilova ochilishi bilan urilmaydi). */
+export const SOFT_UPDATE_DELAY_MS = 1500;
+
+/**
+ * Yangi versiya oynasini hozir ko'rsatish o'rinlimi: faqat bosh sahifada, musiqa ijro etilmayotganda va boshqa panel
+ * yoki to'liq pleyer ochiq bo'lmaganda (iOS bir vaqtda ikkita `Modal` ocholmaydi).
+ */
+function useCalmMoment(): boolean {
+  const home = usePathname() === '/';
+  const quiet = usePlayer((s) => s.status !== 'playing' && s.status !== 'loading');
+  const expanded = usePlayerUi((s) => s.expanded);
+  const sheet = useSheet((s) => s.content !== null);
+  const upsell = useFreeTier((s) => s.upsell !== null);
+  return home && quiet && !expanded && !sheet && !upsell;
+}
+
+/** Yumshoq yangilash oynasi: har versiya uchun bir marta (yopilsa ham, do'konga o'tilsa ham qayta chiqmaydi). */
+export function SoftUpdateSheet({ due }: { due: boolean }) {
   const { t } = useTranslation('listener');
-  const insets = useSafeAreaInsets();
   const gate = useClientConfig((s) => s.gate);
   const dismiss = useClientConfig((s) => s.dismissUpdate);
+  const calm = useCalmMoment();
+  const [open, setOpen] = useState(false);
+  const [done, setDone] = useState(false);
+  const waiting = due && calm && !open && !done;
+  useEffect(() => {
+    if (!waiting) return;
+    const timer = setTimeout(() => setOpen(true), SOFT_UPDATE_DELAY_MS);
+    return () => clearTimeout(timer);
+  }, [waiting]);
+  const close = () => {
+    setDone(true);
+    setOpen(false);
+    dismiss();
+  };
   return (
-    <Animated.View
-      entering={FadeInDown}
-      exiting={FadeOutDown}
-      style={[styles.soft, { marginTop: belowBanner ? 8 : insets.top + 8 }]}
-      accessibilityRole="alert"
-      testID="soft-update"
-    >
-      <Icon name="sparkles" size={20} color={colors.accent} />
-      <View style={styles.softText}>
-        <Text variant="label" numberOfLines={1}>
+    <BottomSheet visible={open} onClose={close}>
+      <View style={styles.soft} testID="soft-update">
+        <View style={styles.appIcon}>
+          <ZornavoMark size={56} />
+        </View>
+        <Text variant="heading" accessibilityRole="header" style={styles.center}>
           {t('update.softTitle')}
         </Text>
-        <Text variant="caption" numberOfLines={2}>
+        <Text variant="body" color={colors.textSecondary} style={styles.center}>
           {gate?.latest
             ? t('update.softBody', { version: gate.latest })
             : t('update.softBodyNoVersion')}
         </Text>
+        <Button
+          title={t('update.action')}
+          size="lg"
+          fullWidth
+          style={styles.softAction}
+          onPress={() => {
+            close();
+            void openStore(storeUrlFor(gate), t('update.openFailed'));
+          }}
+        />
+        <Button title={t('update.later')} kind="ghost" fullWidth onPress={close} />
       </View>
-      <Button
-        title={t('update.action')}
-        size="sm"
-        onPress={() => void openStore(storeUrlFor(gate), t('update.openFailed'))}
-      />
-      <IconButton
-        icon="close"
-        label={t('update.later')}
-        size={20}
-        color={colors.textSecondary}
-        onPress={dismiss}
-      />
-    </Animated.View>
+    </BottomSheet>
   );
 }
 
@@ -145,22 +175,24 @@ export function MaintenanceBanner({ onClose }: { onClose: () => void }) {
   );
 }
 
-/** Ildiz maketida: majburiy → bloklovchi ekran; yumshoq → banner; texnik ishlar → banner. */
-export function AppUpdateGate() {
-  const { state, dismissed } = useAppUpdate();
+/** Ildiz maketida: majburiy → bloklovchi ekran; yumshoq → pastki oyna; texnik ishlar → banner. `ready` — splash tugagan. */
+export function AppUpdateGate({ ready = true }: { ready?: boolean }) {
+  const { state, gate, dismissed } = useAppUpdate();
   const maintenance = usePublicSettings().maintenance_mode.enabled;
   // Sarlavha ustini doim yopmasligi uchun texnik ishlar bannerini foydalanuvchi yopa oladi (shu seans uchun).
   const [maintHidden, setMaintHidden] = useState(false);
   if (state === 'force') return <ForceUpdateScreen />;
-  const showMaint = maintenance && !maintHidden;
-  const showSoft = state === 'soft' && !dismissed;
-  if (!showMaint && !showSoft) return null;
-  // Ikkala banner bitta ustunda — bir-birini yopmaydi.
+  // Saqlangan qaror eski bo'lishi mumkin: ilova allaqachon shu versiyaga yangilangan bo'lsa eslatilmaydi.
+  const due = ready && state === 'soft' && !dismissed && gate?.latest !== appVersion();
   return (
-    <View style={styles.top} pointerEvents="box-none">
-      {showMaint ? <MaintenanceBanner onClose={() => setMaintHidden(true)} /> : null}
-      {showSoft ? <SoftUpdateBanner belowBanner={showMaint} /> : null}
-    </View>
+    <>
+      {maintenance && !maintHidden ? (
+        <View style={styles.top} pointerEvents="box-none">
+          <MaintenanceBanner onClose={() => setMaintHidden(true)} />
+        </View>
+      ) : null}
+      <SoftUpdateSheet due={due} />
+    </>
   );
 }
 
@@ -192,18 +224,19 @@ const styles = StyleSheet.create({
   },
   center: { textAlign: 'center' },
   top: { position: 'absolute', top: 0, left: 0, right: 0, zIndex: 50, elevation: 50 },
-  soft: {
-    marginHorizontal: 12,
-    flexDirection: 'row',
+  soft: { alignItems: 'center', gap: 8, paddingHorizontal: 24, paddingTop: 12 },
+  appIcon: {
+    width: 84,
+    height: 84,
+    marginBottom: 12,
+    borderRadius: 22,
     alignItems: 'center',
-    gap: 10,
-    padding: 12,
-    borderRadius: radius.lg,
-    backgroundColor: colors.surfaceRaised,
+    justifyContent: 'center',
+    backgroundColor: colors.bg,
     borderWidth: 1,
     borderColor: colors.borderStrong,
   },
-  softText: { flex: 1, gap: 2 },
+  softAction: { marginTop: 16 },
   maint: {
     flexDirection: 'row',
     alignItems: 'center',

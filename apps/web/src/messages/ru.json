@@ -1315,5 +1315,19 @@
         "wrapped": "Итоги года"
       }
     }
+  },
+  "appPromo": {
+    "region": "Скачать приложение",
+    "stripTitle": "Приложение ZoʻrNavo",
+    "inPlay": "В Google Play",
+    "inAppStore": "В App Store",
+    "open": "Открыть",
+    "close": "Закрыть",
+    "sheetTitle": "В приложении музыка ещё удобнее",
+    "sheetText": "Открывается с экрана телефона одним касанием",
+    "getPlay": "Скачать в Google Play",
+    "getAppStore": "Скачать в App Store",
+    "stay": "Остаться на сайте",
+    "footer": "Мобильное приложение"
   }
 }

@@ -149,6 +149,10 @@ only**). Har birini alohida yarating — Access Key ID / Secret faqat bir marta 
 
 `R2_ACCOUNT_ID` — R2 bosh sahifasidagi Account ID.
 
+Server ishlab turganda kalitlarni kiritish yoki almashtirish: `sudo -u deploy bash infra/prod/set-r2-keys.sh` — kalitlarni
+ekranga chiqarmay so'raydi, R2'da sinaydi va yangi `production.env.sops` ni yozadi (keyin GitHub'ga yuklab, deploy).
+`zornavo.com` zonasi va R2 **bitta Cloudflare akkauntida** bo'lishi shart, aks holda `cdn.` custom domain ulanmaydi.
+
 **Ikkinchi backup provayderi (majburiy).** `backup` konteyneri har soat WAL-G arxivini va har kecha asl media/shartnoma
 fayllarini Cloudflare'dan tashqaridagi S3-mos omborga nusxalaydi (`infra/backup/crontab`, ransomware/akkaunt yo'qolishiga
 qarshi). `SECONDARY_*` qiymatlari compose'da majburiy (`:?`) — bo'sh qolsa deploy to'xtaydi, namuna (`change-me`) qolsa

@@ -3,6 +3,7 @@
  * UI ruxsatlarga qarab bo'limlarni yashiradi, lekin haqiqiy tekshiruv API'da.
  */
 import { z } from 'zod';
+import { APP_PROMO_DEFAULT, appPromoSchema } from './contracts/app-promo';
 import { httpUrlSchema } from './http-url';
 import {
   ADMIN_PERMISSIONS,
@@ -451,6 +452,8 @@ export const platformSettingsSchema = z.object({
   guestAccessWeb: z.boolean().default(true),
   /** Mehmonlar mobil ilovadan foydalana oladimi (`guest_access_mobile`). `false` — faqat akkaunt bilan. */
   guestAccessMobile: z.boolean().default(true),
+  /** Saytdagi "Ilovani yuklab oling" taklifi (`app_promo`). */
+  appPromo: appPromoSchema.default(APP_PROMO_DEFAULT),
   minAppVersion: z.object({ ios: z.string(), android: z.string() }),
   forceUpdate: z.boolean(),
   announcement: announcementSettingsSchema,

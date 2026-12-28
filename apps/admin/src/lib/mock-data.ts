@@ -1299,6 +1299,14 @@ export const initialSettings: PlatformSettings = {
   maintenanceMessage: 'Texnik ishlar olib borilmoqda. Tez orada qaytamiz!',
   guestAccessWeb: true,
   guestAccessMobile: true,
+  appPromo: {
+    iosUrl: '',
+    androidUrl: '',
+    strip: true,
+    sheet: true,
+    sheetAfterPlays: 3,
+    snoozeDays: 14,
+  },
   minAppVersion: { ios: '1.0.0', android: '1.0.0' },
   forceUpdate: false,
   announcement: {

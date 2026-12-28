@@ -10,6 +10,7 @@ import { presaleUz } from './ext/presale';
 import { shareUz } from './ext/share';
 import { importTableUz } from './ext/import-table';
 import { aiUz } from './ext/ai';
+import { appPromoUz } from './ext/app-promo';
 import { uploadUz } from './ext/upload';
 import { gapsUz } from './ext/gaps';
 
@@ -1044,6 +1045,7 @@ export const uz = {
   xShare: shareUz,
   xTable: importTableUz,
   xAi: aiUz,
+  xAppPromo: appPromoUz,
   integrations: {
     title: 'Integratsiyalar',
     subtitle:

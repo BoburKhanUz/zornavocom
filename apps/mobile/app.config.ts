@@ -60,7 +60,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   name,
   slug: 'zornavo',
   owner: process.env.EXPO_OWNER || undefined,
-  version: '0.1.0',
+  version: '1.0.0',
   scheme: 'zornavo',
   // Info.plist/manifest barcha yo'nalishlar (iPad Split View talabi); telefon runtime'da portretga qulflanadi,
   // planshet aylanadi — src/lib/orientation.ts, docs/DECISIONS.md.

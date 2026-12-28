@@ -201,3 +201,27 @@ describe('mehmonlarga kirish (guest_access_web / guest_access_mobile)', () => {
     ).toMatchObject({ guestAccessWeb: true, guestAccessMobile: true });
   });
 });
+
+describe('ilovani yuklash taklifi (app_promo)', () => {
+  const promo = {
+    iosUrl: 'https://apps.apple.com/uz/app/zornavo/id1234567890',
+    androidUrl: 'https://play.google.com/store/apps/details?id=com.zornavo.app',
+    strip: false,
+    sheet: true,
+    sheetAfterPlays: 5,
+    snoozeDays: 7,
+  };
+  it('bitta kalitga yoziladi va qayta bir xil o‘qiladi', () => {
+    const { changes } = toSettingChanges(['appPromo'], { ...s, appPromo: promo });
+    expect(changes).toEqual([{ key: 'app_promo', value: promo }]);
+    expect(fromApiSettings({ app_promo: promo }).appPromo).toEqual(promo);
+  });
+  it('kalit yo‘q yoki buzilgan bo‘lsa — standart (havolasiz)', () => {
+    for (const raw of [{}, { app_promo: { iosUrl: 'https://evil.example' } }])
+      expect(fromApiSettings(raw).appPromo).toMatchObject({ iosUrl: '', androidUrl: '' });
+  });
+  it('do‘kondan boshqa havola formadan o‘tmaydi', () => {
+    const bad = { ...s, appPromo: { ...promo, androidUrl: 'https://evil.example/app' } };
+    expect(platformSettingsSchema.safeParse(bad).success).toBe(false);
+  });
+});

@@ -1315,5 +1315,19 @@
         "wrapped": "Year in review"
       }
     }
+  },
+  "appPromo": {
+    "region": "Get the app",
+    "stripTitle": "ZoʻrNavo app",
+    "inPlay": "On Google Play",
+    "inAppStore": "On the App Store",
+    "open": "Open",
+    "close": "Close",
+    "sheetTitle": "Music is even easier in the app",
+    "sheetText": "Opens from your phone screen with one tap",
+    "getPlay": "Get it on Google Play",
+    "getAppStore": "Download on the App Store",
+    "stay": "Continue on the site",
+    "footer": "Mobile app"
   }
 }

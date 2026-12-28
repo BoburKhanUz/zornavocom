@@ -51,6 +51,7 @@ import {
 import { errorText } from '@/lib/api-ext/error-text';
 import { payoutRequestsApi } from '@/lib/api-ext/payout-requests';
 import { OqimSettingsPanel } from '@/components/oqim/oqim-settings';
+import { AppPromoCard } from '@/components/settings/app-promo-card';
 import { GuestAccessCard } from '@/components/settings/guest-access-card';
 import { useSession } from '@/components/session';
 
@@ -396,6 +397,7 @@ export default function SettingsPage() {
           />
         </TabsContent>
         <TabsContent value="app" className="flex flex-col gap-4">
+          <AppPromoCard form={form} />
           <Card>
             <CardHeader
               title={t('settings.announcement')}

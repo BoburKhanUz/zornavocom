@@ -7,6 +7,7 @@ import { StyleSheet, View } from 'react-native';
 import { WebView } from 'react-native-webview';
 import { createViewTracker, isAllowedEmbedUrl, viewThresholdSec } from '@/lib/media';
 import { orientationPolicy } from '@/lib/orientation';
+import { SHARE_ORIGIN } from '@/social/share';
 import { reportView, useVideoPlayback } from './usePlayback';
 import { VideoAdOverlay } from './VideoAdOverlay';
 import { VideoPoster } from './VideoPoster';
@@ -66,7 +67,11 @@ function YoutubePlayer({ video, embedUrl }: { video: VideoSummary; embedUrl: str
   }, [video.id, video.durationSec]);
   return (
     <WebView
-      source={{ uri: `${embedUrl}?autoplay=1&playsinline=1&rel=0&modestbranding=1` }}
+      // Referer'siz YouTube "Error 153" qaytaradi (joylashtirgan sayt/ilova ko'rsatilishi shart).
+      source={{
+        uri: `${embedUrl}?autoplay=1&playsinline=1&rel=0&modestbranding=1`,
+        headers: { Referer: `${SHARE_ORIGIN}/` },
+      }}
       onShouldStartLoadWithRequest={(r) => {
         if (isAllowedEmbedUrl(r.url)) return true;
         if (r.url.startsWith('https://')) void WebBrowser.openBrowserAsync(r.url);

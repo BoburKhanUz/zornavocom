@@ -1315,5 +1315,19 @@
         "wrapped": "Йил якунлари"
       }
     }
+  },
+  "appPromo": {
+    "region": "Иловани юклаб олиш",
+    "stripTitle": "ZoʻrNavo иловаси",
+    "inPlay": "Google Play дўконида",
+    "inAppStore": "App Store дўконида",
+    "open": "Очиш",
+    "close": "Ёпиш",
+    "sheetTitle": "Мусиқа иловада янада қулай",
+    "sheetText": "Телефон экранидан бир босишда очилади",
+    "getPlay": "Google Play орқали юклаш",
+    "getAppStore": "App Store орқали юклаш",
+    "stay": "Сайтда давом этиш",
+    "footer": "Мобил илова"
   }
 }

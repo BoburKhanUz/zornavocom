@@ -10,6 +10,7 @@ import { z } from 'zod';
 import { AUDIO_QUALITIES, PLAY_SOURCES } from '../enums';
 import { DEVICE_PLATFORMS } from '../domain-enums';
 import { clientGenreSchema } from './client';
+import { APP_PROMO_DEFAULT, appPromoSchema } from './app-promo';
 import { appVersionGateSchema, type AppVersionGate } from './admin-ops';
 
 // =====================================================================
@@ -88,6 +89,8 @@ export const clientPublicSettingsSchema = z
     guest_access_mobile: z.boolean().catch(true).default(true),
     /** "Erta tinglash" (presale) yoqilganmi — klientlar kirish nuqtalarini (premyeralar, artist/reliz sahifasi) shu bilan ko'rsatadi. */
     presale_enabled: z.boolean().catch(false).default(false),
+    /** Saytdagi "Ilovani yuklab oling" taklifi (do'kon havolalari bo'sh bo'lsa chiqmaydi). */
+    app_promo: appPromoSchema.catch(APP_PROMO_DEFAULT).default(APP_PROMO_DEFAULT),
   })
   .passthrough();
 export type ClientPublicSettings = z.infer<typeof clientPublicSettingsSchema>;
