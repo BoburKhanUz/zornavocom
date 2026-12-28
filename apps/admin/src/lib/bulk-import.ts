@@ -341,7 +341,7 @@ export function importableReleases(rows: ImportRow[], report: ImportReport): Imp
 
 export const isExplicit = (r: ImportRow): boolean => TRUE.includes(r.explicit);
 
-const cell = (v: string) => (/[",;\r\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v);
+export const csvCell = (v: string) => (/[",;\r\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v);
 /** Serverga yuboriladigan CSV: ajratgich va true/false bir xil ko'rinishda, qator raqamlari o'zgarmaydi. */
 export function toServerCsv(rows: ImportRow[]): string {
   return [
@@ -359,7 +359,7 @@ export function toServerCsv(rows: ImportRow[]): string {
         r.audio,
         r.cover,
       ]
-        .map(cell)
+        .map(csvCell)
         .join(','),
     ),
   ].join('\n');

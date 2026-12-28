@@ -8,6 +8,7 @@ import { bootstrapRu, payoutRequestsRu } from './ext/payout-requests';
 import { oqimRu } from './ext/oqim';
 import { presaleRu } from './ext/presale';
 import { shareRu } from './ext/share';
+import { importTableRu } from './ext/import-table';
 import { uploadRu } from './ext/upload';
 import { gapsRu } from './ext/gaps';
 import type { AdminMessages } from './uz';
@@ -1047,6 +1048,7 @@ export const ru: DeepStrings<AdminMessages> = {
   xPresale: presaleRu,
   xUpload: uploadRu,
   xShare: shareRu,
+  xTable: importTableRu,
   integrations: {
     title: 'Интеграции',
     subtitle: 'Ключи сторонних сервисов: SMS, платежи, вход, почта, push. Только супер-админ.',

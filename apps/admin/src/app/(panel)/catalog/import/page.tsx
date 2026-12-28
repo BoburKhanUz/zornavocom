@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import {
   AlertTriangle,
   CheckCircle2,
@@ -11,7 +12,7 @@ import {
   RotateCcw,
   XCircle,
 } from 'lucide-react';
-import { COVER_MIN_SIZE, type RELEASE_LANGUAGES } from '@zornavo/shared';
+import { COVER_MIN_SIZE, RELEASE_LANGUAGES } from '@zornavo/shared';
 import {
   ApiRequestError,
   Badge,
@@ -21,9 +22,11 @@ import {
   CardBody,
   CardHeader,
   Checkbox,
+  Field,
   FileDrop,
   PageHeader,
   Progress,
+  Select,
   Stepper,
   cn,
   downloadBlob,
@@ -34,6 +37,7 @@ import {
   validateFile,
 } from '@zornavo/panel-ui';
 import { useT } from '@/lib/i18n';
+import { getApi } from '@/lib/api';
 import { useSession } from '@/components/session';
 import { errorText } from '@/lib/api-ext/error-text';
 import { releaseTypeFor, releaseUploadApi } from '@/lib/api-ext/release-upload';
@@ -55,6 +59,7 @@ import {
   type ImportRelease,
   type ImportReport,
 } from '@/lib/bulk-import';
+import { folderCsv, rowsFromFolder, type FolderLayout } from '@/lib/folder-csv';
 
 type Lang = (typeof RELEASE_LANGUAGES)[number];
 interface Job extends ImportRelease {
@@ -70,6 +75,109 @@ const PARALLEL = 2;
 const RELEASES_PARALLEL = 2;
 /** Tarmoq uzilganda fayl shu kutishlardan keyin yana uriniladi (ms). */
 const RETRY_DELAYS = [2_000, 8_000];
+
+/** Tanlangan papkadan CSV tuzish: tuzilish, janr va til tanlanadi, natija jadval o'rniga qo'yiladi. */
+function FolderTable({
+  audio,
+  covers,
+  onCsv,
+}: {
+  audio: Files;
+  covers: Files;
+  onCsv: (text: string) => void;
+}) {
+  const { t, locale } = useT();
+  const genres = useQuery({ queryKey: ['res', 'genres'], queryFn: () => getApi().list('genres') });
+  const [layout, setLayout] = useState<FolderLayout>('albums');
+  const [genre, setGenre] = useState('');
+  const [language, setLanguage] = useState<Lang>('uz');
+  const rows = useMemo(() => rowsFromFolder(audio, covers, layout), [audio, covers, layout]);
+  const count = (v: string[]) => new Set(v.map((x) => x.toLowerCase())).size;
+  const noCover = rows.filter((r) => !r.cover).length;
+  return (
+    <div className="flex flex-col gap-3 border-t border-line pt-4">
+      <div>
+        <p className="font-semibold text-fg">{t('xTable.title')}</p>
+        <p className="mt-1 text-sm text-fg-muted">{t('xTable.hint')}</p>
+      </div>
+      <div className="grid gap-3 sm:grid-cols-3">
+        <Field label={t('xTable.layout')}>
+          <Select
+            value={layout}
+            onValueChange={(v) => setLayout(v as FolderLayout)}
+            aria-label={t('xTable.layout')}
+            options={(['albums', 'singles'] as const).map((v) => ({
+              value: v,
+              label: t(`xTable.layouts.${v}`),
+            }))}
+          />
+        </Field>
+        <Field label={t('xUpload.genre')}>
+          <Select
+            value={genre}
+            onValueChange={setGenre}
+            aria-label={t('xUpload.genre')}
+            placeholder={t('xTable.choose')}
+            options={(genres.data ?? [])
+              .filter((g) => g.active)
+              .map((g) => g.names[locale] || g.names['uz-Latn'])
+              .map((name) => ({ value: name, label: name }))}
+          />
+        </Field>
+        <Field label={t('xUpload.language')}>
+          <Select
+            value={language}
+            onValueChange={(v) => setLanguage(v as Lang)}
+            aria-label={t('xUpload.language')}
+            options={RELEASE_LANGUAGES.map((v) => ({ value: v, label: t(`xUpload.langs.${v}`) }))}
+          />
+        </Field>
+      </div>
+      <div className="overflow-x-auto rounded-xl border border-line">
+        <table className="w-full text-sm">
+          <thead className="bg-bg-raised text-left text-xs uppercase tracking-wide text-fg-subtle">
+            <tr>
+              {(['artist', 'release', 'track'] as const).map((c) => (
+                <th key={c} className="px-4 py-2 font-medium">
+                  {t(`xTable.cols.${c}`)}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-line">
+            {rows.slice(0, 5).map((r) => (
+              <tr key={r.audio}>
+                {[r.artist, r.release, r.title].map((v, i) => (
+                  <td key={i} className={cn('px-4 py-2', v ? 'text-fg' : 'text-red-300')}>
+                    {v || '—'}
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p className="text-sm text-fg-muted">
+        {t('xTable.summary', {
+          artists: count(rows.map((r) => r.artist).filter(Boolean)),
+          releases: count(rows.map((r) => `${r.artist}/${r.release}`)),
+          tracks: rows.length,
+        })}
+        {noCover > 0 && (
+          <span className="text-amber-300"> {t('xTable.noCover', { count: noCover })}</span>
+        )}
+      </p>
+      <Button
+        className="self-start"
+        variant="secondary"
+        disabled={!genre}
+        onClick={() => onCsv(folderCsv(rows, { genre, language }))}
+      >
+        <FileSpreadsheet /> {t('xTable.make')}
+      </Button>
+    </div>
+  );
+}
 
 function FilesCard({
   kind,
@@ -411,26 +519,52 @@ export default function ImportPage() {
                 }
               />
               {csv && (
-                <p className="flex items-center gap-2 text-sm text-fg">
+                <p className="flex flex-wrap items-center gap-2 text-sm text-fg">
                   <CheckCircle2 className="size-4 text-emerald-400" /> {csv.name} ·{' '}
                   {formatBytes(csv.size)}
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    onClick={() =>
+                      downloadBlob(
+                        csv.name,
+                        new Blob([`\ufeff${csv.text.replace(/^\ufeff/, '')}`], {
+                          type: 'text/csv;charset=utf-8',
+                        }),
+                      )
+                    }
+                  >
+                    <Download /> {t('xTable.download')}
+                  </Button>
                 </p>
               )}
             </CardBody>
           </Card>
           <Card className="lg:col-span-2">
-            <CardBody className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-              <div className="min-w-0">
-                <p className="font-semibold text-fg">{t('import.folder')}</p>
-                <p className="mt-1 text-sm text-fg-muted">{t('import.folderHint')}</p>
+            <CardBody className="flex flex-col gap-4">
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <div className="min-w-0">
+                  <p className="font-semibold text-fg">{t('import.folder')}</p>
+                  <p className="mt-1 text-sm text-fg-muted">{t('import.folderHint')}</p>
+                </div>
+                <Button
+                  variant="secondary"
+                  className="shrink-0"
+                  onClick={() => folder.current?.click()}
+                >
+                  <FolderOpen /> {t('import.folderPick')}
+                </Button>
               </div>
-              <Button
-                variant="secondary"
-                className="shrink-0"
-                onClick={() => folder.current?.click()}
-              >
-                <FolderOpen /> {t('import.folderPick')}
-              </Button>
+              {audio.size > 0 && (
+                <FolderTable
+                  audio={audio}
+                  covers={covers}
+                  onCsv={(text) => {
+                    setCsv({ name: 'arxiv.csv', size: new Blob([text]).size, text });
+                    toast.success(t('xTable.made'));
+                  }}
+                />
+              )}
               <input
                 ref={(el) => {
                   folder.current = el;

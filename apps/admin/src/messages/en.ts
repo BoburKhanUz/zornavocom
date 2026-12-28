@@ -8,6 +8,7 @@ import { bootstrapEn, payoutRequestsEn } from './ext/payout-requests';
 import { oqimEn } from './ext/oqim';
 import { presaleEn } from './ext/presale';
 import { shareEn } from './ext/share';
+import { importTableEn } from './ext/import-table';
 import { uploadEn } from './ext/upload';
 import { gapsEn } from './ext/gaps';
 import type { AdminMessages } from './uz';
@@ -1046,6 +1047,7 @@ export const en: DeepStrings<AdminMessages> = {
   xPresale: presaleEn,
   xUpload: uploadEn,
   xShare: shareEn,
+  xTable: importTableEn,
   integrations: {
     title: 'Integrations',
     subtitle: 'Third-party service keys: SMS, payments, sign-in, email, push. Super admin only.',

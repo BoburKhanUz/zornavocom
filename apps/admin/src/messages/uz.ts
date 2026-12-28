@@ -8,6 +8,7 @@ import { bootstrapUz, payoutRequestsUz } from './ext/payout-requests';
 import { oqimUz } from './ext/oqim';
 import { presaleUz } from './ext/presale';
 import { shareUz } from './ext/share';
+import { importTableUz } from './ext/import-table';
 import { uploadUz } from './ext/upload';
 import { gapsUz } from './ext/gaps';
 
@@ -1040,6 +1041,7 @@ export const uz = {
   xPresale: presaleUz,
   xUpload: uploadUz,
   xShare: shareUz,
+  xTable: importTableUz,
   integrations: {
     title: 'Integratsiyalar',
     subtitle:
