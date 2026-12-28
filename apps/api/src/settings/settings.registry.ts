@@ -1,5 +1,7 @@
 import { z } from 'zod';
 import {
+  APP_PROMO_DEFAULT,
+  appPromoSchema,
   AUDIO_FEATURES_CONFIG_DEFAULT,
   AUDIO_QUALITIES,
   audioFeaturesConfigSchema,
@@ -117,6 +119,8 @@ export const SETTINGS = {
    */
   guest_access_web: { schema: z.boolean(), default: true, public: true },
   guest_access_mobile: { schema: z.boolean(), default: true, public: true },
+  /** Saytda telefon foydalanuvchisiga "Ilovani yuklab oling" taklifi: do'kon havolalari, chiziq va oyna (alohida yoqiladi). */
+  app_promo: { schema: appPromoSchema, default: APP_PROMO_DEFAULT, public: true },
   /** SMS provayderlar tartibi (bo'sh bo'lsa SMS_PROVIDERS env ishlatiladi). */
   sms_providers_order: { schema: z.array(z.string()), default: [] as string[], public: false },
   /** Kunlik SMS soni chegarasi (budjet). Oshsa SMS yuborilmaydi va alert yoziladi. 0 — umuman yuborilmaydi. */

@@ -17,6 +17,7 @@ import { QueuePanel } from '@/components/player/queue-panel';
 import { CreatePlaylistDialog } from '@/components/playlist/create-playlist-dialog';
 import { CommandPalette } from '@/components/search/command-palette';
 import { TrackContextMenuHost } from '@/components/track/track-menu';
+import { AppPromo } from '@/components/listener/app-promo';
 import { CookieNotice } from '@/components/legal/cookie-notice';
 import { LegalUpdateBanner } from '@/components/legal/legal-update-banner';
 import { MaintenanceBanner } from '@/components/listener/maintenance-banner';
@@ -63,6 +64,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             : 'pb-[calc(var(--mobile-nav-h)+env(safe-area-inset-bottom)+8px)]',
         )}
       >
+        <AppPromo />
         <Header />
         <MaintenanceBanner />
         <LegalUpdateBanner />

@@ -2,6 +2,7 @@
 
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
+import { AppStoreLinks } from '@/components/listener/app-promo';
 import { LEGAL_LINKS } from '@/lib/legal';
 
 /** Futer: huquqiy hujjatlar havolalari (oferta, maxfiylik, cookie ...). */
@@ -20,6 +21,7 @@ export function SiteFooter() {
           ))}
         </ul>
       </nav>
+      <AppStoreLinks />
       <p className="mt-4">{t('footerRights', { year: new Date().getFullYear() })}</p>
     </footer>
   );

@@ -1315,5 +1315,19 @@
         "wrapped": "Yil yakunlari"
       }
     }
+  },
+  "appPromo": {
+    "region": "Ilovani yuklab olish",
+    "stripTitle": "ZoʻrNavo ilovasi",
+    "inPlay": "Google Play doʻkonida",
+    "inAppStore": "App Store doʻkonida",
+    "open": "Ochish",
+    "close": "Yopish",
+    "sheetTitle": "Musiqa ilovada yanada qulay",
+    "sheetText": "Telefon ekranidan bir bosishda ochiladi",
+    "getPlay": "Google Play orqali yuklash",
+    "getAppStore": "App Store orqali yuklash",
+    "stay": "Saytda davom etish",
+    "footer": "Mobil ilova"
   }
 }
