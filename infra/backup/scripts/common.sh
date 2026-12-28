@@ -38,7 +38,11 @@ notify() {
 write_metrics() {
   local name="$1" tmp
   [[ -d "$METRICS_DIR" ]] || return 0
-  tmp="$(mktemp "${METRICS_DIR}/.${name}.XXXXXX")"
+  # Metrika yozilmasa ham zaxiraning o'zi muvaffaqiyatli hisoblanadi — skript yiqilmaydi, logda qoladi.
+  if ! tmp="$(mktemp "${METRICS_DIR}/.${name}.XXXXXX")"; then
+    log "OGOHLANTIRISH: metrika yozilmadi (${METRICS_DIR} ruxsatlari)"
+    return 0
+  fi
   cat >"$tmp"
   chmod 0644 "$tmp"
   mv -f "$tmp" "${METRICS_DIR}/${name}.prom"

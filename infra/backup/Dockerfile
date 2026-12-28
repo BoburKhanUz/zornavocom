@@ -63,4 +63,8 @@ COPY backup/crontab /opt/zornavo-backup/crontab
 RUN chmod 0755 /opt/zornavo-backup/scripts/*.sh \
  && wal-g --version && rclone version | sed -n 1p && supercronic -version && age --version \
  && gosu --version && gosu postgres true
+# Volume nuqtalari postgres egaligida bo'lishi shart: Docker nomlangan volume egasini shu papkadan oladi. Aks holda
+# volume root'niki bo'lib, metrika, mantiqiy dump va tiklash sinovi "Permission denied" bilan yiqiladi.
+RUN install -d -o postgres -g postgres -m 0755 /metrics \
+ && install -d -o postgres -g postgres -m 0700 /scratch
 ENV PATH="/opt/zornavo-backup/scripts:${PATH}"
