@@ -36,6 +36,7 @@ import { Mailer } from './notifications/mailer';
 import { NotificationsProcessor } from './notifications/notifications.processor';
 import { PresaleProcessor } from './presale/presale.processor';
 import { PrivacyProcessor } from './privacy/privacy.processor';
+import { PlatformShareService } from '../../api/src/royalty/platform-share.service';
 import { RoyaltyCalculationService } from '../../api/src/royalty/royalty-calculation.service';
 import { RoyaltyInputsRepository } from '../../api/src/royalty/royalty-inputs.repository';
 import { ApiRoyaltyEngine } from './royalty/api-royalty-engine';
@@ -102,6 +103,7 @@ const PROCESSORS = [
     RetentionService,
     // Royalti dvigateli — API RoyaltyCalculationService (W5) ga bog'langan (api-royalty-engine.ts).
     RoyaltyInputsRepository,
+    PlatformShareService,
     RoyaltyCalculationService,
     { provide: ROYALTY_ENGINE, useClass: ApiRoyaltyEngine },
     ...PROCESSORS,
