@@ -6,8 +6,9 @@ name: CI
 
 on:
   pull_request:
+  # Branch'larga push alohida tekshirilmaydi: PR hodisasi xuddi shu kodni (main bilan birlashtirilgan holda) tekshiradi.
   push:
-    branches: [main, 'claude/**']
+    branches: [main]
 
 permissions:
   contents: read
@@ -217,7 +218,7 @@ jobs:
     timeout-minutes: 45
     permissions:
       contents: read
-      packages: write # tekshirilgan image'ni GHCR'ga yuklash (faqat push hodisasida, oxirgi qadam)
+      packages: write # tekshirilgan image'ni GHCR'ga yuklash (fork va Dependabot PR'laridan tashqari, oxirgi qadam)
     strategy:
       fail-fast: false
       matrix:
@@ -408,16 +409,21 @@ jobs:
 
       # Barcha smoke va Trivy tekshiruvlaridan o'tgan image merge'dan keyin deploy.yml'da qayta yig'ilmasdan
       # ishlatiladi. Shu runner'dagi builder keshi tayyor — bu yerda faqat yuklash (provenance va SBOM bilan).
-      # Fork va Dependabot PR'larida token faqat o'qish huquqiga ega; push hodisasi esa faqat o'z branch'larimizda.
+      # PR hodisasida main bilan birlashtirilgan kod yig'iladi — merge'dan keyingi main bilan aynan bir xil tarkib.
+      # Fork va Dependabot PR'larida token faqat o'qish huquqiga ega — ularda yuklanmaydi (deploy o'zi yig'adi).
       - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
-        if: github.event_name == 'push'
+        if: >-
+          github.event_name == 'push' ||
+          (github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]')
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Tekshirilgan image'ni yuklash (src-<hash>)
-        if: github.event_name == 'push'
+        if: >-
+          github.event_name == 'push' ||
+          (github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]')
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: ${{ matrix.context }}
@@ -433,7 +439,7 @@ jobs:
             GIT_SHA=${{ steps.src.outputs.tag }}
           labels: |
             org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
-            org.opencontainers.image.revision=${{ github.sha }}
+            org.opencontainers.image.revision=${{ github.event.pull_request.head.sha || github.sha }}
 
       - name: SBOM (CycloneDX)
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0

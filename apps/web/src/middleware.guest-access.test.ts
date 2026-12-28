@@ -108,6 +108,20 @@ describe('middleware — mehmonlarga kirish (guest_access_web)', () => {
     expect(f).toHaveBeenCalledTimes(1);
   });
 
+  it("API ichki manzildan so'raladi (web konteyneri internetga chiqmaydi)", async () => {
+    vi.stubEnv('API_INTERNAL_URL', 'http://api:4000');
+    const f = stubSettings({ guest_access_web: true });
+    await middleware(req('/search'));
+    expect((f.mock.calls[0] as unknown as [string])[0]).toBe('http://api:4000/settings/public');
+  });
+
+  it("API ishlamasa har o'tishda qayta kutilmaydi; parallel so'rovlar bittaga birlashadi", async () => {
+    const f = stubSettings({}, false);
+    await Promise.all([middleware(req('/search')), middleware(req('/charts'))]);
+    await middleware(req('/genres'));
+    expect(f).toHaveBeenCalledTimes(1);
+  });
+
   it("mock rejimida server API'ni so'ramaydi", async () => {
     vi.stubEnv('NEXT_PUBLIC_USE_MOCKS', 'true');
     const f = stubSettings({ guest_access_web: false });

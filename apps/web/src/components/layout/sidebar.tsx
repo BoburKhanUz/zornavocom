@@ -46,6 +46,8 @@ function NavItem({
   return (
     <Link
       href={href}
+      // Asosiy menyu sahifalari to'liq oldindan yuklanadi — bosilganda server kutilmaydi.
+      prefetch
       aria-current={active ? 'page' : undefined}
       title={collapsed ? label : undefined}
       className={cn(

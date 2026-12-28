@@ -125,6 +125,15 @@
     background-size: 800px 100%;
     animation: var(--animate-shimmer);
   }
+  /* Sahifa almashish skeleti: javob 150 ms ichida kelsa umuman ko'rinmaydi. */
+  .route-loading {
+    animation: route-loading-in 200ms ease-out 150ms both;
+  }
+  @keyframes route-loading-in {
+    from {
+      opacity: 0;
+    }
+  }
   .eq-bar {
     transform-origin: bottom;
     animation: eq 0.9s ease-in-out infinite;

@@ -1,9 +1,8 @@
 import type { Locale } from '@zornavo/shared';
 import { headers } from 'next/headers';
 import { isGuestOpenPath } from './guest-access';
-import { fetchGuestAccessWeb } from './guest-access-server';
+import { guestAccessWebOpen } from './guest-access-server';
 import { LANG_HEADER, alternateLanguages, localizedPath, parseLangParam } from './hreflang';
-import { readServerRuntimeConfig } from './runtime-config';
 
 /** Joriy so'rovdagi `?lang=` tili (bo'lmasa `null` — cookie/Accept-Language bo'yicha). */
 export async function requestLangOverride(): Promise<Locale | null> {
@@ -17,9 +16,7 @@ export async function requestLangOverride(): Promise<Locale | null> {
 /** "Faqat akkaunt bilan" rejimida mehmon `/login` ga yo'naltiriladigan sahifa. */
 async function closedForGuests(path: string): Promise<boolean> {
   if (isGuestOpenPath(path.split('?', 1)[0] ?? '/')) return false;
-  const config = readServerRuntimeConfig();
-  if (config.useMocks || !config.apiUrl) return false;
-  return !(await fetchGuestAccessWeb(config.apiUrl));
+  return !(await guestAccessWebOpen());
 }
 
 export type PageAlternates = { canonical: string; languages?: Record<string, string> };
