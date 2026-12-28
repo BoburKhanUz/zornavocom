@@ -115,6 +115,8 @@ export const JOBS = {
   sendCampaign: 'send-campaign',
   /** Huquqiy hujjat yangi versiyasi (13²-modda: 30 kun oldin xabar) — foydalanuvchilarga bo'laklab. */
   legalChangeNotify: 'legal-change-notify',
+  /** Har dushanba: san'atkorlarga o'tgan hafta hisoboti. */
+  artistWeekly: 'artist-weekly-report',
   // royalty
   royaltyCalculate: 'royalty-calculate',
   /** Admin yaratgan run'ni bajarish (API `RoyaltyCalculationService.execute(runId)`, idempotent). */
@@ -297,6 +299,7 @@ export const jobPayloadSchemas = {
   [JOBS.pushReceipts]: pushReceiptsJobSchema,
   [JOBS.sendCampaign]: sendCampaignJobSchema,
   [JOBS.legalChangeNotify]: legalChangeNotifyJobSchema,
+  [JOBS.artistWeekly]: z.object({ now: z.string().datetime().optional() }),
   [JOBS.royaltyCalculate]: royaltyCalculateJobSchema,
   [JOBS.royaltyExecuteRun]: royaltyExecuteRunJobSchema,
   [JOBS.billingSweep]: billingJobPayloadSchemas[BILLING_JOBS.sweep],
@@ -360,6 +363,7 @@ export const JOB_QUEUE: Record<JobName, WorkerQueueName> = {
   [JOBS.pushReceipts]: QUEUES.notifications,
   [JOBS.sendCampaign]: QUEUES.notifications,
   [JOBS.legalChangeNotify]: QUEUES.notifications,
+  [JOBS.artistWeekly]: QUEUES.notifications,
   [JOBS.royaltyCalculate]: QUEUES.royalty,
   [JOBS.royaltyExecuteRun]: QUEUES.royalty,
   [JOBS.billingSweep]: QUEUES.billing,

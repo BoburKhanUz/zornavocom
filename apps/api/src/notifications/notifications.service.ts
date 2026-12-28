@@ -1,6 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import type { NotificationType, Prisma, PushProvider } from '@prisma/client';
 import {
+  notificationDefaultEnabled,
   NOTIFICATION_TYPES,
   USER_NOTIFICATION_CHANNELS,
   type NotificationPreferenceItem,
@@ -30,9 +31,6 @@ export interface NotifyInput {
 }
 
 type UserChannel = (typeof USER_NOTIFICATION_CHANNELS)[number];
-/** Sozlama yozuvi bo'lmasa: marketing — o'chirilgan (opt-in), qolganlari — yoqilgan. */
-export const defaultEnabled = (type: NotificationType, _channel: UserChannel) =>
-  type !== 'marketing';
 const MAX_PUSH_TOKENS_PER_USER = 20;
 const asRecord = (v: unknown) =>
   v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : null;
@@ -64,14 +62,16 @@ export class NotificationsService {
     const n = id
       ? await this.prisma.notification.upsert({ where: { id }, create: data, update: {} })
       : await this.prisma.notification.create({ data });
-    const prefs = await this.prisma.notificationPreference.findMany({
-      where: { userId, type: input.type },
-    });
+    const [prefs, chat] = await Promise.all([
+      this.prisma.notificationPreference.findMany({ where: { userId, type: input.type } }),
+      this.prisma.telegramChat.findUnique({ where: { userId }, select: { blockedAt: true } }),
+    ]);
     const channels = USER_NOTIFICATION_CHANNELS.filter((ch) => {
+      if (ch === 'telegram' && (!chat || chat.blockedAt)) return false;
       if (input.channels && !input.channels.includes(ch)) return false;
       if (input.type === 'system') return true;
       const p = prefs.find((x) => x.channel === ch);
-      return p ? p.enabled : defaultEnabled(input.type, ch);
+      return p ? p.enabled : notificationDefaultEnabled(input.type, ch);
     });
     if (channels.length) {
       try {
@@ -145,7 +145,11 @@ export class NotificationsService {
       if (type === 'system') continue;
       for (const channel of USER_NOTIFICATION_CHANNELS) {
         const r = rows.find((x) => x.type === type && x.channel === channel);
-        items.push({ type, channel, enabled: r ? r.enabled : defaultEnabled(type, channel) });
+        items.push({
+          type,
+          channel,
+          enabled: r ? r.enabled : notificationDefaultEnabled(type, channel),
+        });
       }
     }
     return { items };

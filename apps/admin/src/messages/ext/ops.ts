@@ -86,6 +86,15 @@ export const opsUz = {
       generic: 'Faylni qayta ishlab boʻlmadi — boshqa fayl yuklang',
     },
   },
+  tg: {
+    title: 'Telegram bot',
+    otpFirst: 'Kirish kodini avval Telegramga yuborish',
+    otpFirstHint:
+      'Raqamini botda tasdiqlaganlarga kod Telegramda keladi, qayta soʻralsa SMS ketadi. SMS xarajati kamayadi',
+    weekly: 'Sanʼatkorga haftalik hisobot',
+    weeklyHint:
+      'Har dushanba: tinglashlar, yangi obunachilar, eng koʻp tinglangan qoʻshiq va balans',
+  },
   push: {
     campaignName: 'Ichki nom',
     languages: 'Tillar',
@@ -95,6 +104,10 @@ export const opsUz = {
     audience: 'Auditoriya',
     audienceSize: 'Foydalanuvchilar',
     tokens: 'Qurilmalar',
+    channels: 'Qayerga yuborilsin',
+    channelPush: 'Push',
+    channelBoth: 'Push + Telegram',
+    telegram: 'Telegram (rozi boʻlganlar)',
     byLocale: 'Til boʻyicha',
     byPlatform: 'Platforma boʻyicha',
     cancel: 'Bekor qilish',
@@ -214,6 +227,15 @@ export const opsRu: DeepStrings<typeof opsUz> = {
       generic: 'Не удалось обработать файл — загрузите другой',
     },
   },
+  tg: {
+    title: 'Telegram-бот',
+    otpFirst: 'Сначала отправлять код входа в Telegram',
+    otpFirstHint:
+      'Тем, кто подтвердил номер в боте, код придёт в Telegram, при повторном запросе уйдёт SMS. Расходы на SMS ниже',
+    weekly: 'Еженедельный отчёт артисту',
+    weeklyHint:
+      'Каждый понедельник: прослушивания, новые подписчики, самая популярная песня и баланс',
+  },
   push: {
     campaignName: 'Внутреннее название',
     languages: 'Языки',
@@ -223,6 +245,10 @@ export const opsRu: DeepStrings<typeof opsUz> = {
     audience: 'Аудитория',
     audienceSize: 'Пользователи',
     tokens: 'Устройства',
+    channels: 'Куда отправить',
+    channelPush: 'Push',
+    channelBoth: 'Push + Telegram',
+    telegram: 'Telegram (согласившиеся)',
     byLocale: 'По языкам',
     byPlatform: 'По платформам',
     cancel: 'Отменить',
@@ -341,6 +367,14 @@ export const opsEn: DeepStrings<typeof opsUz> = {
       generic: 'Could not process the file — upload another one',
     },
   },
+  tg: {
+    title: 'Telegram bot',
+    otpFirst: 'Send the sign-in code to Telegram first',
+    otpFirstHint:
+      'People who confirmed their number in the bot get the code there; a repeat request goes by SMS. Lowers SMS costs',
+    weekly: 'Weekly report for artists',
+    weeklyHint: 'Every Monday: plays, new followers, top song and balance',
+  },
   push: {
     campaignName: 'Internal name',
     languages: 'Languages',
@@ -350,6 +384,10 @@ export const opsEn: DeepStrings<typeof opsUz> = {
     audience: 'Audience',
     audienceSize: 'Users',
     tokens: 'Devices',
+    channels: 'Send to',
+    channelPush: 'Push',
+    channelBoth: 'Push + Telegram',
+    telegram: 'Telegram (opted in)',
     byLocale: 'By language',
     byPlatform: 'By platform',
     cancel: 'Cancel',

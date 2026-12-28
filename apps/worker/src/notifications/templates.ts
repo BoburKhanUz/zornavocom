@@ -803,6 +803,24 @@ export const TEMPLATES: Record<string, TemplateSet> = {
       body: "If this wasn't you, change your password now and contact support.",
     },
   },
+  'notifications.security.new_login': {
+    'uz-Latn': {
+      title: 'Yangi qurilmadan kirildi',
+      body: 'Akkauntingizga {device} orqali kirildi. Bu siz boʻlmasangiz, Sozlamalarda barcha qurilmalardan chiqing.',
+    },
+    'uz-Cyrl': {
+      title: 'Янги қурилмадан кирилди',
+      body: 'Аккаунтингизга {device} орқали кирилди. Бу сиз бўлмасангиз, Созламаларда барча қурилмалардан чиқинг.',
+    },
+    ru: {
+      title: 'Вход с нового устройства',
+      body: 'В ваш аккаунт вошли через {device}. Если это были не вы, выйдите на всех устройствах в настройках.',
+    },
+    en: {
+      title: 'New device sign-in',
+      body: 'Your account was signed in to from {device}. If this wasn’t you, sign out of all devices in Settings.',
+    },
+  },
   'notifications.security.email_changed': {
     'uz-Latn': {
       title: 'Email oʻzgartirildi',
@@ -1040,6 +1058,42 @@ export const TEMPLATES: Record<string, TemplateSet> = {
     en: {
       title: 'Premiere in 1 hour',
       body: '"{title}" opens to everyone in an hour. Share it with friends!',
+    },
+  },
+  'notifications.artist.weekly': {
+    'uz-Latn': {
+      title: '«{artist}»: haftalik hisobot',
+      body: 'Tinglashlar: {plays}. Yangi obunachilar: {followers}. Eng koʻp tinglangan: «{track}».',
+    },
+    'uz-Cyrl': {
+      title: '«{artist}»: ҳафталик ҳисобот',
+      body: 'Тинглашлар: {plays}. Янги обуначилар: {followers}. Энг кўп тингланган: «{track}».',
+    },
+    ru: {
+      title: '«{artist}»: итоги недели',
+      body: 'Прослушивания: {plays}. Новые подписчики: {followers}. Самая популярная: «{track}».',
+    },
+    en: {
+      title: '“{artist}”: your week',
+      body: 'Plays: {plays}. New followers: {followers}. Top song: “{track}”.',
+    },
+  },
+  'notifications.artist.weekly_balance': {
+    'uz-Latn': {
+      title: '«{artist}»: haftalik hisobot',
+      body: 'Tinglashlar: {plays}. Yangi obunachilar: {followers}. Eng koʻp tinglangan: «{track}». Hisobingizda: {balance} soʻm.',
+    },
+    'uz-Cyrl': {
+      title: '«{artist}»: ҳафталик ҳисобот',
+      body: 'Тинглашлар: {plays}. Янги обуначилар: {followers}. Энг кўп тингланган: «{track}». Ҳисобингизда: {balance} сўм.',
+    },
+    ru: {
+      title: '«{artist}»: итоги недели',
+      body: 'Прослушивания: {plays}. Новые подписчики: {followers}. Самая популярная: «{track}». На вашем счёте: {balance} сум.',
+    },
+    en: {
+      title: '“{artist}”: your week',
+      body: 'Plays: {plays}. New followers: {followers}. Top song: “{track}”. Your balance: {balance} UZS.',
     },
   },
   'notifications.presale.digest': {

@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { JwtModule } from '@nestjs/jwt';
 import { SmsModule } from '../sms/sms.module';
+import { TelegramOtpSender } from '../telegram/telegram-otp-sender.service';
 import { AuthController } from './auth.controller';
 import { AuthService } from './auth.service';
 import { EmailAuthService } from './email-auth.service';
@@ -31,6 +32,7 @@ import { TurnstileService } from './turnstile.service';
     TokenService,
     SessionService,
     OtpService,
+    TelegramOtpSender,
     PasswordService,
     MfaService,
     MfaEnrolmentService,

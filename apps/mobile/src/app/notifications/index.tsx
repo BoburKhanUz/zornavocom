@@ -34,6 +34,7 @@ const TYPE_ICON: Record<NotificationType, IconName> = {
   payment: 'card-outline',
   payout: 'wallet-outline',
   royalty_statement: 'bar-chart-outline',
+  artist_weekly: 'bar-chart-outline',
   support: 'help-buoy-outline',
   system: 'information-circle-outline',
   marketing: 'megaphone-outline',

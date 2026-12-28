@@ -65,6 +65,12 @@
 }
 
 /* Oqim: oltin "Tinglash" tugmasining tinch nafasi (faqat motion-safe). */
+@keyframes zn-cover-in {
+  from {
+    opacity: 0;
+    transform: scale(0.86);
+  }
+}
 @keyframes zn-breathe {
   0%,
   100% {

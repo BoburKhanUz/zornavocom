@@ -237,10 +237,18 @@ const ru: LocaleResource = {
     continueGoogle: 'Продолжить с Google',
     continueTelegram: 'Продолжить с Telegram',
     terms: 'Продолжая, вы соглашаетесь с условиями использования и политикой конфиденциальности.',
+    telegramTitle: 'Введите код из Telegram',
+    telegramSubtitle: 'Нажмите «Старт» в боте и отправьте свой номер. Код придёт туда же.',
+    telegramOpen: 'Открыть Telegram',
+    telegramRestart: 'Начать заново',
+    otpTitleAny: 'Введите код',
     otpTitle: 'Введите код из SMS',
     otpSubtitle: 'Мы отправили 6-значный код на номер {{phone}}',
     otpLabel: 'Код подтверждения',
     resendIn: 'Отправить код повторно: {{time}}',
+    resendSms: 'Получить код по SMS',
+    telegramHint:
+      'Если вы подключили бота ZoʻrNavo, код придёт в Telegram. Не нашли — после таймера получите код по SMS.',
     resend: 'Отправить код повторно',
     changeNumber: 'Изменить номер',
     verifying: 'Проверяем…',
@@ -499,6 +507,12 @@ const ru: LocaleResource = {
     presale_premiere_1h_buyer_title: 'Премьера через час',
     presale_premiere_1h_buyer_body:
       '«{{title}}» станет доступен всем через час. Поделитесь с друзьями!',
+    artist_weekly_title: '«{{artist}}»: итоги недели',
+    artist_weekly_body:
+      'Прослушивания: {{plays}}. Новые подписчики: {{followers}}. Самая популярная: «{{track}}».',
+    artist_weekly_balance_title: '«{{artist}}»: итоги недели',
+    artist_weekly_balance_body:
+      'Прослушивания: {{plays}}. Новые подписчики: {{followers}}. Самая популярная: «{{track}}». На вашем счёте: {{balance}} сум.',
     presale_digest_title: 'Ранний доступ: продажи за день',
     presale_digest_body:
       '«{{title}}»: {{count}} покупок за сутки ({{amount}} сум). Всего поддержавших: {{total}}.',
@@ -558,6 +572,9 @@ const ru: LocaleResource = {
     security_password_changed_title: 'Пароль изменён',
     security_password_changed_body:
       'Если это были не вы, срочно смените пароль и напишите в поддержку.',
+    security_new_login_title: 'Вход с нового устройства',
+    security_new_login_body:
+      'В ваш аккаунт вошли через {{device}}. Если это были не вы, выйдите на всех устройствах в настройках.',
     security_email_changed_title: 'Пароль изменён',
     security_email_changed_body:
       'Пароль аккаунта ZoʻrNavo изменён. Если это были не вы, сбросьте пароль и напишите в поддержку.',
@@ -587,12 +604,21 @@ const ru: LocaleResource = {
     actions: 'Действия',
     unreadDot: 'Не прочитано',
     error: 'Не удалось выполнить действие. Попробуйте ещё раз.',
+    telegram_title: 'Подключите Telegram',
+    telegram_hint: 'Новые песни и важные сообщения будут приходить в Telegram.',
+    telegram_connect: 'Подключить',
+    telegram_open: 'Открыть Telegram',
+    telegram_waiting: 'Нажмите «Старт» в боте — здесь всё подключится само.',
+    telegram_linked: 'Telegram подключён',
+    telegram_disconnect: 'Отключить',
+    telegram_blocked: 'Бот заблокирован. Чтобы подключить снова, нажмите в боте «Старт».',
     prefs_title: 'Настройки уведомлений',
     prefs_hint:
-      'Выберите, какие сообщения приходят в push или на email. Входящие в приложении обновляются всегда.',
+      'Выберите, какие сообщения куда присылать. Сообщения внутри приложения приходят всегда.',
     prefs_type: 'Тип',
     prefs_push: 'Push',
     prefs_email: 'Email',
+    prefs_telegram: 'Telegram',
     prefs_systemTitle: 'Система и безопасность',
     prefs_systemLocked: 'Важные сообщения об аккаунте и безопасности нельзя отключить',
     prefs_saved: 'Настройки сохранены',
@@ -608,6 +634,7 @@ const ru: LocaleResource = {
     types_subscription: 'Подписка',
     types_payment: 'Платежи',
     types_payout: 'Выплаты роялти',
+    types_artist_weekly: 'Отчёт за неделю',
     types_royalty_statement: 'Отчёты по роялти',
     types_support: 'Поддержка',
     types_system: 'Система',

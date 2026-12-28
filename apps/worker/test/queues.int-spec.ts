@@ -77,6 +77,8 @@ d('navbatlar: API producer → worker consumer (PG + Redis)', () => {
       PUBLIC_WEB_URL: 'https://zornavo.test',
       WEB_PUBLIC_URL: 'https://zornavo.test',
       // email.smtp — IntegrationConfigService env fallback (seyfda qiymat yo'q).
+      TELEGRAM_BOT_NAME: 'test_bot',
+      TELEGRAM_BOT_TOKEN: '1:T',
       SMTP_HOST: '127.0.0.1',
       SMTP_PORT: String(smtp.port),
       SMTP_USER: '',
@@ -243,6 +245,151 @@ d('navbatlar: API producer → worker consumer (PG + Redis)', () => {
         where: { notificationId: a.id, channel: 'email' },
       }),
     ).toBe(1);
+  });
+
+  it("artist-weekly-report: san'atkorga haftalik hisobot (balans faqat egasiga, tinglashsiz hafta — xabar yo'q)", async () => {
+    const { JOBS } = await import('@zornavo/shared');
+    const { TelegramSender } = await import('../src/notifications/telegram-sender');
+    const sent: Array<Record<string, any>> = [];
+    app.get(TelegramSender).fetchFn = async (_u: unknown, init: any) => {
+      sent.push(JSON.parse(init.body));
+      return new Response(JSON.stringify({ ok: true, result: { message_id: 9 } }));
+    };
+    const tag = String(Date.now());
+    const member = (n: number, role: 'owner' | 'manager') => ({
+      role,
+      user: {
+        create: {
+          displayName: `aw${n}`,
+          preferences: { quietHours: { enabled: false } },
+          telegramChat: { create: { telegramId: `88${tag}${n}` } },
+        },
+      },
+    });
+    const artist = await prisma.artist.create({
+      data: {
+        slug: `aw-${tag}`,
+        name: 'Navo <b>',
+        members: { create: [member(1, 'owner'), member(2, 'manager')] },
+      },
+    });
+    const quiet = await prisma.artist.create({
+      data: { slug: `awq-${tag}`, name: 'Jim', members: { create: [member(3, 'owner')] } },
+    });
+    const day = (d: string) => new Date(`${d}T00:00:00Z`);
+    await prisma.dailyArtistStats.createMany({
+      data: [
+        { date: day('2026-12-07'), artistId: artist.id, plays: 1000 },
+        { date: day('2026-12-14'), artistId: artist.id, plays: 700, newFollowers: 5 },
+        { date: day('2026-12-20'), artistId: artist.id, plays: 540, newFollowers: 2 },
+        // Joriy hafta hisobga kirmaydi.
+        { date: day('2026-12-21'), artistId: artist.id, plays: 9999 },
+        { date: day('2026-12-08'), artistId: quiet.id, plays: 50 },
+      ],
+    });
+    for (const [title, plays] of [
+      ['Kam', 100],
+      ['Eng zoʻr', 1140],
+    ] as const) {
+      const t = await prisma.track.create({
+        data: {
+          slug: `aw-${plays}-${tag}`,
+          title,
+          rightsHolderType: 'artist',
+          ownerArtistId: artist.id,
+          artists: { create: { artistId: artist.id } },
+        },
+      });
+      await prisma.dailyTrackStats.create({
+        data: { date: day('2026-12-15'), trackId: t.id, plays },
+      });
+    }
+    await prisma.ledgerEntry.create({
+      data: {
+        holderType: 'artist',
+        artistId: artist.id,
+        type: 'adjustment',
+        amountMinor: 12_345_600n,
+      },
+    });
+    const run = () => api.producer.add(JOBS.artistWeekly, { now: '2026-12-21T05:10:00.000Z' });
+    const to = (n: number) => sent.filter((m) => m.chat_id === `88${tag}${n}`);
+    await run();
+    await waitFor(async () => to(1).length > 0 && to(2).length > 0, 'haftalik hisobot');
+    const text = to(1)[0]!.text.replaceAll('\u00a0', ' ');
+    expect(text).toContain('Navo &lt;b&gt;');
+    expect(text).toContain('1 240 (+24%)');
+    expect(text).toContain('7. Eng koʻp tinglangan: «Eng zoʻr»');
+    expect(text).toContain('123 456 soʻm');
+    expect(to(2)[0]!.text).not.toContain('soʻm');
+    // Vazifa qayta bajarilsa ham ikkinchi xabar yo'q; tinglashsiz artistga umuman yo'q.
+    await run();
+    await new Promise((r) => setTimeout(r, 2500));
+    expect([to(1).length, to(2).length, to(3).length]).toEqual([1, 1, 0]);
+  });
+  it('Telegram kanali va kampaniya segmenti: faqat Premium + rozilik berganlarga', async () => {
+    const { JOBS } = await import('@zornavo/shared');
+    const { TelegramSender } = await import('../src/notifications/telegram-sender');
+    const sent: Array<Record<string, any>> = [];
+    app.get(TelegramSender).fetchFn = async (_u: unknown, init: any) => {
+      sent.push(JSON.parse(init.body));
+      return new Response(JSON.stringify({ ok: true, result: { message_id: 9 } }));
+    };
+    const make = async (n: number, premium: boolean, optIn: boolean) => {
+      const u = await prisma.user.create({
+        data: {
+          displayName: `tg${n}`,
+          premiumUntil: premium ? new Date(Date.now() + 86400_000) : null,
+          telegramChat: { create: { telegramId: `77${Date.now()}${n}` } },
+          ...(optIn
+            ? {
+                notificationPrefs: {
+                  create: { type: 'marketing', channel: 'telegram', enabled: true },
+                },
+              }
+            : {}),
+        },
+        include: { telegramChat: true },
+      });
+      return u;
+    };
+    const vip = await make(1, true, true);
+    const free = await make(2, false, true);
+    const silent = await make(3, true, false);
+    // Sokin soat bo'lsa ham test natijasi bir xil: xabar kechiktirilmasin.
+    await prisma.user.updateMany({
+      where: { id: { in: [vip.id, free.id, silent.id] } },
+      data: { preferences: { quietHours: { enabled: false } } },
+    });
+    const campaign = await prisma.pushCampaign.create({
+      data: {
+        name: 'tg',
+        channels: ['telegram', 'in_app'],
+        contentI18n: { 'uz-Latn': { title: 'Yangilik', body: 'Matn' } },
+        data: { deepLink: 'zornavo://premium' },
+        segment: { segment: 'premium', locales: [], platforms: [], plans: [] },
+        status: 'scheduled',
+        scheduledAt: new Date(),
+      },
+    });
+    await api.producer.add(JOBS.sendCampaign, { campaignId: campaign.id });
+    await waitFor(
+      () => prisma.pushCampaign.findFirst({ where: { id: campaign.id, status: 'sent' } }),
+      'campaign',
+    );
+    // Test bazasi qayta ishlatiladi (oldingi ishga tushirish foydalanuvchilari qolishi mumkin) — faqat o'zimiznikilar.
+    const ours = [vip.id, free.id, silent.id];
+    const rows = await prisma.notification.findMany({
+      where: { campaignId: campaign.id, userId: { in: ours } },
+    });
+    expect(rows.map((r: any) => r.userId)).toEqual([vip.id]);
+    const toChat = (u: any) => sent.filter((m) => m.chat_id === u.telegramChat.telegramId);
+    await waitFor(async () => toChat(vip).length > 0, 'telegram xabari');
+    expect(toChat(vip)).toHaveLength(1);
+    expect([...toChat(free), ...toChat(silent)]).toEqual([]);
+    expect(toChat(vip)[0]).toMatchObject({
+      reply_markup: { inline_keyboard: [[{ url: 'https://zornavo.test/premium' }]] },
+    });
   });
 
   it('notifications/legal-change-notify: QueueProducer → worker → NotificationsService (faol foydalanuvchilar, email)', async () => {

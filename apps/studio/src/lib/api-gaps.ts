@@ -223,6 +223,12 @@ export function platformFreeModeOf(settings: unknown): boolean {
   );
 }
 
+/** Kirish kodi avval Telegram botga boradimi (`telegram_bot` sozlangan va `otp_telegram_first` yoqilgan). */
+export function telegramFirstOf(settings: unknown): boolean {
+  const s = (settings ?? {}) as { telegram_bot?: unknown; otp_telegram_first?: unknown };
+  return Boolean(s.telegram_bot) && s.otp_telegram_first === true;
+}
+
 export function payoutBlock(opts: {
   canRequest: boolean;
   balance: Balance | undefined;

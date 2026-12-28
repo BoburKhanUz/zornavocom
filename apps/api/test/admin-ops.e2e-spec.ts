@@ -689,6 +689,7 @@ describe('Admin operatsiyalari', () => {
     expect(pv.json()).toMatchObject({
       audienceSize: 1,
       tokens: 1,
+      telegram: 0,
       byLocale: { ru: 1 },
       byPlatform: { android: 1 },
     });

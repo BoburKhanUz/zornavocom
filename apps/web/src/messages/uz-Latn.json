@@ -430,6 +430,9 @@
     "code": "SMS kod",
     "codeDigit": "{index}-raqam",
     "resendIn": "Kodni {time} dan keyin qayta yuborish mumkin",
+    "resendSms": "Kodni SMS orqali olish",
+    "codeAny": "Tasdiqlash kodi",
+    "telegramHint": "ZoʻrNavo botiga ulangan boʻlsangiz, kod Telegramga keladi. Topa olmasangiz, vaqt tugagach kodni SMS orqali oling.",
     "resend": "Kodni qayta yuborish",
     "resent": "Yangi kod yuborildi",
     "verify": "Tasdiqlash",
@@ -444,7 +447,16 @@
     "noAccount": "Hisobingiz yoʻqmi?",
     "haveAccount": "Hisobingiz bormi?",
     "google": "Google orqali davom etish",
-    "telegram": "Telegram orqali davom etish",
+    "telegram": "Telegram orqali kirish",
+    "telegramFlow": {
+      "title": "Telegram orqali kirish",
+      "back": "Orqaga",
+      "step1": "1. Botni oching, «Boshlash» ni bosing va raqamingizni yuboring.",
+      "open": "Telegramni ochish",
+      "step2": "2. Bot yuborgan 6 xonali kodni yozing.",
+      "noCode": "Kod kelmadimi?",
+      "restart": "Qaytadan boshlash"
+    },
     "or": "yoki",
     "terms": "Davom etish orqali <terms>Foydalanish shartlari</terms> va <privacy>Maxfiylik siyosati</privacy>ga rozilik bildirasiz.",
     "welcome": "Xush kelibsiz, {name}!",
@@ -536,6 +548,16 @@
     }
   },
   "notifications": {
+    "artist": {
+      "weekly": {
+        "title": "«{artist}»: haftalik hisobot",
+        "body": "Tinglashlar: {plays}. Yangi obunachilar: {followers}. Eng koʻp tinglangan: «{track}»."
+      },
+      "weekly_balance": {
+        "title": "«{artist}»: haftalik hisobot",
+        "body": "Tinglashlar: {plays}. Yangi obunachilar: {followers}. Eng koʻp tinglangan: «{track}». Hisobingizda: {balance} soʻm."
+      }
+    },
     "legal_update": {
       "title": "Hujjat yangilanmoqda: {document}",
       "body": "«{document}»ning yangi tahriri {date}dan kuchga kiradi. Oʻzgarishlar bilan tanishib chiqing."
@@ -760,6 +782,10 @@
         "title": "Parol oʻzgartirildi",
         "body": "Agar bu siz boʻlmasangiz, darhol parolni almashtiring va qoʻllab-quvvatlash xizmatiga yozing."
       },
+      "new_login": {
+        "title": "Yangi qurilmadan kirildi",
+        "body": "Akkauntingizga {device} orqali kirildi. Bu siz boʻlmasangiz, Sozlamalarda barcha qurilmalardan chiqing."
+      },
       "email_changed": {
         "title": "Parol oʻzgartirildi",
         "body": "ZoʻrNavo akkauntingiz paroli oʻzgartirildi. Agar bu siz boʻlmasangiz, parolni tiklang va qoʻllab-quvvatlash xizmatiga yozing."
@@ -897,12 +923,23 @@
     "actions": "Amallar",
     "unreadDot": "Oʻqilmagan",
     "error": "Amalni bajarib boʻlmadi. Qayta urinib koʻring.",
+    "telegram": {
+      "title": "Telegramga ulang",
+      "hint": "Yangi qoʻshiqlar va muhim xabarlar Telegramga keladi.",
+      "connect": "Ulash",
+      "open": "Telegramni ochish",
+      "waiting": "Botda «Boshlash» ni bosing — shu yerda oʻzi ulanadi.",
+      "linked": "Telegram ulangan",
+      "disconnect": "Uzish",
+      "blocked": "Bot bloklangan. Qayta ulash uchun botda «Boshlash» ni bosing."
+    },
     "prefs": {
       "title": "Bildirishnoma sozlamalari",
-      "hint": "Qaysi xabarlar push yoki email orqali kelishini tanlang. Ilova ichidagi inbox doim yangilanadi.",
+      "hint": "Qaysi xabar qayerga kelishini tanlang. Ilova ichidagi xabarlar doim yangilanadi.",
       "type": "Tur",
       "push": "Push",
       "email": "Email",
+      "telegram": "Telegram",
       "systemTitle": "Tizim va xavfsizlik",
       "systemLocked": "Muhim hisob va xavfsizlik xabarlari oʻchirilmaydi",
       "saved": "Sozlamalar saqlandi",
@@ -920,6 +957,7 @@
       "subscription": "Obuna",
       "payment": "Toʻlovlar",
       "payout": "Royalti toʻlovlari",
+      "artist_weekly": "Haftalik hisobot",
       "royalty_statement": "Royalti hisobotlari",
       "support": "Qoʻllab-quvvatlash",
       "system": "Tizim",

@@ -270,7 +270,7 @@ export default function SettingsPage() {
             </ul>
           </Card>
         </TabsContent>
-        <TabsContent value="sms">
+        <TabsContent value="sms" className="flex flex-col gap-4">
           <Card>
             <CardHeader title={t('settings.smsOrder')} description={t('settings.smsOrderHint')} />
             <CardBody className="max-w-md">
@@ -328,6 +328,38 @@ export default function SettingsPage() {
                 )}
               />
             </CardBody>
+          </Card>
+          <Card>
+            <CardHeader title={t('xOps.tg.title')} />
+            <ul className="divide-y divide-line">
+              {(
+                [
+                  ['otpTelegramFirst', 'xOps.tg.otpFirst', 'xOps.tg.otpFirstHint'],
+                  ['artistWeeklyReport', 'xOps.tg.weekly', 'xOps.tg.weeklyHint'],
+                ] as const
+              ).map(([name, label, hint]) => (
+                <li key={name} className="flex items-center justify-between gap-4 p-5">
+                  <div className="min-w-0">
+                    <label htmlFor={name} className="text-sm font-medium text-fg">
+                      {t(label)}
+                    </label>
+                    <p className="mt-0.5 text-xs text-fg-subtle">{t(hint)}</p>
+                  </div>
+                  <Controller
+                    control={form.control}
+                    name={name}
+                    render={({ field }) => (
+                      <Switch
+                        id={name}
+                        checked={field.value ?? true}
+                        onCheckedChange={field.onChange}
+                        aria-label={t(label)}
+                      />
+                    )}
+                  />
+                </li>
+              ))}
+            </ul>
           </Card>
         </TabsContent>
         <TabsContent value="locales">

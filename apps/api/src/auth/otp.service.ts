@@ -8,6 +8,7 @@ import type { RequestMeta } from '../common/http/request-meta';
 import { PrismaService } from '../prisma/prisma.service';
 import { SettingsService } from '../settings/settings.service';
 import { SmsService } from '../sms/sms.service';
+import { TelegramOtpSender } from '../telegram/telegram-otp-sender.service';
 import { RateLimiterService } from './rate-limiter.service';
 import { TurnstileService } from './turnstile.service';
 
@@ -32,6 +33,7 @@ export class OtpService {
     private readonly limiter: RateLimiterService,
     private readonly turnstile: TurnstileService,
     private readonly config: AppConfig,
+    private readonly telegram: TelegramOtpSender,
   ) {}
 
   hashCode(target: string, purpose: OtpPurpose, code: string): string {
@@ -123,6 +125,17 @@ export class OtpService {
       },
     });
 
+    // Kirish kodi avval Telegram botga (raqamini botda tasdiqlaganlarga); bo'lmasa yoki qayta so'ralsa — SMS.
+    // Bog'lash va step-up kodlari doim SMS: ular aynan SIM karta egaligini tasdiqlaydi. Javob bir xil (kanal aytilmaydi).
+    if (
+      purpose === 'login' &&
+      (await this.telegram.send(phone, code, {
+        ttlSeconds: limits.ttlSeconds,
+        userAgent: meta.userAgent,
+      }))
+    )
+      return { retryAfterSec: 60, expiresInSec: limits.ttlSeconds };
+
     // Matn SmsService.sendOtp'da (sms-text.ts: 4 til, `sms_text_policy.forceLatinOtp`); logga kod yashirilib yoziladi.
     const locale = opts.userId
       ? (
@@ -212,6 +225,7 @@ export class OtpService {
     });
     if (consumed.count === 0) throw Errors.badRequest('OTP_EXPIRED', 'Kod allaqachon ishlatilgan');
     await this.limiter.reset(`otp:fail:${phone}`, LOCK_WINDOW_SEC);
+    if (purpose === 'login') await this.telegram.done(phone);
     return otp.id;
   }
 

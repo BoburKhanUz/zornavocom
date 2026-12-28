@@ -470,6 +470,7 @@ enum NotificationType {
   payment
   payout
   royalty_statement
+  artist_weekly
   support
   system
   marketing
@@ -481,6 +482,7 @@ enum NotificationChannel {
   email
   sms
   web_push
+  telegram
 }
 
 enum DeliveryStatus {
@@ -989,6 +991,7 @@ model User {
   notifications           Notification[]
   notificationPrefs       NotificationPreference[]
   pushTokens              PushToken[]
+  telegramChat            TelegramChat?
   reports                 Report[]
   contractSignatures      ContractSignature[]
   termsAcceptances        UserTermsAcceptance[]
@@ -3003,6 +3006,27 @@ model PushToken {
   @@index([userId])
   @@index([deviceId])
   @@map("push_tokens")
+}
+
+/// Telegram bot suhbati. `userId` bo'lsa — bildirishnomalar shu suhbatga boradi (bitta akkaunt — bitta suhbat).
+model TelegramChat {
+  /// Telegram foydalanuvchi ID (shaxsiy suhbat ID'si bilan bir xil).
+  telegramId String    @id @map("telegram_id") @db.VarChar(20)
+  userId     String?   @unique @map("user_id") @db.Uuid
+  /// Odam bot orqali yuborgan O'Z raqami (E.164) — keyingi kirishda qayta so'ralmaydi.
+  phone      String?   @db.VarChar(20)
+  username   String?   @db.VarChar(64)
+  firstName  String?   @map("first_name") @db.VarChar(128)
+  locale     String?   @db.VarChar(16)
+  /// Botni bloklagan vaqt: qayta Start bosmaguncha xabar yuborilmaydi.
+  blockedAt  DateTime? @map("blocked_at") @db.Timestamptz(3)
+  linkedAt   DateTime? @map("linked_at") @db.Timestamptz(3)
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt  DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user User? @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("telegram_chats")
 }
 
 model NotificationPreference {

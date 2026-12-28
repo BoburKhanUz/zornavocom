@@ -234,10 +234,19 @@ const uzLatn = {
     continueGoogle: 'Google bilan davom etish',
     continueTelegram: 'Telegram bilan davom etish',
     terms: 'Davom etish orqali foydalanish shartlari va maxfiylik siyosatiga rozilik bildirasiz.',
+    telegramTitle: 'Botdagi kodni kiriting',
+    telegramSubtitle:
+      'Botda «Boshlash» ni bosing va raqamingizni yuboring. Kod oʻsha yerga keladi.',
+    telegramOpen: 'Telegramni ochish',
+    telegramRestart: 'Qaytadan boshlash',
+    otpTitleAny: 'Kodni kiriting',
     otpTitle: 'SMS kodni kiriting',
     otpSubtitle: '{{phone}} raqamiga 6 xonali kod yubordik',
     otpLabel: 'Tasdiqlash kodi',
     resendIn: 'Kodni qayta yuborish: {{time}}',
+    resendSms: 'Kodni SMS orqali olish',
+    telegramHint:
+      'ZoʻrNavo botiga ulangan boʻlsangiz, kod Telegramga keladi. Topa olmasangiz, vaqt tugagach kodni SMS orqali oling.',
     resend: 'Kodni qayta yuborish',
     changeNumber: 'Raqamni oʻzgartirish',
     verifying: 'Tekshirilmoqda…',
@@ -499,6 +508,12 @@ const uzLatn = {
     presale_premiere_1h_buyer_title: '1 soatdan keyin premyera',
     presale_premiere_1h_buyer_body:
       '«{{title}}» bir soatdan keyin hamma uchun ochiladi. Doʻstlaringizga ulashing!',
+    artist_weekly_title: '«{{artist}}»: haftalik hisobot',
+    artist_weekly_body:
+      'Tinglashlar: {{plays}}. Yangi obunachilar: {{followers}}. Eng koʻp tinglangan: «{{track}}».',
+    artist_weekly_balance_title: '«{{artist}}»: haftalik hisobot',
+    artist_weekly_balance_body:
+      'Tinglashlar: {{plays}}. Yangi obunachilar: {{followers}}. Eng koʻp tinglangan: «{{track}}». Hisobingizda: {{balance}} soʻm.',
     presale_digest_title: 'Erta tinglash: kunlik sotuv',
     presale_digest_body:
       '«{{title}}»: oxirgi sutkada {{count}} ta xarid ({{amount}} soʻm). Jami qoʻllab-quvvatlovchilar: {{total}}.',
@@ -560,6 +575,9 @@ const uzLatn = {
     security_password_changed_title: 'Parol oʻzgartirildi',
     security_password_changed_body:
       'Agar bu siz boʻlmasangiz, darhol parolni almashtiring va qoʻllab-quvvatlash xizmatiga yozing.',
+    security_new_login_title: 'Yangi qurilmadan kirildi',
+    security_new_login_body:
+      'Akkauntingizga {{device}} orqali kirildi. Bu siz boʻlmasangiz, Sozlamalarda barcha qurilmalardan chiqing.',
     security_email_changed_title: 'Parol oʻzgartirildi',
     security_email_changed_body:
       'ZoʻrNavo akkauntingiz paroli oʻzgartirildi. Agar bu siz boʻlmasangiz, parolni tiklang va qoʻllab-quvvatlash xizmatiga yozing.',
@@ -589,12 +607,20 @@ const uzLatn = {
     actions: 'Amallar',
     unreadDot: 'Oʻqilmagan',
     error: 'Amalni bajarib boʻlmadi. Qayta urinib koʻring.',
+    telegram_title: 'Telegramga ulang',
+    telegram_hint: 'Yangi qoʻshiqlar va muhim xabarlar Telegramga keladi.',
+    telegram_connect: 'Ulash',
+    telegram_open: 'Telegramni ochish',
+    telegram_waiting: 'Botda «Boshlash» ni bosing — shu yerda oʻzi ulanadi.',
+    telegram_linked: 'Telegram ulangan',
+    telegram_disconnect: 'Uzish',
+    telegram_blocked: 'Bot bloklangan. Qayta ulash uchun botda «Boshlash» ni bosing.',
     prefs_title: 'Bildirishnoma sozlamalari',
-    prefs_hint:
-      'Qaysi xabarlar push yoki email orqali kelishini tanlang. Ilova ichidagi inbox doim yangilanadi.',
+    prefs_hint: 'Qaysi xabar qayerga kelishini tanlang. Ilova ichidagi xabarlar doim yangilanadi.',
     prefs_type: 'Tur',
     prefs_push: 'Push',
     prefs_email: 'Email',
+    prefs_telegram: 'Telegram',
     prefs_systemTitle: 'Tizim va xavfsizlik',
     prefs_systemLocked: 'Muhim hisob va xavfsizlik xabarlari oʻchirilmaydi',
     prefs_saved: 'Sozlamalar saqlandi',
@@ -610,6 +636,7 @@ const uzLatn = {
     types_subscription: 'Obuna',
     types_payment: 'Toʻlovlar',
     types_payout: 'Royalti toʻlovlari',
+    types_artist_weekly: 'Haftalik hisobot',
     types_royalty_statement: 'Royalti hisobotlari',
     types_support: 'Qoʻllab-quvvatlash',
     types_system: 'Tizim',

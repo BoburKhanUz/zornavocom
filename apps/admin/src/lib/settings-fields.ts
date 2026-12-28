@@ -18,6 +18,8 @@ export const SETTINGS_FIELDS: Record<Field, { tab: SettingsTab; label: AdminKey 
   videoAdSkippableAfterSec: { tab: 'playback', label: 'settings.videoAdSkip' },
   minPlaySeconds: { tab: 'playback', label: 'settings.minPlay' },
   smsProvidersOrder: { tab: 'sms', label: 'settings.smsOrder' },
+  otpTelegramFirst: { tab: 'sms', label: 'xOps.tg.otpFirst' },
+  artistWeeklyReport: { tab: 'sms', label: 'xOps.tg.weekly' },
   supportedLocales: { tab: 'locales', label: 'settings.locales' },
   defaultLocale: { tab: 'locales', label: 'settings.defaultLocale' },
   guestAccessWeb: { tab: 'access', label: 'settings.guestAccess.web' },

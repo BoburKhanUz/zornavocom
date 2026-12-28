@@ -148,6 +148,11 @@ export const envSchema = z
      */
     MAIL_TRANSPORT: z.enum(['console', 'queue']).default('console'),
     TELEGRAM_BOT_TOKEN: z.string().optional().default(''),
+    /**
+     * Botga kelgan xabarlarni shu API olsinmi. `false` — faqat bir xil bot tokeni boshqa muhitda (masalan staging)
+     * ishlatilganda: Telegram bitta botga bitta tinglovchini qabul qiladi.
+     */
+    TELEGRAM_BOT_POLLING: bool(true),
     TURNSTILE_SECRET_KEY: z.string().optional().default(''),
 
     S3_ENDPOINT: z.string().url().default('http://localhost:9000'),

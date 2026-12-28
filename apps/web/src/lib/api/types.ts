@@ -23,7 +23,11 @@ import type {
   NotificationPreferenceItem,
   NotificationView,
   Locale,
+  TelegramBotStartResult,
+  TelegramBotVerify,
+  TelegramLinkResult,
   TelegramLogin,
+  TelegramStatus,
   TrackSummary,
   UserMe,
   RingtoneDownload,
@@ -118,6 +122,9 @@ export interface ZornavoApi {
     google(input: { idToken: string }): Promise<AuthSession>;
     apple(input: AppleLogin): Promise<AuthSession>;
     telegram(input: TelegramLogin): Promise<AuthSession>;
+    /** Telegram bot orqali kirish: havola + maxfiy so'rov ID, keyin botdan kelgan kod. */
+    telegramBotStart(): Promise<TelegramBotStartResult>;
+    telegramBotVerify(input: TelegramBotVerify): Promise<AuthSession>;
     refresh(): Promise<void>;
     logout(): Promise<void>;
     /** Hamma qurilmalardan chiqish (joriy sessiya ham). */
@@ -198,6 +205,9 @@ export interface ZornavoApi {
     markAllRead(): Promise<{ unread: number }>;
     remove(id: string): Promise<void>;
     preferences(): Promise<NotificationPreferenceItem[]>;
+    telegram(): Promise<TelegramStatus>;
+    telegramLink(): Promise<TelegramLinkResult>;
+    telegramUnlink(): Promise<TelegramStatus>;
     updatePreferences(items: NotificationPreferenceItem[]): Promise<NotificationPreferenceItem[]>;
   };
   /** Ijtimoiy qatlam va kashfiyot (izohlar, tavsiyalar, radio, profil, obunalar, ulashish). */

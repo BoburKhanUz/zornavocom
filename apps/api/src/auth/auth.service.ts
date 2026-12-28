@@ -19,6 +19,7 @@ import { AppException, Errors } from '../common/errors/app-exception';
 import { isStaff, type AuthUser } from '../common/security/auth-user';
 import { maskEmail, maskPhone } from '../common/security/mask.util';
 import { sha256Hex } from '../common/security/crypto.util';
+import { deviceLabel } from '../common/http/device-label';
 import { requestMeta, type RequestMeta } from '../common/http/request-meta';
 import { AuditService } from '../audit/audit.service';
 import { LegalAcceptanceService } from '../legal/legal-acceptance.service';
@@ -350,6 +351,62 @@ export class AuthService {
       verified: true,
     });
     return this.startSession(userId, ctx, isNew);
+  }
+
+  /**
+   * Telegram bot orqali kirish: raqam Telegram tomonidan tasdiqlangan (odam o'z kontaktini yuborgan). Tartib:
+   * 1) shu Telegram allaqachon biror akkauntga bog'langan bo'lsa — o'sha; 2) raqam bo'yicha akkaunt (SMS bilan
+   * ochilgan bo'lsa ham) — Telegram unga bog'lanadi; 3) yangi akkaunt. Chet el raqami faqat Telegram usuli bilan
+   * saqlanadi (telefon usuli `otp_allowed_phone_prefixes` bilan cheklangan).
+   */
+  async loginTelegramBot(
+    p: { telegramId: string; phone: string; name: string; username: string | null },
+    ctx: HttpCtx,
+  ): Promise<AuthResult> {
+    const profile = { username: p.username, firstName: p.name };
+    const displayName = p.name.slice(0, 80) || 'Tinglovchi';
+    const byTelegram = await this.prisma.authIdentity.findUnique({
+      where: {
+        provider_providerUserId: { provider: 'telegram', providerUserId: p.telegramId },
+      },
+      select: { id: true },
+    });
+    const prefixes = await this.settings.get('otp_allowed_phone_prefixes');
+    if (byTelegram || !prefixes.some((x) => p.phone.startsWith(x))) {
+      const r = await this.findOrCreateByIdentity('telegram', p.telegramId, {
+        displayName,
+        profile,
+        verified: true,
+      });
+      return this.startSession(r.userId, ctx, r.isNew);
+    }
+    const r = await this.findOrCreateByIdentity('phone', p.phone, {
+      displayName,
+      phone: p.phone,
+      verified: true,
+    });
+    // Akkauntda boshqa Telegram bog'langan bo'lsa tegilmaydi — egasi Sozlamalarda o'zi almashtiradi.
+    const other = await this.prisma.authIdentity.count({
+      where: { userId: r.userId, provider: 'telegram' },
+    });
+    if (!other) {
+      await this.prisma.authIdentity.createMany({
+        data: [
+          {
+            userId: r.userId,
+            provider: 'telegram',
+            providerUserId: p.telegramId,
+            verifiedAt: new Date(),
+            profile,
+            lastLoginAt: new Date(),
+          },
+        ],
+        skipDuplicates: true,
+      });
+      if (!r.isNew)
+        await this.notifier.notify(r.userId, 'login_method_linked', { provider: 'telegram' });
+    }
+    return this.startSession(r.userId, ctx, r.isNew);
   }
 
   /** Imzo, `auth_date` (maks. 10 daqiqa) va qayta ishlatish (Redis'da ishlatilgan hash'lar) tekshiruvi. */
@@ -1067,13 +1124,34 @@ export class AuthService {
     // Yangi akkaunt (telefon/Google/Telegram/Apple): joriy oferta va maxfiylik versiyalarini qabul qilish yozuvi.
     if (isNewUser)
       await this.legal.recordRegistration(userId, requestMeta(ctx.req), pickLocale(ctx.req));
+    const unknownDevice = !isNewUser && (await this.isUnknownDevice(userId, requestMeta(ctx.req)));
     const { session, refreshToken } = await this.sessions.create(
       userId,
       requestMeta(ctx.req),
       transport,
     );
     await this.prisma.user.update({ where: { id: userId }, data: { lastLoginAt: new Date() } });
+    if (unknownDevice)
+      await this.notifier.notify(userId, 'new_login', {
+        device: deviceLabel(session.userAgent) ?? '—',
+      });
     return this.buildResult(session, refreshToken, transport, ctx, isNewUser);
+  }
+
+  /** Akkauntga ilgari kirilgan, lekin shu qurilma/brauzerdan emas (ogohlantirish uchun; kirishni to'smaydi). */
+  private async isUnknownDevice(userId: string, meta: RequestMeta): Promise<boolean> {
+    const before = await this.prisma.session.count({ where: { userId } });
+    if (!before) return false;
+    const same = await this.prisma.session.count({
+      where: {
+        userId,
+        OR: [
+          { userAgent: meta.userAgent },
+          ...(meta.deviceInstallId ? [{ device: { installId: meta.deviceInstallId } }] : []),
+        ],
+      },
+    });
+    return same === 0;
   }
 
   /** Joriy sessiya uchun yangi tokenlar (2FA tasdiqlangandan keyin). */

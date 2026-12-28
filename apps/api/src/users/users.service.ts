@@ -98,6 +98,7 @@ export class UsersService {
       this.prisma.mfaRecoveryCode.deleteMany({ where: { userId } }),
       this.prisma.mfaFactor.deleteMany({ where: { userId } }),
       this.prisma.pushToken.deleteMany({ where: { userId } }),
+      this.prisma.telegramChat.deleteMany({ where: { userId } }),
       // Eski usernamelar ham darhol bo'shaydi (yo'naltirish o'chirilgan akkauntga olib bormasin).
       this.prisma.usernameHistory.deleteMany({ where: { userId } }),
       this.prisma.session.updateMany({

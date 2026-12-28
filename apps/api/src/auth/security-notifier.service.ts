@@ -15,7 +15,8 @@ export type SecurityEvent =
   | 'register_attempt_existing_email'
   | 'password_reset'
   | 'password_changed'
-  | 'email_changed';
+  | 'email_changed'
+  | 'new_login';
 
 /**
  * Xavfsizlik bildirishnomalari: ilova ichidagi bildirishnoma + email/push yetkazish navbati
@@ -35,12 +36,17 @@ export class SecurityNotifier {
     try {
       const user = await this.prisma.user.findUnique({
         where: { id: userId },
-        select: { email: true, _count: { select: { pushTokens: true } } },
+        select: {
+          email: true,
+          telegramChat: { select: { blockedAt: true } },
+          _count: { select: { pushTokens: true } },
+        },
       });
       if (!user) return;
       const channels: NotificationChannel[] = ['in_app'];
       if (user.email) channels.push('email');
       if (user._count.pushTokens > 0) channels.push('push');
+      if (user.telegramChat && !user.telegramChat.blockedAt) channels.push('telegram');
       await this.prisma.notification.create({
         data: {
           userId,

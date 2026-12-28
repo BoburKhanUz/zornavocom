@@ -99,6 +99,7 @@ function setup(settingsOverrides = {}) {
   const redis = new FakeRedis();
   const limiter = new RateLimiterService(redis as never);
   const turnstile = { enabled: false, verify: jest.fn(async () => true) };
+  const telegram = { send: jest.fn(async () => false), done: jest.fn() };
   const svc = new OtpService(
     prisma as never,
     sms as never,
@@ -106,6 +107,7 @@ function setup(settingsOverrides = {}) {
     limiter,
     turnstile as never,
     fakeConfig({ OTP_SECRET: 'unit-otp-secret-0123456789' }) as never,
+    telegram as never,
   );
   return { svc, prisma, sent, sms, turnstile };
 }

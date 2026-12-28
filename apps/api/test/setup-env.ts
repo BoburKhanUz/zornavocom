@@ -20,6 +20,8 @@ const defaults: Record<string, string> = {
   SMS_PROVIDERS: 'mock',
   CORS_ORIGINS: 'http://localhost:3000',
   TELEGRAM_BOT_TOKEN: '123456:TEST-BOT-TOKEN',
+  TELEGRAM_BOT_NAME: 'zornavo_test_bot',
+  TELEGRAM_BOT_POLLING: 'false',
   APPLE_CLIENT_IDS: 'uz.zornavo.app,uz.zornavo.web',
   MAIL_TRANSPORT: 'console',
   WEB_PUBLIC_URL: 'http://localhost:3000',

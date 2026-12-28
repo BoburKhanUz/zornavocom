@@ -25,6 +25,10 @@ import {
   legalDocumentSchema,
   legalUpdatesSchema,
   notificationPreferencesSchema,
+  TELEGRAM_BOT_ENDPOINTS as TG,
+  telegramBotStartResultSchema,
+  telegramLinkResultSchema,
+  telegramStatusSchema,
   pagedNotificationsSchema,
   unreadCountSchema,
   playerEntitlementsSchema,
@@ -321,6 +325,15 @@ export function createHttpApi(baseUrl: string): ZornavoApi {
           schema: authSessionSchema,
           noRefresh: true,
         }),
+      telegramBotStart: () =>
+        request(TG.start, {
+          method: 'POST',
+          body: {},
+          schema: telegramBotStartResultSchema,
+          noRefresh: true,
+        }),
+      telegramBotVerify: (body) =>
+        request(TG.verify, { method: 'POST', body, schema: authSessionSchema, noRefresh: true }),
       refresh,
       logout: () => request(EP.auth.logout, { method: 'POST', body: {}, noRefresh: true }),
       logoutAll: () =>
@@ -516,6 +529,10 @@ export function createHttpApi(baseUrl: string): ZornavoApi {
         }),
       remove: (id) =>
         request(`${EP.notifications}/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+      telegram: () => request(TG.status, { schema: telegramStatusSchema }),
+      telegramLink: () =>
+        request(TG.link, { method: 'POST', body: {}, schema: telegramLinkResultSchema }),
+      telegramUnlink: () => request(TG.status, { method: 'DELETE', schema: telegramStatusSchema }),
       preferences: async () =>
         (await request('/me/notification-preferences', { schema: notificationPreferencesSchema }))
           .items,

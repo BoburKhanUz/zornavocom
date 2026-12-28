@@ -330,13 +330,21 @@ export const NOTIFICATION_TYPES = [
   'payment',
   'payout',
   'royalty_statement',
+  'artist_weekly',
   'support',
   'system',
   'marketing',
 ] as const;
 export type NotificationType = (typeof NOTIFICATION_TYPES)[number];
 
-export const NOTIFICATION_CHANNELS = ['in_app', 'push', 'email', 'sms', 'web_push'] as const;
+export const NOTIFICATION_CHANNELS = [
+  'in_app',
+  'push',
+  'email',
+  'sms',
+  'web_push',
+  'telegram',
+] as const;
 export type NotificationChannel = (typeof NOTIFICATION_CHANNELS)[number];
 
 export const DELIVERY_STATUSES = ['pending', 'sent', 'delivered', 'failed', 'skipped'] as const;

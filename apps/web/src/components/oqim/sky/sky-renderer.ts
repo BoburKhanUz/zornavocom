@@ -1,9 +1,9 @@
 import type { Rgb } from '@zornavo/brand';
 
 /**
- * "Kayfiyat osmoni" — xom WebGL1 fragment shader (bog'liqliksiz): domen-buzilgan fbm "ipak" osmon. Palitra 3 rangdan
- * (glow/wave/accent) iborat; `mix` — ijro energiyasi (0 — tinch nafas, 1 — ijro), `level`/`bass` — spektrdan,
- * `dim` — pauza (xiralashadi). Sahifadagi matn o'qilishi uchun pastki qism qorong'ilashtiriladi.
+ * "Kayfiyat osmoni" — xom WebGL1 fragment shader (bog'liqliksiz): markazdagi tugma ortida yumshoq nur va undan yon
+ * tomonlarga taralgan to'lqin chiziqlari; chekkalar sahifa foniga singadi. Palitra 3 rangdan (glow/wave/accent) iborat; `mix` — ijro energiyasi (0 — tinch nafas, 1 — ijro), `level`/`bass` — spektrdan,
+ * `dim` — pauza (xiralashadi).
  */
 const VERT = 'attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}';
 
@@ -13,25 +13,28 @@ float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(
 float vnoise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+1.),f.x),f.y);}
 float fbm(vec2 p){float a=.5,s=0.;mat2 m=mat2(1.6,1.2,-1.2,1.6);for(int i=0;i<5;i++){s+=a*vnoise(p);p=m*p;a*=.5;}return s;}
 void main(){
-  vec2 fc=gl_FragCoord.xy; vec2 uv=fc/uRes; vec2 p=(fc-.5*uRes)/uRes.y;
-  float t=uTime*(.05+.08*uMix); float b=uBass*uMix;
-  vec2 s=p*.85;
-  vec2 q=vec2(fbm(s+vec2(0.,t)),fbm(s+vec2(5.2,1.3)-t));
-  vec2 r=vec2(fbm(s+2.4*q+vec2(1.7,9.2)+t*1.3+b*.25),fbm(s+2.4*q+vec2(8.3,2.8)-t));
-  float f=fbm(s+2.6*r);
-  vec3 base=vec3(.04,.03,.05);
-  vec3 col=mix(base,uC1,smoothstep(.15,.7,f));
-  col=mix(col,uC0,smoothstep(.35,.95,f*length(q)*1.7));
-  col=mix(col,uC2,smoothstep(.55,.9,r.y)*.6);
-  float sh=pow(1.-abs(fract(f*2.2+r.x)-.5)*2.,18.);
-  col+=mix(uC0,vec3(1.),.5)*sh*(.05+.25*uLv);
-  float glow=exp(-length((uv-vec2(.5,.62))*vec2(1.1,1.6))*2.2);
-  col+=uC0*glow*(.15+.35*b);
-  col*=.62+.55*f+.3*b;
-  col*=mix(1.,.3,smoothstep(.42,0.,uv.y));
-  col*=1.-.45*uDim;
-  col=1.-exp(-col*1.9);
-  col+=(h21(fc+fract(uTime)*91.7)-.5)*.035;
+  vec2 fc=gl_FragCoord.xy; vec2 uv=fc/uRes; float asp=uRes.x/uRes.y;
+  vec2 p=(uv-vec2(.5,.585))*vec2(asp,1.); float t=uTime*(.10+.10*uMix), b=uBass*uMix;
+  vec2 q=vec2(fbm(p*1.5+vec2(0.,t)),fbm(p*1.5+vec2(5.2,1.3)-t))-.5;
+  vec2 w=p+q*.42; w.x/=max(1.,asp*.72);
+  float r=length(w*vec2(.92,1.12)), n=fbm(p*2.1+q*2.+t*.6);
+  vec3 edge=uC1*vec3(1.25,.5,.8);
+  float size=.40+.05*sin(uTime*.6)*(1.-uMix)+.12*b;
+  float body=exp(-pow(r/size,2.)*1.9);
+  vec3 col=edge*exp(-pow(r/(size*1.75),2.)*1.8)*(.35+.9*n);
+  col+=uC1*body*(.55+.9*n);
+  col+=uC0*exp(-pow(r/(size*.62),2.)*1.7)*(.35+.5*n+.35*b);
+  float x=p.x/max(asp,.6), env=exp(-x*x*7.);
+  for(int i=0;i<4;i++){
+    float k=float(i), a=(.045+.02*k)*(.55+.9*uLv+.8*b);
+    float y=sin(x*(7.+k*1.7)+uTime*(.55+.17*k)*(1.+uMix)+k*1.9)*a*env+sin(x*3.1-uTime*.4+k)*.03+q.y*.10;
+    float d=abs(p.y-y);
+    col+=mix(uC2,uC0,k*.25)*(.0024/(d+.0035)+.10*exp(-d*26.))*env*(.42+.5*uMix);
+  }
+  col*=1.-.4*uDim;
+  col=1.-exp(-col*1.45);
+  col+=vec3(.035,.035,.043);
+  col+=(h21(fc+fract(uTime)*91.7)-.5)*.022;
   gl_FragColor=vec4(col,1.);
 }`;
 

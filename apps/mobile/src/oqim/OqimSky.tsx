@@ -1,7 +1,7 @@
-import { blendSkyPalette, hexToRgb, oqimSky, rgbToHex, type OqimSkyKey } from '@zornavo/brand';
+import { blendSkyPalette, hexToRgb, rgbToHex, type OqimSkyKey, type Rgb } from '@zornavo/brand';
 import { LinearGradient } from 'expo-linear-gradient';
-import { useEffect } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { Image, StyleSheet, View, type ImageSourcePropType } from 'react-native';
 import Animated, {
   Easing,
   FadeIn,
@@ -16,231 +16,235 @@ import Animated, {
 } from 'react-native-reanimated';
 import { colors } from '@/theme';
 
-const alpha = (hex: string, a: number) =>
-  `${hex}${Math.round(a * 255)
-    .toString(16)
-    .padStart(2, '0')}`;
+// Oq (alfa kanalli) rasmlar palitra rangiga bo'yaladi — har bir mashg'ulot uchun alohida rasm kerak emas.
+const GLOW = require('../../assets/oqim/glow.png') as ImageSourcePropType;
+const WAVE_A = require('../../assets/oqim/wave-a.png') as ImageSourcePropType;
+const WAVE_B = require('../../assets/oqim/wave-b.png') as ImageSourcePropType;
 
-interface Band {
-  /** Gradient yo'nalishi (0..1 koordinatalar). */
-  start: { x: number; y: number };
-  end: { x: number; y: number };
-  color: 0 | 1 | 2;
+/** Nurning tashqi halqasi: to'lqin rangining to'qroq, qizg'ishroq turi (web shaderi bilan bir xil koeffitsient). */
+const edgeOf = (c: Rgb): Rgb => [Math.min(1, c[0] * 1.25), c[1] * 0.5, c[2] * 0.8];
+
+interface Strand {
+  src: ImageSourcePropType;
+  color: 0 | 1;
   opacity: number;
-  /** Sekin tebranish: siljish (px), burilish (grad), davomiylik (ms). */
-  dx: number;
-  dy: number;
-  rot: number;
+  /** Bitta davrni bosib o'tish vaqti (ms) va yo'nalish. */
   ms: number;
+  dir: 1 | -1;
+  height: number;
 }
-
-const BANDS: Band[] = [
-  {
-    start: { x: 0, y: 0.2 },
-    end: { x: 1, y: 0.8 },
-    color: 1,
-    opacity: 0.85,
-    dx: 60,
-    dy: 30,
-    rot: 10,
-    ms: 11000,
-  },
-  {
-    start: { x: 1, y: 0 },
-    end: { x: 0, y: 1 },
-    color: 0,
-    opacity: 0.7,
-    dx: -70,
-    dy: 40,
-    rot: -14,
-    ms: 14000,
-  },
-  {
-    start: { x: 0.2, y: 0 },
-    end: { x: 0.8, y: 1 },
-    color: 2,
-    opacity: 0.4,
-    dx: 40,
-    dy: -50,
-    rot: 18,
-    ms: 9000,
-  },
-  {
-    start: { x: 0, y: 0.75 },
-    end: { x: 1, y: 0.35 },
-    color: 1,
-    opacity: 0.55,
-    dx: -50,
-    dy: -30,
-    rot: 12,
-    ms: 12500,
-  },
+const STRANDS: Strand[] = [
+  { src: WAVE_A, color: 0, opacity: 0.85, ms: 13000, dir: 1, height: 150 },
+  { src: WAVE_B, color: 1, opacity: 0.7, ms: 17000, dir: -1, height: 130 },
+  { src: WAVE_A, color: 1, opacity: 0.45, ms: 23000, dir: -1, height: 100 },
 ];
 
-function SilkBand({
-  band,
-  colorHex,
+/** Uzluksiz suriladigan to'lqin chizig'i: davri `period` bo'lgan rasm yonma-yon takrorlanadi. */
+function WaveStrand({
+  s,
+  color,
+  width,
+  centerY,
+  scale,
   playing,
   reduce,
 }: {
-  band: Band;
-  colorHex: string;
+  s: Strand;
+  color: string;
+  width: number;
+  centerY: number;
+  scale: number;
   playing: boolean;
   reduce: boolean;
 }) {
-  const p = useSharedValue(0.5);
+  const period = Math.min(700, Math.max(360, width));
+  const tiles = Math.ceil(width / period) + 1;
+  const x = useSharedValue(0);
+  const amp = useSharedValue(playing ? 1 : 0.45);
   useEffect(() => {
     if (reduce) {
-      p.value = 0.5;
+      x.value = 0.3;
       return;
     }
-    const ms = playing ? band.ms * 0.55 : band.ms;
-    p.value = withRepeat(
-      withTiming(1, { duration: ms, easing: Easing.inOut(Easing.sin) }),
+    x.value = 0;
+    x.value = withRepeat(
+      withTiming(1, { duration: playing ? s.ms * 0.5 : s.ms, easing: Easing.linear }),
+      -1,
+      false,
+    );
+    return () => cancelAnimation(x);
+  }, [playing, reduce, s.ms, x]);
+  useEffect(() => {
+    if (!playing || reduce) {
+      amp.value = withTiming(playing ? 1 : 0.45, { duration: reduce ? 0 : 700 });
+      return;
+    }
+    amp.value = withRepeat(
+      withSequence(
+        withTiming(1.15, { duration: 900, easing: Easing.inOut(Easing.sin) }),
+        withTiming(0.75, { duration: 1100, easing: Easing.inOut(Easing.sin) }),
+      ),
       -1,
       true,
     );
-    return () => cancelAnimation(p);
-  }, [band.ms, playing, reduce, p]);
+    return () => cancelAnimation(amp);
+  }, [playing, reduce, amp]);
   const style = useAnimatedStyle(() => ({
     transform: [
-      { translateX: (p.value - 0.5) * 2 * band.dx },
-      { translateY: (p.value - 0.5) * 2 * band.dy },
-      { rotate: `${(p.value - 0.5) * 2 * band.rot}deg` },
+      { translateX: s.dir === 1 ? -x.value * period : (x.value - 1) * period },
+      { scaleY: amp.value },
     ],
   }));
+  const h = s.height * scale;
   return (
-    <Animated.View style={[styles.band, style]}>
-      <LinearGradient
-        colors={[alpha(colorHex, 0), alpha(colorHex, band.opacity), alpha(colorHex, 0)]}
-        locations={[0.32, 0.5, 0.68]}
-        start={band.start}
-        end={band.end}
-        style={StyleSheet.absoluteFill}
-      />
+    <Animated.View
+      style={[
+        styles.strand,
+        { top: centerY - h / 2, height: h, width: period * tiles, opacity: s.opacity },
+        style,
+      ]}
+    >
+      {Array.from({ length: tiles }, (_, i) => (
+        <Image
+          key={i}
+          source={s.src}
+          resizeMode="stretch"
+          tintColor={color}
+          style={{ width: period, height: h }}
+        />
+      ))}
     </Animated.View>
   );
 }
 
-/** Zarb bilan "nafas oladigan" yumshoq nur (boxShadow — iOS/Android yangi arxitekturada va web'da). */
 function Glow({
-  colorHex,
-  playing,
-  reduce,
-}: {
-  colorHex: string;
-  playing: boolean;
-  reduce: boolean;
-}) {
-  const s = useSharedValue(0);
-  useEffect(() => {
-    if (reduce) {
-      s.value = 0;
-      return;
-    }
-    s.value = playing
-      ? withRepeat(
-          withSequence(
-            withTiming(1, { duration: 120, easing: Easing.out(Easing.quad) }),
-            withTiming(0, { duration: 356, easing: Easing.in(Easing.quad) }),
-          ),
-          -1,
-          false,
-        )
-      : withRepeat(withTiming(1, { duration: 3600, easing: Easing.inOut(Easing.sin) }), -1, true);
-    return () => cancelAnimation(s);
-  }, [playing, reduce, s]);
-  const style = useAnimatedStyle(() => ({
-    transform: [{ scale: 1 + s.value * (playing ? 0.12 : 0.08) }],
-    opacity: 0.55 + s.value * 0.25,
-  }));
+  color,
+  size,
+  centerY,
+  opacity,
+}: Record<'size' | 'centerY' | 'opacity', number> & { color: string }) {
   return (
-    <Animated.View
+    <Image
+      source={GLOW}
+      resizeMode="stretch"
+      tintColor={color}
       style={[
         styles.glow,
-        {
-          backgroundColor: alpha(colorHex, 0.5),
-          boxShadow: `0 0 120px 90px ${alpha(colorHex, 0.45)}`,
-        },
-        style,
+        { width: size, height: size, marginLeft: -size / 2, top: centerY - size / 2, opacity },
       ]}
     />
   );
 }
 
 /**
- * "Kayfiyat osmoni" (mobil): web WebGL osmonining yengil ekvivalenti — mashg'ulot palitrasidagi gradient
- * qatlamlari sekin suzadi, ijroda tezlashadi va zarb bilan nur "nafas oladi"; pauzada xiralashadi.
- * Palitra almashganda qatlamlar ~800 ms ichida almashadi (cross-fade). "Harakatni kamaytirish" — statik.
+ * "Mening to'lqinim" foni (web shaderining yengil ekvivalenti): markazdagi tugma ortida palitra rangidagi yumshoq nur
+ * va undan yon tomonlarga oqib turgan to'lqin chiziqlari. Ijroda to'lqin balandlashadi va tezlashadi, pauzada fon
+ * xiralashadi. Chekkalar sahifa foniga singadi. "Harakatni kamaytirish" — statik.
  */
 export function OqimSky({
   skyKey,
   cover,
   playing,
   paused,
+  centerY,
 }: {
   skyKey: OqimSkyKey;
   cover?: string | null;
   playing: boolean;
   paused: boolean;
+  /** Nur markazi (px, tepadan). Berilmasa — balandlikning yarmi, kichik ko'rinish (sozlash paneli). */
+  centerY?: number;
 }) {
   const reduce = useReducedMotion();
-  const pal = blendSkyPalette(skyKey, cover && (playing || paused) ? [hexToRgb(cover)] : null).map(
-    rgbToHex,
-  );
-  const base = oqimSky[skyKey].base;
+  const [box, setBox] = useState({ width: 0, height: 0 });
+  const pal = blendSkyPalette(skyKey, cover && (playing || paused) ? [hexToRgb(cover)] : null);
+  const [glow, wave, accent] = pal.map(rgbToHex) as [string, string, string];
+  const edge = rgbToHex(edgeOf(pal[1]));
+  const preview = centerY === undefined;
+  const cy = centerY ?? box.height / 2;
+  const size = preview ? box.width : Math.min(760, Math.max(box.width, 360));
+
   const dim = useSharedValue(paused ? 1 : 0);
   useEffect(() => {
     dim.value = withTiming(paused ? 1 : 0, { duration: reduce ? 0 : 800 });
   }, [paused, reduce, dim]);
-  const dimStyle = useAnimatedStyle(() => ({ opacity: dim.value * 0.45 }));
-  const key = `${skyKey}:${pal.join('')}`;
+  const dimStyle = useAnimatedStyle(() => ({ opacity: dim.value * 0.4 }));
+
+  const beat = useSharedValue(0);
+  useEffect(() => {
+    if (reduce) {
+      beat.value = 0;
+      return;
+    }
+    beat.value = withRepeat(
+      withTiming(1, { duration: playing ? 950 : 3600, easing: Easing.inOut(Easing.sin) }),
+      -1,
+      true,
+    );
+    return () => cancelAnimation(beat);
+  }, [playing, reduce, beat]);
+  const beatStyle = useAnimatedStyle(() => ({ opacity: 0.78 + beat.value * 0.22 }));
+
   return (
     <View
       pointerEvents="none"
-      style={StyleSheet.absoluteFill}
+      style={[StyleSheet.absoluteFill, styles.root]}
       importantForAccessibility="no-hide-descendants"
       accessibilityElementsHidden
       testID="oqim-sky"
+      onLayout={(e) => {
+        const { width, height } = e.nativeEvent.layout;
+        setBox((b) => (b.width === width && b.height === height ? b : { width, height }));
+      }}
     >
-      <Animated.View
-        key={key}
-        entering={reduce ? undefined : FadeIn.duration(800)}
-        exiting={reduce ? undefined : FadeOut.duration(800)}
-        style={StyleSheet.absoluteFill}
-      >
+      {box.width > 0 && cy > 0 ? (
+        <Animated.View
+          key={`${skyKey}:${glow}${wave}${accent}`}
+          entering={reduce ? undefined : FadeIn.duration(800)}
+          exiting={reduce ? undefined : FadeOut.duration(800)}
+          style={StyleSheet.absoluteFill}
+        >
+          <Glow color={edge} size={size * 2.3} centerY={cy} opacity={0.75} />
+          <Glow color={wave} size={size * 1.75} centerY={cy} opacity={0.95} />
+          <Animated.View style={[StyleSheet.absoluteFill, beatStyle]}>
+            <Glow color={glow} size={size * 1.2} centerY={cy} opacity={0.8} />
+          </Animated.View>
+          {STRANDS.map((s, i) => (
+            <WaveStrand
+              key={i}
+              s={s}
+              color={s.color ? glow : accent}
+              width={box.width}
+              centerY={cy}
+              scale={preview ? 0.5 : 1}
+              playing={playing}
+              reduce={reduce}
+            />
+          ))}
+        </Animated.View>
+      ) : null}
+      <Animated.View style={[StyleSheet.absoluteFill, styles.dim, dimStyle]} />
+      {/* Tepada holat paneli, pastda sahifa foni bilan qo'shilib ketadi; matn ostida soya (AA kontrast). */}
+      {preview ? null : (
         <LinearGradient
-          colors={[base, alpha(pal[1]!, 0.35), base]}
-          locations={[0, 0.55, 1]}
+          colors={[
+            'rgba(9,9,11,0.72)',
+            'rgba(9,9,11,0)',
+            'rgba(9,9,11,0)',
+            'rgba(9,9,11,0.82)',
+            colors.bg,
+          ]}
+          locations={[0, 0.26, 0.5, 0.74, 0.97]}
           style={StyleSheet.absoluteFill}
         />
-        <Glow colorHex={pal[0]!} playing={playing} reduce={reduce} />
-        {BANDS.map((b, i) => (
-          <SilkBand key={i} band={b} colorHex={pal[b.color]!} playing={playing} reduce={reduce} />
-        ))}
-      </Animated.View>
-      <Animated.View style={[StyleSheet.absoluteFill, styles.dim, dimStyle]} />
-      {/* O'qilish uchun: markazda yumshoq parda va pastda sahifa foniga o'tish */}
-      <LinearGradient
-        colors={[colors.bg, 'rgba(9,9,11,0)', 'rgba(9,9,11,0.35)', 'rgba(9,9,11,0)', colors.bg]}
-        locations={[0, 0.12, 0.42, 0.7, 1]}
-        style={StyleSheet.absoluteFill}
-      />
+      )}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  band: { position: 'absolute', left: '-50%', top: '-25%', width: '200%', height: '150%' },
-  glow: {
-    position: 'absolute',
-    left: '50%',
-    top: '34%',
-    width: 160,
-    height: 160,
-    marginLeft: -80,
-    marginTop: -80,
-    borderRadius: 80,
-  },
+  root: { overflow: 'hidden' },
+  glow: { position: 'absolute', left: '50%' },
+  strand: { position: 'absolute', left: 0, flexDirection: 'row' },
   dim: { backgroundColor: '#000' },
 });

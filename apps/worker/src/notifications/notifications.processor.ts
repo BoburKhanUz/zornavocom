@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma, type NotificationChannel, type NotificationType } from '@prisma/client';
-import { JOBS, type ParsedJobPayload } from '@zornavo/shared';
+import { JOBS, pushAudienceSchema, type ParsedJobPayload } from '@zornavo/shared';
 import { notificationJobFromRow } from '../../../api/src/notifications/notification-job';
 import { NotificationsService } from '../../../api/src/notifications/notifications.service';
 import { PrismaService } from '../../../api/src/prisma/prisma.service';
@@ -12,6 +12,7 @@ import type { JobContext, JobHandlers, QueueProcessor } from '../common/job-runn
 import { WorkerMetrics } from '../common/metrics';
 import { QueueService } from '../common/queues';
 import { stableUuid } from '../common/stable-uuid';
+import { runArtistWeekly } from './artist-weekly';
 import { ExpoPushClient, isExpoToken, type ExpoMessage } from './expo-push';
 import { runLegalChangeNotify } from './legal-change';
 import { Mailer } from './mailer';
@@ -22,6 +23,8 @@ import {
   quietDelayMs,
   TRANSACTIONAL,
 } from './policy';
+import { telegramReach, userConds } from '../../../api/src/admin/campaigns/campaign-audience';
+import { telegramButton, TelegramSender } from './telegram-sender';
 import { renderEmail, renderText } from './templates';
 
 /** Push kvitansiyalarini (receipts) tekshirish kechikishi — Expo tavsiyasi ~15 daqiqa. */
@@ -70,6 +73,7 @@ export class NotificationsProcessor implements QueueProcessor {
     private readonly metrics: WorkerMetrics,
     private readonly config: WorkerConfig,
     private readonly notifications: NotificationsService,
+    private readonly telegram: TelegramSender,
   ) {}
 
   handlers(): JobHandlers {
@@ -79,6 +83,17 @@ export class NotificationsProcessor implements QueueProcessor {
       [JOBS.releaseFanoutChunk]: (d, ctx) => this.releaseFanoutChunk(d, ctx),
       [JOBS.pushReceipts]: (d) => this.pushReceipts(d),
       [JOBS.sendCampaign]: (d, ctx) => this.sendCampaign(d, ctx),
+      [JOBS.artistWeekly]: (d, ctx) =>
+        runArtistWeekly(
+          {
+            prisma: this.prisma,
+            settings: this.settings,
+            notifications: this.notifications,
+            studioUrl: this.config.get('STUDIO_ARTIST_URL'),
+          },
+          d.now ? new Date(d.now) : new Date(),
+          ctx,
+        ),
       [JOBS.legalChangeNotify]: (d, ctx) =>
         runLegalChangeNotify(
           {
@@ -208,13 +223,18 @@ export class NotificationsProcessor implements QueueProcessor {
         result[channel] = 'skipped:preference';
         continue;
       }
-      if (channel === 'push' && delay > 0) {
+      if ((channel === 'push' || channel === 'telegram') && delay > 0) {
         deferred.push(channel);
-        result.push = 'deferred';
+        result[channel] = 'deferred';
         continue;
       }
       try {
         result[channel] = await this.sendChannel(n, channel, text, ctx);
+        // API yozgan umumiy `pending` qator yopiladi — aks holda dispatcher shu bildirishnomani qayta-qayta oladi.
+        await this.prisma.notificationDelivery.updateMany({
+          where: { notificationId: n.id, channel, status: 'pending', pushTokenId: null },
+          data: { status: 'skipped', error: 'merged' },
+        });
       } catch (err) {
         transientError = err as Error;
         result[channel] = 'failed';
@@ -281,6 +301,35 @@ export class NotificationsProcessor implements QueueProcessor {
           throw err;
         }
       }
+      case 'telegram': {
+        const chat = await this.prisma.telegramChat.findUnique({ where: { userId: n.userId } });
+        // Ulanmaganlar (ko'pchilik) uchun ortiqcha yetkazish qatori yozilmaydi.
+        if (!chat) return 'skipped:no_chat';
+        if (chat.blockedAt) return 'skipped:blocked';
+        const row = await this.claimDelivery(n.id, channel, null);
+        if (!row) return 'sent';
+        try {
+          const r = await this.telegram.notify(chat.telegramId, {
+            ...text,
+            imageUrl: n.imageUrl,
+            url: this.linkFor(n.data) ?? this.config.get('PUBLIC_WEB_URL'),
+            button: telegramButton(n.type, n.user.locale),
+          });
+          if (r.kind === 'blocked') {
+            await this.prisma.telegramChat.updateMany({
+              where: { telegramId: chat.telegramId },
+              data: { blockedAt: new Date() },
+            });
+            return this.finish(row, channel, 'skipped', 'blocked');
+          }
+          if (r.kind === 'not_configured')
+            return this.finish(row, channel, 'skipped', 'not_configured');
+          return this.finish(row, channel, 'sent', null, String(r.messageId));
+        } catch (err) {
+          await this.finish(row, channel, 'failed', errorMessage(err, 500));
+          throw err;
+        }
+      }
       default:
         await this.markChannel(n.id, channel, 'skipped', 'unsupported_channel');
         return 'skipped:unsupported_channel';
@@ -289,11 +338,17 @@ export class NotificationsProcessor implements QueueProcessor {
 
   private linkFor(data: unknown): string | null {
     const d = (data ?? {}) as Record<string, unknown>;
+    const web = this.config.get('PUBLIC_WEB_URL').replace(/\/$/, '');
+    // Kampaniya havolasi: https://… yoki ilova havolasi (zornavo://album/… → saytdagi shu sahifa).
+    if (typeof d.deepLink === 'string') {
+      if (d.deepLink.startsWith('https://')) return d.deepLink;
+      if (d.deepLink.startsWith('zornavo://'))
+        return `${web}/${d.deepLink.slice('zornavo://'.length).replace(/^\/+/, '')}`;
+    }
     if (typeof d.url === 'string' && /^https:\/\//.test(d.url)) return d.url;
     // `route` (bildirishnomalar) yoki `link` (billing SubscriptionLifecycle) — sayt ichidagi yo'l.
     const path = typeof d.route === 'string' ? d.route : typeof d.link === 'string' ? d.link : null;
-    if (path && path.startsWith('/') && !path.startsWith('//'))
-      return `${this.config.get('PUBLIC_WEB_URL').replace(/\/$/, '')}${path}`;
+    if (path && path.startsWith('/') && !path.startsWith('//')) return `${web}${path}`;
     return null;
   }
 
@@ -708,6 +763,7 @@ export class NotificationsProcessor implements QueueProcessor {
       }
       await this.prisma.notificationDelivery.createMany({ data: deliveries, skipDuplicates: true });
       pushed = await this.sendPushTargets(targets, ctx);
+      await this.queueReleaseTelegram(inserted.map((x) => x.id));
     }
 
     const next = followers.length === data.chunkSize;
@@ -720,6 +776,21 @@ export class NotificationsProcessor implements QueueProcessor {
       );
     }
     return { users: followers.length, created: inserted.length, pushed, next };
+  }
+
+  /** Reliz e'loni Telegram'ga: faqat botni ulaganlarga alohida vazifa (sozlama yetkazishda tekshiriladi). */
+  private async queueReleaseTelegram(ids: string[]): Promise<void> {
+    const rows = await this.prisma.notification.findMany({
+      where: { id: { in: ids }, user: { telegramChat: { blockedAt: null } } },
+    });
+    if (rows.length)
+      await this.queues.addBulk(
+        JOBS.deliverNotification,
+        rows.map((n) => ({
+          data: notificationJobFromRow(n, ['telegram']),
+          opts: { jobId: `notif-${n.id}-telegram` },
+        })),
+      );
   }
 
   // ------------------------------------------------------------------ kampaniyalar
@@ -744,27 +815,17 @@ export class NotificationsProcessor implements QueueProcessor {
         data: { status: 'sending', startedAt: new Date() },
       });
     }
-    const seg = (c.segment ?? {}) as {
-      locales?: string[];
-      cities?: string[];
-      lastActiveDays?: number;
-    };
+    // Segment API bilan bitta manbadan (`campaign-audience`). O'qib bo'lmaydigan segment hammaga yuborilmaydi.
+    const seg = pushAudienceSchema.safeParse({ segment: 'all', ...(c.segment as object | null) });
+    if (!seg.success) throw new PermanentJobError('CAMPAIGN_BAD_SEGMENT', c.id);
     const chunk = await this.settings.get('release_fanout_chunk_size');
-    const users = await this.prisma.user.findMany({
-      where: {
-        deletedAt: null,
-        status: 'active',
-        ...(data.afterUserId ? { id: { gt: data.afterUserId } } : {}),
-        ...(seg.locales?.length ? { locale: { in: seg.locales } } : {}),
-        ...(seg.cities?.length ? { city: { in: seg.cities } } : {}),
-        ...(seg.lastActiveDays
-          ? { lastActiveAt: { gte: new Date(Date.now() - seg.lastActiveDays * 86400_000) } }
-          : {}),
-      },
-      select: { id: true, locale: true },
-      orderBy: { id: 'asc' },
-      take: chunk,
-    });
+    const onlyTelegram = c.channels.includes('telegram') && !c.channels.includes('push');
+    const users = await this.prisma.$queryRaw<Array<{ id: string; locale: string }>>`
+      SELECT u.id::text AS id, u.locale FROM users u
+      WHERE ${userConds(seg.data)}
+        ${data.afterUserId ? Prisma.sql`AND u.id > ${data.afterUserId}::uuid` : Prisma.empty}
+        ${onlyTelegram ? Prisma.sql`AND ${telegramReach}` : Prisma.empty}
+      ORDER BY u.id LIMIT ${chunk}`;
     const content = (c.contentI18n ?? {}) as Record<string, { title?: string; body?: string }>;
     const pick = (locale: string) =>
       content[locale] ?? content['uz-Latn'] ?? Object.values(content)[0] ?? {};
@@ -785,14 +846,15 @@ export class NotificationsProcessor implements QueueProcessor {
         })),
         skipDuplicates: true,
       });
-      if (c.channels.includes('push') || c.channels.includes('email')) {
+      if (c.channels.some((ch) => ch === 'push' || ch === 'email' || ch === 'telegram')) {
         const channels = c.channels.filter((ch) => ch !== 'in_app');
         await this.queues.addBulk(
           JOBS.deliverNotification,
           inserted.map((n) => ({ data: notificationJobFromRow(n, channels) })),
         );
       }
-      const stats = (c.stats ?? {}) as Record<string, number>;
+      // Birinchi bo'lakda rejalashtirishdagi taxmin o'rniga haqiqiy son sanaladi.
+      const stats = (data.afterUserId ? (c.stats ?? {}) : {}) as Record<string, number>;
       await this.prisma.pushCampaign.update({
         where: { id: c.id },
         data: { stats: { ...stats, targeted: (stats.targeted ?? 0) + inserted.length } },

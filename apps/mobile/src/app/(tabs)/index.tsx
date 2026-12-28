@@ -184,10 +184,30 @@ export default function HomeScreen() {
   const greet = t(greetingKey(new Date().getHours()));
   const firstName = user?.displayName?.split(' ')[0];
 
+  // To'lqin yoqilgan bo'lsa, logo va salomlashuv uning foni ustida turadi (fon holat paneli ostidan boshlanadi).
+  const header = (
+    <View style={{ paddingTop: insets.top + 8 }}>
+      <View style={styles.topBar}>
+        <Logo />
+        <View style={styles.flex} />
+        <NotificationBell />
+      </View>
+      <Text
+        variant={oqimOn ? 'heading' : 'display'}
+        accessibilityRole="header"
+        style={oqimOn ? styles.greetingSmall : styles.greeting}
+        numberOfLines={2}
+      >
+        {firstName ? `${greet}, ${firstName}` : greet}
+      </Text>
+      <LegalBanner />
+    </View>
+  );
+
   return (
     <ScrollView
       style={styles.root}
-      contentContainerStyle={{ paddingTop: insets.top + 8, paddingBottom: bottom + 24 }}
+      contentContainerStyle={{ paddingBottom: bottom + 24 }}
       refreshControl={
         <RefreshControl
           refreshing={refreshing}
@@ -197,18 +217,7 @@ export default function HomeScreen() {
         />
       }
     >
-      <View style={styles.topBar}>
-        <Logo />
-        <View style={styles.flex} />
-        <NotificationBell />
-      </View>
-
-      <Text variant="display" accessibilityRole="header" style={styles.greeting} numberOfLines={2}>
-        {firstName ? `${greet}, ${firstName}` : greet}
-      </Text>
-
-      <LegalBanner />
-      {oqimOn ? <OqimHero /> : null}
+      {oqimOn ? <OqimHero header={header} /> : header}
       <AdBanner />
 
       {home.isPending ? (
@@ -311,6 +320,7 @@ const styles = StyleSheet.create({
   },
   logoRow: { flexDirection: 'row', alignItems: 'center', gap: 9 },
   wordmark: { width: 124, height: 19 },
+  greetingSmall: { paddingHorizontal: 16, marginTop: 8, marginBottom: 12 },
   greeting: { paddingHorizontal: 16, marginTop: 12, marginBottom: 20 },
   heroWrap: { marginHorizontal: 16 },
   hero: {

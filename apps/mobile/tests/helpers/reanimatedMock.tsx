@@ -24,6 +24,9 @@ module.exports = {
   withTiming: same,
   withRepeat: same,
   withSequence: same,
+  ZoomIn: { duration: () => undefined },
+  FadeIn: { duration: () => undefined },
+  FadeOut: { duration: () => undefined },
   cancelAnimation: () => undefined,
   runOnJS: same,
 };

@@ -77,6 +77,7 @@ export class PrivacyProcessor implements QueueProcessor {
         name: 'auth_identities',
         rows: await p.authIdentity.findMany({ where, select: { provider: true, createdAt: true } }),
       },
+      { name: 'telegram_chat', rows: await p.telegramChat.findMany({ where }) },
       {
         name: 'notification_preferences',
         rows: await p.notificationPreference.findMany({ where }),

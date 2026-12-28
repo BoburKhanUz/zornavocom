@@ -55,7 +55,7 @@ export function createAuthFlows(deps: AuthFlowDeps) {
     return { kind: 'ok', user, needsName: Boolean(res.isNewUser) || !user.displayName.trim() };
   }
 
-  function mapLoginError(e: unknown): LoginResult {
+  function mapLoginError(e: unknown): Exclude<LoginResult, { kind: 'ok' | 'mfa_required' }> {
     if (!isApiError(e)) return { kind: 'error', code: 'UNKNOWN_ERROR' };
     switch (e.code) {
       case ERROR_CODES.otpInvalid:
@@ -75,6 +75,8 @@ export function createAuthFlows(deps: AuthFlowDeps) {
   }
 
   return {
+    /** Kirishdan oldingi so'rov xatosi (masalan Telegram havolasi) — ekran xabari uchun. */
+    toLoginError: mapLoginError,
     async requestOtp(phone: string, captchaToken?: string): Promise<OtpRequestResult> {
       try {
         const res = await deps.requestPhoneOtp(phone, captchaToken);

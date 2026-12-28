@@ -19,6 +19,8 @@ import { Text } from '@/components/ui/Text';
 import { loginErrorMessage } from '@/features/authErrors';
 import { completeLogin } from '@/features/authNavigation';
 import { useGuestAccessClosed } from '@/features/listener/GuestAccessGate';
+import { usePublicSettings } from '@/features/listener/clientConfig';
+import { openTelegram } from '@/features/telegram';
 import { env } from '@/lib/env';
 import { SocialCancelled, useSocialSignIn, type SocialProvider } from '@/auth/useSocialSignIn';
 import { authFlows, useAuth } from '@/stores/auth';
@@ -75,20 +77,29 @@ export default function LoginScreen() {
     }
   };
 
-  const provider = async (kind: SocialProvider) => {
+  /** Telegram: bot ochiladi, raqam o'sha yerda yuboriladi, kod keyingi ekranda yoziladi. */
+  const telegram = async () => {
+    setBusy('telegram');
+    try {
+      const r = await api.auth.telegramBotStart();
+      useAuthFlow.getState().setTelegram(r);
+      router.replace('/otp');
+      if (!env.useMocks) await openTelegram(r.url);
+    } catch (e) {
+      toast({ message: loginErrorMessage(t, authFlows.toLoginError(e)), tone: 'error' });
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const provider = async (kind: Exclude<SocialProvider, 'telegram'>) => {
     setBusy(kind);
     let cancelled = false;
     const res = await authFlows.finishLogin(async () => {
       // Mock rejimida soxta token (mock server qabul qiladi); haqiqiy rejimda native SDK/OAuth.
       if (env.useMocks) {
         if (kind === 'google') return api.auth.google('mock-google-id-token');
-        if (kind === 'apple') return api.auth.apple({ identityToken: 'mock.apple.token' });
-        return api.auth.telegram({
-          id: 1,
-          first_name: 'Demo',
-          auth_date: Math.floor(Date.now() / 1000),
-          hash: 'mock',
-        });
+        return api.auth.apple({ identityToken: 'mock.apple.token' });
       }
       try {
         return await social[kind]();
@@ -101,7 +112,8 @@ export default function LoginScreen() {
     if (res.kind === 'ok' || res.kind === 'mfa_required') completeLogin(res);
     else if (!cancelled) toast({ message: loginErrorMessage(t, res), tone: 'error' });
   };
-  const show = (kind: SocialProvider) => env.useMocks || social.available[kind];
+  const show = (kind: 'google' | 'apple') => env.useMocks || social.available[kind];
+  const telegramBot = usePublicSettings().telegram_bot;
 
   return (
     <AuthScaffold
@@ -258,14 +270,15 @@ export default function LoginScreen() {
           disabled={busy !== null && busy !== 'google'}
         />
       ) : null}
-      {show('telegram') ? (
+      {env.useMocks || telegramBot ? (
         <Button
           title={t('auth.continueTelegram')}
           kind="secondary"
           icon="paper-plane"
+          testID="telegram-login"
           size="lg"
           fullWidth
-          onPress={() => void provider('telegram')}
+          onPress={() => void telegram()}
           loading={busy === 'telegram'}
           disabled={busy !== null && busy !== 'telegram'}
         />

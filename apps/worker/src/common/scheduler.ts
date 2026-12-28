@@ -120,6 +120,8 @@ export const SCHEDULES: ScheduleDef[] = [
     pattern: '17 * * * *',
     data: {},
   },
+  // San'atkorga haftalik hisobot: dushanba ertalab (kunlik statistika 03:40 da yakunlanadi).
+  { id: 'artist-weekly', job: JOBS.artistWeekly, pattern: '10 10 * * 1', data: {} },
   // Royalti: har oyning 3-kuni o'tgan oy uchun (davr yopilishi va kechikkan hodisalar uchun 2 kun zaxira).
   { id: 'royalty-monthly', job: JOBS.royaltyCalculate, pattern: '0 5 3 * *', data: {} },
 ];
