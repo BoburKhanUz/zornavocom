@@ -423,7 +423,9 @@ export const en: DeepStrings<StudioMessages> = {
     requestPayout: 'Send request',
     payoutDisabled: 'Not available yet',
     howItWorks: 'How is it calculated?',
-    formula: 'Amount = monthly pool × (your streams ÷ all counted streams on the platform)',
+    platformShare: 'Platform share',
+    formula:
+      'Refunds, payment fees and tax are deducted first. The rest is split by streams, and the platform share is kept from your part.',
     noAccess:
       'Only your label can see revenue data. This page opens if your label grants permission.',
     bankOnFile: 'Payout details',

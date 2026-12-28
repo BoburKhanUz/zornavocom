@@ -7,6 +7,7 @@ import { royaltyUz } from './ext/royalty';
 import { bootstrapUz, payoutRequestsUz } from './ext/payout-requests';
 import { oqimUz } from './ext/oqim';
 import { presaleUz } from './ext/presale';
+import { shareUz } from './ext/share';
 import { uploadUz } from './ext/upload';
 import { gapsUz } from './ext/gaps';
 
@@ -1029,6 +1030,7 @@ export const uz = {
   xOqim: oqimUz,
   xPresale: presaleUz,
   xUpload: uploadUz,
+  xShare: shareUz,
   integrations: {
     title: 'Integratsiyalar',
     subtitle:

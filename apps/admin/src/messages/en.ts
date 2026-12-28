@@ -7,6 +7,7 @@ import { royaltyEn } from './ext/royalty';
 import { bootstrapEn, payoutRequestsEn } from './ext/payout-requests';
 import { oqimEn } from './ext/oqim';
 import { presaleEn } from './ext/presale';
+import { shareEn } from './ext/share';
 import { uploadEn } from './ext/upload';
 import { gapsEn } from './ext/gaps';
 import type { AdminMessages } from './uz';
@@ -1034,6 +1035,7 @@ export const en: DeepStrings<AdminMessages> = {
   xOqim: oqimEn,
   xPresale: presaleEn,
   xUpload: uploadEn,
+  xShare: shareEn,
   integrations: {
     title: 'Integrations',
     subtitle: 'Third-party service keys: SMS, payments, sign-in, email, push. Super admin only.',

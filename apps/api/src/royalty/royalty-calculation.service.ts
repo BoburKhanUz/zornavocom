@@ -15,6 +15,7 @@ import {
   type RoyaltyResult,
   type TrackPlayTotals,
 } from './royalty-calc';
+import { PlatformShareService } from './platform-share.service';
 import { RoyaltyInputsRepository } from './royalty-inputs.repository';
 import {
   invalidSplitTracks,
@@ -54,6 +55,7 @@ export class RoyaltyCalculationService {
     private readonly prisma: PrismaService,
     private readonly settings: SettingsService,
     private readonly repo: RoyaltyInputsRepository,
+    private readonly shares: PlatformShareService,
   ) {}
 
   /** Davrni ochadi (bor bo'lsa qaytaradi). `month` — 'YYYY-MM'. Kelajak oyi uchun davr ochilmaydi. */
@@ -76,9 +78,12 @@ export class RoyaltyCalculationService {
     }
   }
 
-  async config(cutoff: Date): Promise<RoyaltyConfigSnapshot> {
+  /** `month` — davr oyi ('YYYY-MM-01'): alohida ulushlar shu oyda amal qilganlari bo'yicha. */
+  async config(cutoff: Date, month: string): Promise<RoyaltyConfigSnapshot> {
+    const holderShares = await this.shares.effective(month);
     return {
       platformShareBps: await this.settings.get('platform_share_bps'),
+      ...(holderShares.length ? { holderShares } : {}),
       minPlaySeconds: await this.settings.get('min_play_seconds'),
       fraudRulesVersion: FRAUD_RULES_VERSION,
       splitSource: 'track_rights_splits',
@@ -153,8 +158,8 @@ export class RoyaltyCalculationService {
     return this.prisma.$transaction(async (tx) => {
       // Parallel ikki run yaratishda run_number to'qnashmasin: davr qatorini qulflaymiz.
       const [period] = await tx.$queryRaw<
-        Array<{ id: string; status: string }>
-      >`SELECT id, status::text FROM royalty_periods WHERE id = ${periodId}::uuid FOR UPDATE`;
+        Array<{ id: string; status: string; month: string }>
+      >`SELECT id, status::text, period_start::text AS month FROM royalty_periods WHERE id = ${periodId}::uuid FOR UPDATE`;
       if (!period) throw Errors.notFound('Davr topilmadi');
       if (!['open', 'calculated', 'calculating'].includes(period.status))
         throw Errors.conflict(
@@ -171,7 +176,7 @@ export class RoyaltyCalculationService {
         _max: { runNumber: true },
       });
       const cutoff = new Date();
-      const config = await this.config(cutoff);
+      const config = await this.config(cutoff, period.month);
       const run = await tx.royaltyCalculationRun.create({
         data: {
           periodId,
@@ -273,6 +278,7 @@ export class RoyaltyCalculationService {
               countedPlays: st.countedPlays,
               heldPlays: st.heldPlays,
               sharePpm: st.sharePpm,
+              platformShareBps: st.platformShareBps,
               amountMinor: st.amountMinor,
               heldAmountMinor: st.heldAmountMinor,
             },
@@ -387,6 +393,9 @@ export class RoyaltyCalculationService {
         countedPlays: s.countedPlays,
         heldPlays: s.heldPlays,
         sharePpm: s.sharePpm,
+        platformShareBps:
+          s.platformShareBps ??
+          (run.configSnapshot as unknown as RoyaltyConfigSnapshot).platformShareBps,
         amountMinor: s.amountMinor,
         heldAmountMinor: s.heldAmountMinor,
         holdAmounts: new Map(),

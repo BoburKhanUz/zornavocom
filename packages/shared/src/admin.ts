@@ -130,6 +130,8 @@ export const FOUR_EYES_SETTING_KEYS = [
   'guest_access_web',
   'guest_access_mobile',
   'platform_share_bps',
+  'payment_fees_bps',
+  'revenue_tax',
   'payout_min_amount_minor',
   'subscription_grace_days',
   'admin_ip_allowlist_enabled',
@@ -430,6 +432,18 @@ export const platformSettingsSchema = z.object({
   supportedLocales: z.array(z.enum(LOCALES)).min(1),
   defaultLocale: z.enum(LOCALES),
   platformSharePercent: z.number().min(0).max(100),
+  /** To'lov tizimi komissiyasi, % (`payment_fees_bps`); 0 — kiritilmagan. */
+  paymentFeePercents: z.object({
+    click: z.number().min(0).max(50),
+    payme: z.number().min(0).max(50),
+    uzum: z.number().min(0).max(50),
+    card: z.number().min(0).max(50),
+    app_store: z.number().min(0).max(50),
+    google_play: z.number().min(0).max(50),
+  }),
+  /** Tushum solig'i (`revenue_tax`). */
+  revenueTaxMode: z.enum(['none', 'vat_included', 'turnover']),
+  revenueTaxPercent: z.number().min(0).max(50),
   minPayoutUzs: z.number().int().min(0),
   maintenanceMode: z.boolean(),
   maintenanceMessage: z.string().max(300),

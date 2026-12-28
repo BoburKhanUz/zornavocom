@@ -405,6 +405,8 @@ export const revenueStatementSchema = z.object({
   sharePercent: z.number(),
   grossUzs: z.number(),
   netUzs: z.number(),
+  /** Shu hisobotda qo'llangan platforma ulushi, % (null — eski hisobot). */
+  platformSharePercent: z.number().nullable(),
   status: z.enum(['open', 'calculated', 'paid']),
   /** Hisobot doirasi: null — mustaqil relizlar (to'lov san'atkorga), aks holda shu leybl relizlari (to'lov leybl orqali). */
   labelId: z.string().nullable(),

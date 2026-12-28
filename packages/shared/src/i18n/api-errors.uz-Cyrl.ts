@@ -222,6 +222,8 @@ export const apiErrorMessagesUzCyrl: Record<string, string> = {
   "OTP_INVALID": "Код нотўғри",
   "OTP_LOCKED": "Жуда кўп нотўғри уриниш. Кейинроқ қайта уриниб кўринг",
   "ARTIST_EXISTS": "Бу номли артист каталогда бор. Уни рўйхатдан танланг",
+  "PLATFORM_SHARE_PAST": "Ўтган ой улушини ўзгартириб бўлмайди",
+  "PLATFORM_SHARE_RAISE_CURRENT": "Платформа улуши фақат кейинги ойдан оширилади",
   "DUPLICATE_UPLOAD": "Битта файл икки марта танланган",
   "PARTNER_REQUIRED": "Бу амал фақат тасдиқланган ҳамкорлар учун",
   "PAYLOAD_TOO_LARGE": "Сўров ҳажми жуда катта",

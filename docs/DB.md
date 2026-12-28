@@ -293,6 +293,7 @@ bir xil. Davrda faqat bitta run tasdiqlanadi (`royalty_periods.approved_run_id`)
 Davr             Asia/Tashkent kalendar oyi [oy boshi 00:00 +05, keyingi oy boshi)
 Sof daromad      N = Σ(royalty_revenue_inputs.gross − fees − taxes)      -- UZS; asl valyuta va fx_rate saqlanadi
 Hovuz            P = N − ⌊N × platform_share_bps / 10000⌋                -- config_snapshot'dan
+Alohida ulush    platform_share_rates (artist/leybl, oydan): egasining N dagi qismidan o'z foizi; farq platforma ulushidan
 Hisoblanadigan:  counted = true AND fraud_flagged = false AND fraud_flags(exclude) ga tushmaydi
 Held:            hisoblanadigan VA royalty_holds oynasida              -- maxrajda BOR, summasi escrow'da
 Excluded:        qolganlari                                            -- maxrajda YO'Q

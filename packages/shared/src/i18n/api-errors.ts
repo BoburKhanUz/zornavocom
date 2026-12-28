@@ -990,6 +990,16 @@ const T = {
     'Артист с таким именем уже есть в каталоге. Выберите его из списка',
     'An artist with this name is already in the catalogue. Pick them from the list',
   ],
+  PLATFORM_SHARE_PAST: [
+    'Oʻtgan oy ulushini oʻzgartirib boʻlmaydi',
+    'Нельзя изменить долю за прошедший месяц',
+    'You can’t change the share for a past month',
+  ],
+  PLATFORM_SHARE_RAISE_CURRENT: [
+    'Platforma ulushi faqat keyingi oydan oshiriladi',
+    'Повысить долю платформы можно только со следующего месяца',
+    'The platform share can be raised only from next month',
+  ],
   DUPLICATE_UPLOAD: [
     'Bitta fayl ikki marta tanlangan',
     'Один и тот же файл выбран дважды',

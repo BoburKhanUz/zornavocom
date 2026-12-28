@@ -908,51 +908,51 @@ enum AppPlatform {
 
 /// Foydalanuvchi (tinglovchi, artist, leybl xodimi, admin — rollar user_roles'da).
 model User {
-  id               String     @id @default(uuid(7)) @db.Uuid
-  displayName      String     @map("display_name") @db.VarChar(80)
+  id                    String     @id @default(uuid(7)) @db.Uuid
+  displayName           String     @map("display_name") @db.VarChar(80)
   /// Ommaviy profil manzili (do'stlar lentasi uchun), ixtiyoriy.
   /// Unikal: lower(username) WHERE deleted_at IS NULL (SQL migratsiyada).
-  username         String?    @db.VarChar(32)
+  username              String?    @db.VarChar(32)
   /// Username oxirgi marta o'rnatilgan/o'zgartirilgan vaqt (`username_change_cooldown_days` shundan hisoblanadi).
-  usernameSetAt    DateTime?  @map("username_set_at") @db.Timestamptz(3)
+  usernameSetAt         DateTime?  @map("username_set_at") @db.Timestamptz(3)
   /// Asosiy telefon (E.164, +998...). Kirish manbai auth_identities'da.
-  phone            String?    @db.VarChar(20)
-  phoneVerifiedAt  DateTime?  @map("phone_verified_at") @db.Timestamptz(3)
+  phone                 String?    @db.VarChar(20)
+  phoneVerifiedAt       DateTime?  @map("phone_verified_at") @db.Timestamptz(3)
   /// Kichik harflarda saqlanadi.
-  email            String?    @db.VarChar(254)
-  emailVerifiedAt  DateTime?  @map("email_verified_at") @db.Timestamptz(3)
-  avatarAssetId    String?    @map("avatar_asset_id") @db.Uuid
-  bio              String?    @db.VarChar(500)
-  birthDate        DateTime?  @map("birth_date") @db.Date
-  gender           Gender?
-  countryCode      String?    @map("country_code") @db.Char(2)
-  city             String?    @db.VarChar(100)
+  email                 String?    @db.VarChar(254)
+  emailVerifiedAt       DateTime?  @map("email_verified_at") @db.Timestamptz(3)
+  avatarAssetId         String?    @map("avatar_asset_id") @db.Uuid
+  bio                   String?    @db.VarChar(500)
+  birthDate             DateTime?  @map("birth_date") @db.Date
+  gender                Gender?
+  countryCode           String?    @map("country_code") @db.Char(2)
+  city                  String?    @db.VarChar(100)
   /// uz-Latn | uz-Cyrl | ru | en
-  locale           String     @default("uz-Latn") @db.VarChar(8)
-  hideExplicit     Boolean    @default(false) @map("hide_explicit")
-  status           UserStatus @default(active)
+  locale                String     @default("uz-Latn") @db.VarChar(8)
+  hideExplicit          Boolean    @default(false) @map("hide_explicit")
+  status                UserStatus @default(active)
   /// Ijro, sifat, crossfade va boshqa shaxsiy sozlamalar.
-  preferences      Json?
+  preferences           Json?
   /// Keshlangan: faol Premium tugash vaqti (subscriptions'dan hisoblanadi).
-  premiumUntil     DateTime?  @map("premium_until") @db.Timestamptz(3)
+  premiumUntil          DateTime?  @map("premium_until") @db.Timestamptz(3)
   /// Xush kelibsiz Premium sinovi (`welcome_trial_days`): boshlangan va tugaydigan vaqt. Bir foydalanuvchiga bir marta.
-  welcomeTrialStartedAt DateTime? @map("welcome_trial_started_at") @db.Timestamptz(3)
-  welcomeTrialEndsAt    DateTime? @map("welcome_trial_ends_at") @db.Timestamptz(3)
+  welcomeTrialStartedAt DateTime?  @map("welcome_trial_started_at") @db.Timestamptz(3)
+  welcomeTrialEndsAt    DateTime?  @map("welcome_trial_ends_at") @db.Timestamptz(3)
   /// Har qanday mfa omili tasdiqlangan bo'lsa true (admin/moderator uchun majburiy).
-  mfaEnabled       Boolean    @default(false) @map("mfa_enabled")
+  mfaEnabled            Boolean    @default(false) @map("mfa_enabled")
   /// O'zgarsa barcha access tokenlar bekor bo'ladi (JWT'dagi `tv` bilan solishtiriladi).
-  tokenVersion     Int        @default(0) @map("token_version")
-  lastActiveAt     DateTime?  @map("last_active_at") @db.Timestamptz(3)
-  lastLoginAt      DateTime?  @map("last_login_at") @db.Timestamptz(3)
+  tokenVersion          Int        @default(0) @map("token_version")
+  lastActiveAt          DateTime?  @map("last_active_at") @db.Timestamptz(3)
+  lastLoginAt           DateTime?  @map("last_login_at") @db.Timestamptz(3)
   /// Bir qancha xato urinishlardan keyin vaqtincha bloklash (parol/2FA).
-  lockedUntil      DateTime?  @map("locked_until") @db.Timestamptz(3)
-  failedLoginCount Int        @default(0) @map("failed_login_count")
+  lockedUntil           DateTime?  @map("locked_until") @db.Timestamptz(3)
+  failedLoginCount      Int        @default(0) @map("failed_login_count")
   /// "Yaqinda tinglangan" shu vaqtdan keyingi play_events'dan olinadi (foydalanuvchi tarixni tozalagan).
-  historyClearedAt DateTime?  @map("history_cleared_at") @db.Timestamptz(3)
-  metadata         Json?
-  createdAt        DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt        DateTime   @updatedAt @map("updated_at") @db.Timestamptz(3)
-  deletedAt        DateTime?  @map("deleted_at") @db.Timestamptz(3)
+  historyClearedAt      DateTime?  @map("history_cleared_at") @db.Timestamptz(3)
+  metadata              Json?
+  createdAt             DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt             DateTime   @updatedAt @map("updated_at") @db.Timestamptz(3)
+  deletedAt             DateTime?  @map("deleted_at") @db.Timestamptz(3)
 
   avatar                  MediaAsset?              @relation("UserAvatar", fields: [avatarAssetId], references: [id], onDelete: SetNull)
   identities              AuthIdentity[]
@@ -1475,6 +1475,7 @@ model Artist {
   comments           Comment[]            @relation("CommentAsArtist")
   contractSignatures ContractSignature[]
   royaltyStatements  RoyaltyStatement[]
+  platformShareRates PlatformShareRate[]
   ledgerEntries      LedgerEntry[]
   payoutAccounts     PayoutAccount[]
   payoutRequests     PayoutRequest[]
@@ -1562,6 +1563,7 @@ model Label {
   rightsSplits       TrackRightsSplit[]
   contractSignatures ContractSignature[]
   royaltyStatements  RoyaltyStatement[]
+  platformShareRates PlatformShareRate[]
   ledgerEntries      LedgerEntry[]
   payoutAccounts     PayoutAccount[]
   payoutRequests     PayoutRequest[]
@@ -4084,28 +4086,53 @@ model RoyaltyHold {
   @@map("royalty_holds")
 }
 
+/// Artist yoki leybl bilan kelishilgan alohida platforma ulushi. Qator `valid_from` oyidan keyingi qatorgacha amal
+/// qiladi; `share_bps` NULL — standartga (`platform_share_bps` sozlamasi) qaytish. O'tgan oylar o'zgarmaydi.
+model PlatformShareRate {
+  id          String           @id @default(uuid(7)) @db.Uuid
+  holderType  RightsHolderType @map("holder_type")
+  artistId    String?          @map("artist_id") @db.Uuid
+  labelId     String?          @map("label_id") @db.Uuid
+  shareBps    Int?             @map("share_bps")
+  /// Oyning 1-kuni (Toshkent oyi).
+  validFrom   DateTime         @map("valid_from") @db.Date
+  note        String?          @db.VarChar(255)
+  createdById String?          @map("created_by_id") @db.Uuid
+  createdAt   DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime         @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  artist Artist? @relation(fields: [artistId], references: [id], onDelete: Restrict)
+  label  Label?  @relation(fields: [labelId], references: [id], onDelete: Restrict)
+
+  @@unique([artistId, validFrom])
+  @@unique([labelId, validFrom])
+  @@map("platform_share_rates")
+}
+
 /// Huquq egasi (artist yoki leybl) bo'yicha run hisoboti.
 model RoyaltyStatement {
-  id              String                 @id @default(uuid(7)) @db.Uuid
-  runId           String                 @map("run_id") @db.Uuid
-  periodId        String                 @map("period_id") @db.Uuid
-  holderType      RightsHolderType       @map("holder_type")
-  artistId        String?                @map("artist_id") @db.Uuid
-  labelId         String?                @map("label_id") @db.Uuid
-  countedPlays    BigInt                 @default(0) @map("counted_plays")
-  heldPlays       BigInt                 @default(0) @map("held_plays")
+  id               String                 @id @default(uuid(7)) @db.Uuid
+  runId            String                 @map("run_id") @db.Uuid
+  periodId         String                 @map("period_id") @db.Uuid
+  holderType       RightsHolderType       @map("holder_type")
+  artistId         String?                @map("artist_id") @db.Uuid
+  labelId          String?                @map("label_id") @db.Uuid
+  countedPlays     BigInt                 @default(0) @map("counted_plays")
+  heldPlays        BigInt                 @default(0) @map("held_plays")
   /// Ulush, milliondan bir (ppm) — ko'rsatish uchun.
-  sharePpm        Int                    @default(0) @map("share_ppm")
+  sharePpm         Int                    @default(0) @map("share_ppm")
+  /// Shu egaga qo'llangan platforma ulushi (bps). NULL — eski run'lar (run konfiguratsiyasidagi standart).
+  platformShareBps Int?                   @map("platform_share_bps")
   /// To'lanadigan summa (hold'siz).
-  amountMinor     BigInt                 @default(0) @map("amount_minor")
+  amountMinor      BigInt                 @default(0) @map("amount_minor")
   /// Escrow'dagi summa.
-  heldAmountMinor BigInt                 @default(0) @map("held_amount_minor")
-  currency        String                 @default("UZS") @db.Char(3)
-  status          RoyaltyStatementStatus @default(draft)
-  pdfAssetId      String?                @map("pdf_asset_id") @db.Uuid
-  finalizedAt     DateTime?              @map("finalized_at") @db.Timestamptz(3)
-  createdAt       DateTime               @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt       DateTime               @updatedAt @map("updated_at") @db.Timestamptz(3)
+  heldAmountMinor  BigInt                 @default(0) @map("held_amount_minor")
+  currency         String                 @default("UZS") @db.Char(3)
+  status           RoyaltyStatementStatus @default(draft)
+  pdfAssetId       String?                @map("pdf_asset_id") @db.Uuid
+  finalizedAt      DateTime?              @map("finalized_at") @db.Timestamptz(3)
+  createdAt        DateTime               @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime               @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   run           RoyaltyCalculationRun  @relation(fields: [runId], references: [id], onDelete: Restrict)
   period        RoyaltyPeriod          @relation(fields: [periodId], references: [id], onDelete: Restrict)

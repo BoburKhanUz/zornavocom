@@ -4,6 +4,7 @@ import type {
   RoyaltyHoldView,
   RoyaltyRevenueInputView,
   RoyaltyStatementDetail,
+  PlatformShareView,
 } from '@zornavo/shared';
 import type {
   AdminRingtone,
@@ -26,6 +27,37 @@ async function mockUpload(file: File, onProgress?: (f: number) => void): Promise
   if (/fail|xato/i.test(file.name)) throw new Error('network');
   return mockId('ast');
 }
+
+const shareMonth = (add: number) => {
+  const d = new Date();
+  return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + add, 1)).toISOString().slice(0, 7);
+};
+const shareHistory = new Map<string, PlatformShareView['history']>([
+  [
+    'artist:art_1',
+    [
+      {
+        id: 'shr_1',
+        month: shareMonth(-2),
+        shareBps: 2000,
+        note: 'Shartnoma №12',
+        createdAt: '2026-10-20T09:00:00.000Z',
+      },
+    ],
+  ],
+]);
+const shareView = (key: string): PlatformShareView => {
+  const history = shareHistory.get(key) ?? [];
+  const now = history.find((h) => h.month <= shareMonth(0));
+  return {
+    standardBps: 3000,
+    currentBps: now?.shareBps ?? 3000,
+    custom: now?.shareBps != null,
+    currentMonth: shareMonth(0),
+    nextMonth: shareMonth(1),
+    history,
+  };
+};
 
 export const mockGaps = (): GapsApi => {
   const videos: AdminVideo[] = [
@@ -450,6 +482,32 @@ export const mockGaps = (): GapsApi => {
       return wait(undefined);
     },
     countersign: async (id) => wait({ id, countersignedAt: nowIso() }),
+    platformShares: async () =>
+      wait({
+        standardBps: 3000,
+        holders: [...shareHistory.entries()].flatMap(([key, rows]) => {
+          const [holderType, holderId] = key.split(':') as ['artist' | 'label', string];
+          const row = rows.find((r) => r.month <= shareMonth(0));
+          return row?.shareBps == null ? [] : [{ holderType, holderId, shareBps: row.shareBps }];
+        }),
+      }),
+    platformShare: async (holderType, holderId) => wait(shareView(`${holderType}:${holderId}`)),
+    setPlatformShare: async (b) => {
+      const key = `${b.holderType}:${b.holderId}`;
+      const rows = (shareHistory.get(key) ?? []).filter((r) => r.month !== b.month);
+      rows.push({
+        id: mockId('shr'),
+        month: b.month,
+        shareBps: b.shareBps,
+        note: b.note ?? null,
+        createdAt: nowIso(),
+      });
+      shareHistory.set(
+        key,
+        rows.sort((x, y) => (x.month < y.month ? 1 : -1)),
+      );
+      return wait(shareView(key));
+    },
     addRevenueInput: async (periodId, b) =>
       wait({
         id: mockId('rev'),
@@ -471,6 +529,7 @@ export const mockGaps = (): GapsApi => {
         countedPlays: 182_340,
         heldPlays: 1_200,
         sharePpm: 41_250,
+        platformShareBps: 2_000,
         amountMinor: '1840025000',
         heldAmountMinor: '12000000',
         status: 'draft',

@@ -494,6 +494,9 @@ export function StatementDialog({
                 <p className="tabular text-fg">
                   {formatPercent(s.sharePpm / 1_000_000, locale, 2)}
                 </p>
+                <p className="text-xs text-fg-subtle">
+                  {t('xShare.column')}: {s.platformShareBps / 100}%
+                </p>
               </div>
               <div>
                 <p className="text-xs text-fg-subtle">{t('xRoyalty.amount')}</p>

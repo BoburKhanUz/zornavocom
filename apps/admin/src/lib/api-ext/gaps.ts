@@ -12,6 +12,9 @@ import type {
   AdvertiserView,
   PartnerApplicationPayload,
   PayoutBatchView,
+  PlatformShareCurrent,
+  PlatformShareSet,
+  PlatformShareView,
   RoyaltyHoldView,
   RoyaltyRevenueInputView,
   RoyaltyStatementDetail,
@@ -282,6 +285,13 @@ const real = () => {
         note ? { note } : {},
       ),
     // ---- royalti
+    platformShares: () => c.get<PlatformShareCurrent>('/admin/royalties/platform-shares/current'),
+    platformShare: (holderType: 'artist' | 'label', holderId: string) =>
+      c.get<PlatformShareView>('/admin/royalties/platform-shares', {
+        query: { holderType, holderId },
+      }),
+    setPlatformShare: (b: PlatformShareSet) =>
+      c.post<PlatformShareView>('/admin/royalties/platform-shares', b),
     addRevenueInput: (periodId: string, b: RevenueInputCreate) =>
       c.post<RoyaltyRevenueInputView>(
         `/admin/royalties/periods/${enc(periodId)}/revenue-inputs`,

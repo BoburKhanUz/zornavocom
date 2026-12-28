@@ -10,6 +10,7 @@ export const cyrlOverrides: Record<string, string> = {
   'import.issues.language': 'Тил: uz, ru, en, tg, kk, tr ёки other',
   'import.issues.date_format': 'Сана YYYY-MM-DD форматида бўлсин',
   'import.issues.boolean': 'true/false бўлиши керак',
+  'xShare.taxModes.vat_included': 'ҚҚС (нарх ичида)',
   // Mehmonlarga kirish: domen, API kodi, SEO atamalari va do'kon nomlari lotincha qoladi
   'settings.guestAccess.intro': 'Ўчирилса, аккаунтга кирмаган фойдаланувчи шу клиентда ҳеч нарсани кўра олмайди: бош саҳифа, қидирув, чартлар, артист, альбом, плейлист, трек ва эрта тинглаш саҳифалари ёпилади. Фақат кириш ва рўйхатдан ўтиш, парол ёки кодни тиклаш ҳамда ҳуқуқий ҳужжатлар (оферта, махфийлик) очиқ қолади. API ҳам меҳмонга «LOGIN_REQUIRED» қайтаради. Кирган фойдаланувчилар учун ҳеч нарса ўзгармайди.',
   'settings.guestAccess.web': 'Веб-сайт',

@@ -28,6 +28,9 @@ export const SETTINGS_FIELDS: Record<Field, { tab: SettingsTab; label: AdminKey 
   minAppVersion: { tab: 'app', label: 'flags.minVersion' },
   forceUpdate: { tab: 'app', label: 'flags.forceUpdate' },
   platformSharePercent: { tab: 'money', label: 'settings.share' },
+  paymentFeePercents: { tab: 'money', label: 'xShare.fees' },
+  revenueTaxMode: { tab: 'money', label: 'xShare.tax' },
+  revenueTaxPercent: { tab: 'money', label: 'xShare.taxPercent' },
   minPayoutUzs: { tab: 'money', label: 'settings.minPayout' },
 };
 

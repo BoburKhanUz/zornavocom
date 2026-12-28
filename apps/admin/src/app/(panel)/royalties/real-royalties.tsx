@@ -212,7 +212,13 @@ export function RealRoyalties() {
                   format={(v) => formatUzs(v, locale)}
                   hint={
                     run
-                      ? `${t('royalties.platformShare')}: ${run.config.platformShareBps / 100}%`
+                      ? `${t('royalties.platformShare')}: ${formatPercent(
+                          run.netRevenueMinor === '0'
+                            ? run.config.platformShareBps / 10_000
+                            : minorToUzs(run.platformShareMinor) / minorToUzs(run.netRevenueMinor),
+                          locale,
+                          1,
+                        )}`
                       : undefined
                   }
                 />
@@ -374,6 +380,11 @@ export function RealRoyalties() {
                             <Badge className="ml-1">
                               {t(`xRoyalty.holderTypes.${s.holderType}`)}
                             </Badge>
+                            {run && s.platformShareBps !== run.config.platformShareBps && (
+                              <span className="block text-xs text-fg-subtle">
+                                {t('xShare.column')}: {s.platformShareBps / 100}%
+                              </span>
+                            )}
                           </td>
                           <td className="px-3 py-2.5 text-right">
                             {formatNumber(s.countedPlays + s.heldPlays, locale)}

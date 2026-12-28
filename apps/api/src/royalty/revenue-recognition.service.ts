@@ -2,6 +2,8 @@ import { Injectable, Logger } from '@nestjs/common';
 import { Prisma, type RevenueSource } from '@prisma/client';
 import { Errors } from '../common/errors/app-exception';
 import { PrismaService } from '../prisma/prisma.service';
+import { SettingsService } from '../settings/settings.service';
+import { paymentDeductions } from './payment-deductions';
 import { addMonths, billingMonths, sliceRevenue } from './royalty-calc';
 import { monthOf } from './royalty-calculation.service';
 import { tashkentMonth, tashkentMonthRange } from './royalty-rules';
@@ -12,7 +14,8 @@ const LOOKBACK_MONTHS = 24;
 /**
  * Daromadni tan olish va royalti kirimlari:
  * 1) Muvaffaqiyatli obuna/reklama to'lovlari → `revenue_recognitions` bo'laklari (Toshkent oylari; yillik — 12 oy,
- *    qaytarilgan summa ayiriladi). `(payment_id, period_month)` unikal — qayta ishga tushirish dublikat yaratmaydi.
+ *    qaytarilgan summa ayiriladi; to'lov tizimi komissiyasi va soliq — `payment_fees_bps`, `revenue_tax` bo'yicha).
+ *    `(payment_id, period_month)` unikal — qayta ishga tushirish dublikat yaratmaydi.
  * 2) Davr oyi bo'laklari (hali kirimga bog'lanmagan) → bitta `royalty_revenue_inputs` qatori (manba bo'yicha).
  * Valyuta: hovuz faqat UZS. UZS bo'lmagan to'lov `metadata.fxRate` (CBU kursi) bilan, aks holda o'tkazib yuboriladi.
  */
@@ -20,7 +23,10 @@ const LOOKBACK_MONTHS = 24;
 export class RevenueRecognitionService {
   private readonly logger = new Logger(RevenueRecognitionService.name);
 
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly settings: SettingsService,
+  ) {}
 
   async recognizePayments(untilMonth: string): Promise<{ created: number; skipped: number }> {
     const from = tashkentMonthRange(addMonths(untilMonth, -LOOKBACK_MONTHS)).start;
@@ -36,6 +42,10 @@ export class RevenueRecognitionService {
       orderBy: { id: 'asc' },
       take: 5000,
     });
+    const [fees, tax] = await Promise.all([
+      this.settings.get('payment_fees_bps'),
+      this.settings.get('revenue_tax'),
+    ]);
     let created = 0;
     let skipped = 0;
     for (const p of payments) {
@@ -59,6 +69,7 @@ export class RevenueRecognitionService {
         skipped++;
         continue;
       }
+      const cut = paymentDeductions(p, fees, tax);
       const months =
         p.purpose === 'subscription' && p.subscription?.planPrice
           ? billingMonths(p.subscription.planPrice.period, p.subscription.planPrice.intervalCount)
@@ -69,8 +80,8 @@ export class RevenueRecognitionService {
         startMonth: start,
         months,
         grossMinor: toUzs(net),
-        feesMinor: toUzs(p.feeMinor),
-        taxesMinor: toUzs(p.taxMinor),
+        feesMinor: toUzs(cut.feeMinor),
+        taxesMinor: toUzs(cut.taxMinor),
       });
       const orig = sliceRevenue({
         startMonth: start,
