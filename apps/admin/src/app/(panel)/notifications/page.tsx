@@ -49,6 +49,7 @@ export default function NotificationsPage() {
   const [deepLink, setDeepLink] = useState('');
   const [segment, setSegment] = useState<PushAudience['segment']>('all');
   const [platform, setPlatform] = useState<'any' | 'android' | 'ios' | 'web'>('any');
+  const [channel, setChannel] = useState<'push' | 'telegram' | 'both'>('push');
   const [mode, setMode] = useState<'now' | 'later'>('now');
   const [at, setAt] = useState('');
   const audience: PushAudience = {
@@ -77,6 +78,7 @@ export default function NotificationsPage() {
         body,
         deepLink: deepLink || null,
         audience,
+        channels: channel === 'both' ? ['push', 'telegram'] : [channel],
       });
       await api.schedulePush(c.id, mode === 'now' ? null : at);
       await qc.invalidateQueries({ queryKey: ['res', 'pushCampaigns'] });
@@ -155,6 +157,19 @@ export default function NotificationsPage() {
                 value={deepLink}
                 maxLength={255}
                 onChange={(e) => setDeepLink(e.target.value.trim())}
+              />
+            </Field>
+            <Field label={t('xOps.push.channels')}>
+              <Segmented
+                size="sm"
+                label={t('xOps.push.channels')}
+                value={channel}
+                onChange={setChannel}
+                options={[
+                  { value: 'push', label: 'Push' },
+                  { value: 'telegram', label: 'Telegram' },
+                  { value: 'both', label: t('xOps.push.channelBoth') },
+                ]}
               />
             </Field>
             <div className="grid gap-4 sm:grid-cols-3">
@@ -256,6 +271,12 @@ export default function NotificationsPage() {
                   <p className="text-xs text-fg-subtle">{t('xOps.push.tokens')}</p>
                   <p className="tabular text-lg font-semibold text-fg">
                     {preview.data ? formatCompact(preview.data.tokens, locale) : '…'}
+                  </p>
+                </div>
+                <div className="col-span-2">
+                  <p className="text-xs text-fg-subtle">{t('xOps.push.telegram')}</p>
+                  <p className="tabular text-lg font-semibold text-fg">
+                    {preview.data ? formatCompact(preview.data.telegram, locale) : '…'}
                   </p>
                 </div>
               </div>

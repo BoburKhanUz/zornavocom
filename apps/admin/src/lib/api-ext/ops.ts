@@ -13,6 +13,7 @@ import type {
   PayoutAccountAdmin,
   PayoutAccountAdminDetails,
   PayoutBatchView,
+  CampaignChannel,
   PushCampaignDetail,
   RoyaltyPeriodDetail,
   RoyaltyRunDetail,
@@ -34,6 +35,7 @@ export interface PushCompose {
   body: Record<string, string>;
   deepLink?: string | null;
   audience: PushAudience;
+  channels?: CampaignChannel[];
   scheduledAt?: string | null;
 }
 /** POST /admin/royalties/runs/:id/verify: saqlangan natija qayta hisoblash bilan solishtiriladi. */
@@ -184,6 +186,7 @@ const real = () => {
       c.post<{
         audienceSize: number;
         tokens: number;
+        telegram: number;
         byLocale: Record<string, number>;
         byPlatform: Record<string, number>;
       }>('/admin/push-campaigns/preview', a),
@@ -593,6 +596,7 @@ const mock = (): OpsApi => {
       wait({
         audienceSize: a.segment === 'all' ? 284_000 : 96_000,
         tokens: a.segment === 'all' ? 301_200 : 99_400,
+        telegram: a.segment === 'all' ? 41_000 : 12_300,
         byLocale: { 'uz-Latn': 190_000, ru: 70_000, 'uz-Cyrl': 18_000, en: 6_000 },
         byPlatform: { android: 210_000, ios: 74_000, web: 17_200 },
       }),
