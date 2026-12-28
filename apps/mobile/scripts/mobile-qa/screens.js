@@ -35,6 +35,17 @@ const SCREENS = [
       await tid(page, 'otp-input').waitFor();
     },
   },
+  {
+    id: 'otp-telegram',
+    file: '(auth)/otp',
+    route: '/login',
+    guest: true,
+    keyboard: true,
+    act: async (page) => {
+      await tid(page, 'telegram-login').click();
+      await tid(page, 'telegram-open').waitFor();
+    },
+  },
   { id: 'email', file: '(auth)/email', route: '/email', guest: true, keyboard: true },
   { id: 'mfa', file: '(auth)/mfa', route: '/mfa', guest: true },
   { id: 'captcha', file: '(auth)/captcha', route: '/captcha', guest: true },
@@ -74,6 +85,15 @@ const SCREENS = [
     file: 'notifications/settings',
     route: '/notifications/settings',
     states: true,
+  },
+  {
+    id: 'notification-settings-telegram',
+    file: 'notifications/settings',
+    route: '/notifications/settings',
+    act: async (page) => {
+      await tid(page, 'telegram-connect').click();
+      await tid(page, 'telegram-disconnect').waitFor();
+    },
   },
   { id: 'premium', file: 'premium/index', route: '/premium', main: true },
   { id: 'premium-invite', file: 'premium/invite', route: '/premium/invite', keyboard: true },

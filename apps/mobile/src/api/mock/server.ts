@@ -2,6 +2,7 @@ import {
   phoneOtpRequestSchema,
   phoneOtpVerifySchema,
   emailLoginSchema,
+  notificationDefaultEnabled,
   NOTIFICATION_TYPES,
   USER_NOTIFICATION_CHANNELS,
   type ClientNotification,
@@ -204,6 +205,13 @@ export function createMockServer(opts: MockServerOptions = {}) {
   /** userId → inbox (yangisi birinchi). */
   const inbox = new Map<string, MockNotification[]>();
   const prefs = new Map<string, Map<string, boolean>>();
+  const telegramLinked = new Set<string>();
+  const telegramStatus = (linked: boolean) => ({
+    available: true,
+    linked,
+    username: linked ? 'zornavo_demo' : null,
+    blocked: false,
+  });
   // Saqlangan mock sessiya (faqat foydalanuvchilar va tokenlar; boshqa holat — namuna ma'lumot, qayta tiklanadi).
   const restore = () => {
     try {
@@ -258,7 +266,7 @@ export function createMockServer(opts: MockServerOptions = {}) {
       USER_NOTIFICATION_CHANNELS.map((channel) => ({
         type,
         channel,
-        enabled: m.get(`${type}:${channel}`) ?? type !== 'marketing',
+        enabled: m.get(`${type}:${channel}`) ?? notificationDefaultEnabled(type, channel),
       })),
     );
   };
@@ -479,6 +487,30 @@ export function createMockServer(opts: MockServerOptions = {}) {
         const user = createUser({ displayName: name });
         return json(200, authResult(user.id, false));
       }
+      case 'POST /auth/telegram/bot/start':
+        return json(200, {
+          requestId: 'mock-telegram-request-0001',
+          url: 'https://t.me/zornavo_demo_bot?start=demo',
+          expiresInSec: 600,
+        });
+      case 'POST /auth/telegram/bot/verify': {
+        if (body.code !== MOCK_OTP_CODE) return error(400, 'OTP_INVALID', 'Invalid code');
+        const user = createUser({ displayName: 'Telegram foydalanuvchi' });
+        telegramLinked.add(user.id);
+        return json(200, authResult(user.id, false));
+      }
+      case 'GET /me/telegram':
+        if (!userId) return error(401, 'TOKEN_EXPIRED', 'Unauthorized');
+        return json(200, telegramStatus(telegramLinked.has(userId)));
+      case 'POST /me/telegram/link':
+        // Demo: havola olinishi bilan ulangan hisoblanadi (haqiqiy rejimda — botda Start bosilganda).
+        if (!userId) return error(401, 'TOKEN_EXPIRED', 'Unauthorized');
+        telegramLinked.add(userId);
+        return json(200, { url: 'https://t.me/zornavo_demo_bot?start=demo', expiresInSec: 600 });
+      case 'DELETE /me/telegram':
+        if (!userId) return error(401, 'TOKEN_EXPIRED', 'Unauthorized');
+        telegramLinked.delete(userId);
+        return json(200, telegramStatus(false));
       case 'GET /auth/sessions': {
         if (!userId) return error(401, 'TOKEN_EXPIRED', 'Unauthorized');
         const at = new Date(now()).toISOString();

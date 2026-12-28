@@ -17,6 +17,7 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 import { useTranslation } from 'react-i18next';
+import { api } from '@/api';
 import { MOCK_OTP_CODE } from '@/api/mock/data';
 import { formatE164ForDisplay, resendRemaining, sanitizeOtp } from '@/auth/phone';
 import { AuthScaffold } from '@/components/AuthScaffold';
@@ -24,6 +25,7 @@ import { Button } from '@/components/ui/Button';
 import { Text } from '@/components/ui/Text';
 import { loginErrorMessage } from '@/features/authErrors';
 import { completeLogin } from '@/features/authNavigation';
+import { openTelegram } from '@/features/telegram';
 import { env } from '@/lib/env';
 import { authFlows } from '@/stores/auth';
 import { useAuthFlow } from '@/stores/authFlow';
@@ -42,7 +44,7 @@ function fmt(sec: number) {
  */
 export default function OtpScreen() {
   const { t } = useTranslation();
-  const { phone, sentAt, resendAfterSec, setSent } = useAuthFlow();
+  const { phone, sentAt, resendAfterSec, telegram, setSent, setTelegram } = useAuthFlow();
   const [code, setCode] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -54,8 +56,8 @@ export default function OtpScreen() {
 
   const verified = useRef(false);
   useEffect(() => {
-    if (!phone && !verified.current) router.replace('/login');
-  }, [phone]);
+    if (!phone && !telegram && !verified.current) router.replace('/login');
+  }, [phone, telegram]);
 
   useEffect(() => {
     if (remaining <= 0) return;
@@ -64,9 +66,13 @@ export default function OtpScreen() {
   }, [remaining]);
 
   const verify = async (value: string) => {
-    if (!phone || busy) return;
+    if ((!phone && !telegram) || busy) return;
     setBusy(true);
-    const res = await authFlows.verifyOtp(phone, value);
+    const res = telegram
+      ? await authFlows.finishLogin(() =>
+          api.auth.telegramBotVerify({ requestId: telegram.requestId, code: value }),
+        )
+      : await authFlows.verifyOtp(phone!, value);
     setBusy(false);
     if (res.kind === 'ok' || res.kind === 'mfa_required') {
       verified.current = true;
@@ -94,6 +100,19 @@ export default function OtpScreen() {
     if (next.length === LENGTH) void verify(next);
   };
 
+  /** Yangi havola: eskisi eskirgan yoki urinishlar tugagan bo'lsa. */
+  const restartTelegram = async () => {
+    setError(null);
+    setCode('');
+    try {
+      const r = await api.auth.telegramBotStart();
+      setTelegram(r);
+      if (!env.useMocks) await openTelegram(r.url);
+    } catch (e) {
+      setError(loginErrorMessage(t, authFlows.toLoginError(e)));
+    }
+  };
+
   const resend = async () => {
     if (!phone) return;
     const res = await authFlows.requestOtp(phone);
@@ -113,11 +132,15 @@ export default function OtpScreen() {
   const cells = Array.from({ length: LENGTH }, (_, i) => code[i] ?? '');
   const activeIndex = Math.min(code.length, LENGTH - 1);
 
+  const subtitle = telegram
+    ? t('auth.telegramSubtitle')
+    : t('auth.otpSubtitle', { phone: phone ? formatE164ForDisplay(phone) : '' });
+
   return (
     <AuthScaffold
       onBack={() => router.replace('/login')}
-      title={t('auth.otpTitle')}
-      subtitle={t('auth.otpSubtitle', { phone: phone ? formatE164ForDisplay(phone) : '' })}
+      title={t(telegram ? 'auth.telegramTitle' : 'auth.otpTitle')}
+      subtitle={subtitle}
     >
       <Pressable onPress={() => input.current?.focus()} accessible={false}>
         <Animated.View
@@ -154,9 +177,7 @@ export default function OtpScreen() {
           caretHidden
           style={styles.hiddenInput}
           accessibilityLabel={t('auth.otpLabel')}
-          accessibilityHint={t('auth.otpSubtitle', {
-            phone: phone ? formatE164ForDisplay(phone) : '',
-          })}
+          accessibilityHint={subtitle}
           testID="otp-input"
         />
       </Pressable>
@@ -183,26 +204,44 @@ export default function OtpScreen() {
         </Text>
       ) : null}
 
-      <View style={styles.actions}>
-        {remaining > 0 ? (
-          <Text variant="body" style={styles.center} accessibilityLiveRegion="none">
-            {t('auth.resendIn', { time: fmt(remaining) })}
-          </Text>
-        ) : (
+      {telegram ? (
+        <View style={styles.actions}>
           <Button
-            title={t('auth.resend')}
-            kind="secondary"
-            onPress={() => void resend()}
+            title={t('auth.telegramOpen')}
+            icon="paper-plane"
+            onPress={() => void openTelegram(telegram.url)}
+            fullWidth
+            testID="telegram-open"
+          />
+          <Button
+            title={t('auth.telegramRestart')}
+            kind="ghost"
+            onPress={() => void restartTelegram()}
             fullWidth
           />
-        )}
-        <Button
-          title={t('auth.changeNumber')}
-          kind="ghost"
-          onPress={() => router.replace('/login')}
-          fullWidth
-        />
-      </View>
+        </View>
+      ) : (
+        <View style={styles.actions}>
+          {remaining > 0 ? (
+            <Text variant="body" style={styles.center} accessibilityLiveRegion="none">
+              {t('auth.resendIn', { time: fmt(remaining) })}
+            </Text>
+          ) : (
+            <Button
+              title={t('auth.resend')}
+              kind="secondary"
+              onPress={() => void resend()}
+              fullWidth
+            />
+          )}
+          <Button
+            title={t('auth.changeNumber')}
+            kind="ghost"
+            onPress={() => router.replace('/login')}
+            fullWidth
+          />
+        </View>
+      )}
     </AuthScaffold>
   );
 }

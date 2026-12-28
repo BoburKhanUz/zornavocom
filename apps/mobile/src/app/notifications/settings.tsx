@@ -1,6 +1,10 @@
-import { USER_NOTIFICATION_CHANNELS, type NotificationType } from '@zornavo/shared';
+import {
+  notificationDefaultEnabled,
+  USER_NOTIFICATION_CHANNELS,
+  type NotificationType,
+} from '@zornavo/shared';
 import { router } from 'expo-router';
-import { ScrollView, StyleSheet, Switch, View } from 'react-native';
+import { ScrollView, StyleSheet, Switch, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 import { useChromeInset } from '@/components/chrome/useChromeInset';
@@ -15,6 +19,8 @@ import {
   useNotificationPreferences,
   useUpdateNotificationPreference,
 } from '@/features/notifications/queries';
+import { TelegramCard, useTelegramStatus } from '@/features/notifications/TelegramCard';
+import { useFontScale } from '@/lib/qaFontScale';
 import { useAuth } from '@/stores/auth';
 import { colors, radius, contentColumn } from '@/theme';
 
@@ -29,9 +35,23 @@ export default function NotificationSettingsScreen() {
   const roles = useAuth((s) => s.user?.roles);
   const prefs = useNotificationPreferences();
   const update = useUpdateNotificationPreference();
+  const { width } = useWindowDimensions();
+  const fontScale = useFontScale();
+  // Telegram ustuni faqat bot ulanganda (aks holda tugmalar hech narsa qilmaydi).
+  const telegram = useTelegramStatus().data;
+  const channels = USER_NOTIFICATION_CHANNELS.filter(
+    (c) => c !== 'telegram' || (telegram?.available && telegram.linked && !telegram.blocked),
+  );
+  // Uchta tugma yonida matnga joy qolmasa — nom alohida qatorda.
+  const stacked = channels.length === 3 && width / fontScale < 420;
+  const cellStyle = stacked
+    ? styles.cellWide
+    : channels.length === 3
+      ? styles.cellThree
+      : styles.cell;
   const enabled = (type: NotificationType, channel: Channel) =>
     prefs.data?.find((p) => p.type === type && p.channel === channel)?.enabled ??
-    type !== 'marketing';
+    notificationDefaultEnabled(type, channel);
 
   const header = (
     <ScreenHeader
@@ -60,7 +80,7 @@ export default function NotificationSettingsScreen() {
   }
 
   const toggle = (type: NotificationType, channel: Channel, label: string, locked = false) => (
-    <View style={styles.cell} key={channel}>
+    <View style={cellStyle} key={channel}>
       {prefs.isPending && !locked ? (
         <Skeleton width={46} height={26} round />
       ) : (
@@ -90,43 +110,50 @@ export default function NotificationSettingsScreen() {
         {prefs.isError ? (
           <ErrorState error={prefs.error} onRetry={() => void prefs.refetch()} />
         ) : (
-          <View style={styles.group}>
-            <View style={[styles.row, styles.headRow]}>
-              <Text variant="overline" style={styles.flex}>
-                {t('inbox.prefs_type')}
-              </Text>
-              {USER_NOTIFICATION_CHANNELS.map((c) => (
-                <Text key={c} variant="overline" style={styles.cellHead}>
-                  {t(`inbox.prefs_${c}`)}
-                </Text>
-              ))}
-            </View>
-            {visibleNotificationTypes(roles).map((type) => {
-              const label = t(`inbox.types_${type}`);
-              return (
-                <View key={type} style={styles.row}>
-                  <Text variant="bodyStrong" style={styles.flex} numberOfLines={2}>
-                    {label}
+          <>
+            <TelegramCard />
+            <View style={styles.group}>
+              <View style={[styles.row, styles.headRow]}>
+                {stacked ? null : (
+                  <Text variant="overline" style={styles.flex}>
+                    {t('inbox.prefs_type')}
                   </Text>
-                  {USER_NOTIFICATION_CHANNELS.map((c) => toggle(type, c, label))}
-                </View>
-              );
-            })}
-            <View style={[styles.row, styles.lockedRow]}>
-              <View style={styles.flex}>
-                <View style={styles.lockedTitle}>
-                  <Icon name="lock-closed-outline" size={14} color={colors.textMuted} />
-                  <Text variant="bodyStrong">{t('inbox.prefs_systemTitle')}</Text>
-                </View>
-                <Text variant="caption" color={colors.textMuted}>
-                  {t('inbox.prefs_systemLocked')}
-                </Text>
+                )}
+                {channels.map((c) => (
+                  <Text key={c} variant="overline" style={[cellStyle, styles.cellHead]}>
+                    {t(`inbox.prefs_${c}`)}
+                  </Text>
+                ))}
               </View>
-              {USER_NOTIFICATION_CHANNELS.map((c) =>
-                toggle('system', c, t('inbox.prefs_systemTitle'), true),
-              )}
+              {visibleNotificationTypes(roles).map((type) => {
+                const label = t(`inbox.types_${type}`);
+                return (
+                  <View key={type} style={[styles.row, stacked && styles.rowStacked]}>
+                    <Text
+                      variant="bodyStrong"
+                      style={stacked ? styles.full : styles.flex}
+                      numberOfLines={2}
+                    >
+                      {label}
+                    </Text>
+                    {channels.map((c) => toggle(type, c, label))}
+                  </View>
+                );
+              })}
+              <View style={[styles.row, stacked && styles.rowStacked, styles.lockedRow]}>
+                <View style={stacked ? styles.full : styles.flex}>
+                  <View style={styles.lockedTitle}>
+                    <Icon name="lock-closed-outline" size={14} color={colors.textMuted} />
+                    <Text variant="bodyStrong">{t('inbox.prefs_systemTitle')}</Text>
+                  </View>
+                  <Text variant="caption" color={colors.textMuted}>
+                    {t('inbox.prefs_systemLocked')}
+                  </Text>
+                </View>
+                {channels.map((c) => toggle('system', c, t('inbox.prefs_systemTitle'), true))}
+              </View>
             </View>
-          </View>
+          </>
         )}
       </ScrollView>
     </View>
@@ -158,5 +185,9 @@ const styles = StyleSheet.create({
   lockedTitle: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   flex: { flex: 1 },
   cell: { width: 58, alignItems: 'center' },
-  cellHead: { width: 58, textAlign: 'center' },
+  cellThree: { width: 84, alignItems: 'center' },
+  cellWide: { flex: 1, alignItems: 'center' },
+  cellHead: { textAlign: 'center' },
+  rowStacked: { flexWrap: 'wrap', paddingVertical: 10 },
+  full: { width: '100%' },
 });

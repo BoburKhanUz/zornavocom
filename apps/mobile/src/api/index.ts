@@ -12,6 +12,11 @@ import {
   clientHistoryItemSchema,
   clientNotificationPageSchema,
   notificationPreferencesSchema,
+  TELEGRAM_BOT_ENDPOINTS as TG,
+  telegramBotStartResultSchema,
+  telegramLinkResultSchema,
+  telegramStatusSchema,
+  type TelegramBotVerify,
   unreadCountSchema,
   type NotificationPreferenceItem,
   clientPlaylistSummarySchema,
@@ -213,6 +218,11 @@ export const api = {
       client.post(EP.auth.apple, body, { auth: 'none', schema: loginResponseSchema }),
     telegram: (payload: TelegramLogin) =>
       client.post(EP.auth.telegram, payload, { auth: 'none', schema: loginResponseSchema }),
+    /** Telegram bot orqali kirish: havola + maxfiy so'rov ID; kod botdan keladi. */
+    telegramBotStart: () =>
+      client.post(TG.start, {}, { auth: 'none', schema: telegramBotStartResultSchema }),
+    telegramBotVerify: (body: TelegramBotVerify) =>
+      client.post(TG.verify, body, { auth: 'none', schema: loginResponseSchema }),
     /** 2FA: TOTP yoki tiklash kodi bilan joriy sessiyani tasdiqlash — yangi (2FA tasdiqlangan) tokenlar. */
     verifyMfa: (code: string) =>
       client.post(EP.auth.mfaVerify, { code }, { auth: 'required', schema: loginResponseSchema }),
@@ -427,6 +437,11 @@ export const api = {
           schema: notificationPreferencesSchema,
         })
       ).items,
+    telegram: () => client.get(TG.status, { auth: 'required', schema: telegramStatusSchema }),
+    telegramLink: () =>
+      client.post(TG.link, {}, { auth: 'required', schema: telegramLinkResultSchema }),
+    telegramUnlink: () =>
+      client.request('DELETE', TG.status, { auth: 'required', schema: telegramStatusSchema }),
     updatePreferences: async (items: NotificationPreferenceItem[]) =>
       (
         await client.request('PUT', '/me/notification-preferences', {
