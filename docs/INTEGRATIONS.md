@@ -113,3 +113,22 @@ Nest'siz skript uchun framework'siz `IntegrationConfigResolver` (`apps/api/src/i
 
 Yangi versiya qo'shilib `FIELD_ENCRYPTION_ACTIVE_VERSION` o'zgartirilgach, eski qiymatlar o'z versiyasi bilan ochilaveradi.
 Qayta shifrlash uchun panelda qiymatni qayta saqlang (yoki skript: har qatorni `decrypt` → `encrypt` bir xil AAD bilan).
+
+## Telegram bot (kirish va bildirishnomalar)
+
+Sozlash (super admin):
+
+1. Telegram'da `@BotFather` → `/newbot` → nom (`ZoʻrNavo`) va `bot` bilan tugaydigan username bering.
+2. BotFather bergan tokenni **o'zingiz** admin panel → Integratsiyalar → «Telegram bot» ga kiriting (bot nomi `@` siz). Chatga yoki
+   GitHub'ga yozmang. «Test» — `getMe` javobi yashil bo'lsa tayyor.
+3. ~1 daqiqada saytda «Telegram orqali kirish» tugmasi chiqadi (`/settings/public` → `telegram_bot`). O'chirish — integratsiyani
+   o'chirish kifoya.
+
+Ishlashi: API `getUpdates` (long polling) bilan tinglaydi — ochiq webhook manzili yo'q; bir nechta API nusxasidan bittasi (Redis
+qulfi `tgb:poll:lock`). Bitta token ikki muhitda ishlatilsa birida `TELEGRAM_BOT_POLLING=false`. Serverdan `api.telegram.org` ga
+chiqish ochiq bo'lishi shart.
+
+* Kirish: `POST /auth/telegram/bot/start` → bot havolasi + maxfiy `requestId`; kod faqat shu `requestId` bilan ishlaydi
+  (`/auth/telegram/bot/verify`), bir martalik, muddati va urinishlari `otp_limits` dan. Faqat odamning o'z kontakti qabul qilinadi.
+* Sozlamalardan ulash (`/me/telegram/link`) — faqat bildirishnoma kanali, kirish usuli emas.
+* Xabarlar: worker `TelegramSender` (soniyasiga ≤25 ta), sokin soatlar push bilan bir xil, aksiya/yangiliklar — faqat rozilik bilan.

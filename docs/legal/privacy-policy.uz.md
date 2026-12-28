@@ -72,7 +72,7 @@ Biz maʼlumotlarni faqat quyidagi shaxslarga, faqat zarur hajmda va maxfiylik ma
 | SMS provayderlar ([Eskiz, Playmobile, OnlineGroup]) | SMS kod yuborish | Telefon raqami, xabar matni | Oʻzbekiston |
 | Toʻlov tashkilotlari (Payme, Click, Uzum Bank, karta ekvayeri) | Toʻlovni qayta ishlash | Summa, buyurtma raqami, token | Oʻzbekiston [xalqaro kartalar uchun — ekvayer joylashuvi] |
 | App Store (Apple), Google Play | Ilova ichidagi xaridlar (agar ishlatilsa) | Xarid maʼlumotlari | AQSh / xorij |
-| Google, Telegram, Apple | Tashqi kirish (siz tanlasangiz) | Kirish tokeni | Xorij |
+| Google, Telegram, Apple | Tashqi kirish (siz tanlasangiz) | Kirish tokeni; Telegram botni ulasangiz — telefon raqamingiz va bildirishnomalar matni | Xorij |
 | Push xizmatlari (Firebase Cloud Messaging, Apple Push Notification service) | Push bildirishnomalar | Push token, xabar matni | Xorij |
 | Cloudflare (CDN, WAF, DDoS himoyasi, R2 ombori) | Audio, video, rasmlarni yetkazish; hujumlardan himoya | IP manzil, soʻrov metamaʼlumotlari (texnik, tranzit), media fayllar | Global tarmoq |
 | Cloudflare R2 va [zaxira S3 provayder] | Shifrlangan zaxira nusxalar (backup) | Maʼlumotlar bazasining shifrlangan nusxasi | [Hudud — aniqlashtirilsin] |
