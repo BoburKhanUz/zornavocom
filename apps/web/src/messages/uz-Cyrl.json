@@ -57,6 +57,14 @@
     "night": "Хайрли тун"
   },
   "home": {
+    "banners": "Тавсия этамиз",
+    "bannerKind": {
+      "track": "Қўшиқ",
+      "album": "Альбом",
+      "video": "Клип",
+      "playlist": "Плейлист",
+      "artist": "Артист"
+    },
     "premiere": "Премьера",
     "listenNow": "Тинглаш",
     "openAlbum": "Альбомни очиш",

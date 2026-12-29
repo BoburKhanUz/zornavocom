@@ -57,6 +57,14 @@
     "night": "Доброй ночи"
   },
   "home": {
+    "banners": "Рекомендуем",
+    "bannerKind": {
+      "track": "Песня",
+      "album": "Альбом",
+      "video": "Клип",
+      "playlist": "Плейлист",
+      "artist": "Артист"
+    },
     "premiere": "Премьера",
     "listenNow": "Слушать",
     "openAlbum": "Открыть альбом",

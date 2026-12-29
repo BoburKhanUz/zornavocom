@@ -747,6 +747,18 @@ export function createMockApi(opts: { latencyMs?: number } = {}): ZornavoApi {
             .sort((a, b) => b.monthlyListeners - a.monthlyListeners)
             .map((a) => artistSummary(a.n)),
           genres: GENRES.map((g) => genre(g.id)),
+          banners: COLLECTIONS.slice(0, 3).map((c) => {
+            const p = collectionSummary(c);
+            return {
+              id: `banner-${p.id}`,
+              title: p.title,
+              subtitle: p.description,
+              imageUrl: p.coverUrl,
+              target: { type: 'playlist' as const, id: p.id },
+            };
+          }),
+          blocks: null,
+          sections: [],
         };
       }),
     track: (id) =>

@@ -215,6 +215,24 @@ describe('Kashfiyot (discovery)', () => {
       expect(feed.premiere?.album.id).toBe(c.singleS);
       expect(feed.premiere?.tagline).toBe('Premyera: Sevgi');
       expect(feed.premiere?.headline).toBe('Premyera: Sevgi');
+      // Klient tartibi: admin bo'limlari, keyin admin umuman qo'shmaganlari; yashirilgani (new_releases) yo'q.
+      expect(feed.blocks!.slice(0, 4)).toEqual(
+        feed.sections.map((s, i) => ({
+          type: s.type,
+          sectionId: s.id,
+          title: [null, "Eng zo'rlari", null, 'Muharrir tanlovi'][i],
+        })),
+      );
+      const rest = feed.blocks!.slice(4);
+      expect(rest.every((b) => b.sectionId === null && b.title === null)).toBe(true);
+      expect(rest.map((b) => b.type)).toEqual([
+        'recommendations',
+        'editorial_playlists',
+        'charts',
+        'videos',
+      ]);
+      expect(feed.banners).toHaveLength(1);
+      expect(feed.banners[0].subtitle).toBeTruthy();
       const custom = feed.sections[3];
       expect(custom.items.map((i) => i.kind)).toEqual(['track', 'artist']);
       // Moslik maydonlari layoutda bo'lmasa ham to'ldiriladi.
@@ -275,6 +293,24 @@ describe('Kashfiyot (discovery)', () => {
       expect(uz[0].items[0].kind === 'banner' && uz[0].items[0].banner.title).toBe('Admin banneri');
       // Rus tilida: o'z tartibi, banner sarlavhasi yo'q — bo'sh bo'lim ko'rsatilmaydi.
       expect((await get('ru')).map((s) => s.type)).toEqual(['artists', 'trending']);
+
+      const feed = async () => {
+        await invalidate();
+        return homeFeedSchema.parse((await http({ method: 'GET', url: '/home' })).json());
+      };
+      // Bannerlar bo'limi yashirilsa — banner yo'q; umuman qo'shilmagan yoki tartib tuzilmagan bo'lsa — bor.
+      await prisma.homeLayoutSection.updateMany({
+        where: { type: 'hero_banner' },
+        data: { isActive: false },
+      });
+      expect((await feed()).banners).toEqual([]);
+      await prisma.homeLayoutSection.deleteMany({ where: { type: 'hero_banner' } });
+      const added = await feed();
+      expect(added.banners.map((b) => b.title)).toEqual(['Admin banneri']);
+      expect(added.blocks![0]).toEqual({ type: 'hero_banner', sectionId: null, title: null });
+      await prisma.homeLayoutSection.deleteMany({});
+      const plain = await feed();
+      expect([plain.blocks, plain.banners.length]).toEqual([null, 1]);
       await prisma.homeLayoutSection.deleteMany({});
       await prisma.featuredItem.deleteMany({});
       await invalidate();

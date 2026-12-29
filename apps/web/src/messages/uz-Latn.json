@@ -57,6 +57,14 @@
     "night": "Xayrli tun"
   },
   "home": {
+    "banners": "Tavsiya etamiz",
+    "bannerKind": {
+      "track": "Qoʻshiq",
+      "album": "Albom",
+      "video": "Klip",
+      "playlist": "Pleylist",
+      "artist": "Artist"
+    },
     "premiere": "Premyera",
     "listenNow": "Tinglash",
     "openAlbum": "Albomni ochish",

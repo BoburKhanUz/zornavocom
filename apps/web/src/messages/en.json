@@ -57,6 +57,14 @@
     "night": "Good night"
   },
   "home": {
+    "banners": "Featured",
+    "bannerKind": {
+      "track": "Song",
+      "album": "Album",
+      "video": "Video",
+      "playlist": "Playlist",
+      "artist": "Artist"
+    },
     "premiere": "Premiere",
     "listenNow": "Play",
     "openAlbum": "Open album",
