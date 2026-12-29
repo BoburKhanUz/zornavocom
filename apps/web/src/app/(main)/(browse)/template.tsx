@@ -1,6 +1,6 @@
 'use client';
 
-import { motion } from 'motion/react';
+import * as m from 'motion/react-m';
 import type { ReactNode } from 'react';
 import { useClientNavigation } from '@/hooks/use-client-navigation';
 
@@ -11,13 +11,13 @@ import { useClientNavigation } from '@/hooks/use-client-navigation';
 export default function Template({ children }: { children: ReactNode }) {
   const animate = useClientNavigation();
   return (
-    <motion.div
+    <m.div
       className="relative isolate"
       initial={animate ? { opacity: 0, y: 8 } : false}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
     >
       {children}
-    </motion.div>
+    </m.div>
   );
 }

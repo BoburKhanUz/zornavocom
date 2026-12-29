@@ -9,7 +9,7 @@ import { Flag } from 'lucide-react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { useId, useState, type FormEvent } from 'react';
-import { useErrorMessage } from '@/components/auth/auth-form';
+import { useErrorMessage } from '@/components/auth/error-message';
 import { Button } from '@/components/ui/button';
 import { IconButton } from '@/components/ui/icon-button';
 import { Modal } from '@/components/ui/modal';

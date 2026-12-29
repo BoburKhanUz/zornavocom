@@ -21,6 +21,71 @@ test('trek: kontent, tavsif, OG va JSON-LD serverdan tayyor keladi', async ({ re
   expect(types).toEqual(['MusicRecording', 'BreadcrumbList']);
 });
 
+const ENTITIES = {
+  track: 'MusicRecording',
+  album: 'MusicAlbum',
+  artist: 'MusicGroup',
+  playlist: 'MusicPlaylist',
+  genre: 'CollectionPage',
+} as const;
+const MISSING = '00000000-0000-4000-8000-000000000999';
+
+test("yo'q kontent: haqiqiy 404 va noindex (robot ham, brauzer ham)", async ({ request }) => {
+  for (const kind of [...Object.keys(ENTITIES), 'mood', 'video']) {
+    for (const headers of [{}, { 'sec-fetch-dest': 'document', 'user-agent': 'Mozilla/5.0' }]) {
+      const res = await request.get(`/${kind}/${MISSING}`, { headers });
+      expect(res.status(), kind).toBe(404);
+      expect(await res.text(), kind).toMatch(/<meta name="robots" content="[^"]*noindex/);
+    }
+  }
+});
+
+test('har sahifa turi: 200, bitta canonical, 5 ta hreflang, 4 til, mos JSON-LD va OG', async ({
+  request,
+  baseURL,
+}) => {
+  const seen = new Map<string, string>();
+  const pages = ['/', '/charts', '/genres', TRACK];
+  for (let i = 0; i < pages.length; i++) {
+    const html = await (await request.get(pages[i]!)).text();
+    for (const [, kind, id] of html.matchAll(/href="\/(album|artist|playlist|genre)\/([\w-]+)"/g))
+      if (!seen.has(kind!)) seen.set(kind!, `/${kind}/${id}`);
+  }
+  seen.set('track', TRACK);
+  expect([...seen.keys()].sort()).toEqual(Object.keys(ENTITIES).sort());
+  const titles = new Set<string>();
+  for (const [kind, path] of seen) {
+    const res = await request.get(path);
+    expect(res.status(), path).toBe(200);
+    const h = head(await res.text());
+    const canonical = [...h.matchAll(/rel="canonical" href="([^"]+)"/g)].map((m) => m[1]);
+    expect(canonical, path).toEqual([`${baseURL}${path}`]);
+    expect(h.match(/hrefLang="/g), path).toHaveLength(5);
+    expect(h, path).toContain('property="og:image"');
+    expect(h, path).toContain('name="twitter:image"');
+    titles.add(/<title>([^<]+)/.exec(h)![1]!);
+    for (const lang of ['uz', 'uz-Cyrl', 'ru', 'en']) {
+      const localized = await (await request.get(`${path}?lang=${lang}`)).text();
+      expect(localized).toContain(`<html lang="${lang === 'uz' ? 'uz-Latn' : lang}"`);
+    }
+    const html = await (await request.get(path)).text();
+    const graph = JSON.parse(
+      /<script type="application\/ld\+json">(.*?)<\/script>/s.exec(html)![1]!,
+    )['@graph'] as Array<Record<string, unknown>>;
+    expect(graph[0]!['@type'], path).toBe(ENTITIES[kind as keyof typeof ENTITIES]);
+    // JSON-LD nomi sahifadagi H1 bilan bir xil.
+    expect(h1s(html), path).toEqual([graph[0]!.name]);
+  }
+  expect(titles.size).toBe(seen.size);
+});
+
+test("trek HTML'ida qo'shiq matni va mualliflar tayyor", async ({ request }) => {
+  const html = (await (await request.get(TRACK)).text()).replace(/<script.*?<\/script>/gs, '');
+  expect(html).toContain('Sardor Rahimov');
+  expect(html).toMatch(/id="[^"]+-panel-credits"[^>]*hidden/);
+  expect(html).toMatch(/id="[^"]+-panel-lyrics"/);
+});
+
 test('bosh sahifa va chart: bitta H1 va trek havolalari', async ({ request }) => {
   for (const path of ['/', '/charts', '/genres']) {
     const html = await (await request.get(path)).text();

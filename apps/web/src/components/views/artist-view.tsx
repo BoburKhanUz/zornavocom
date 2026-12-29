@@ -1,7 +1,7 @@
 'use client';
 
 import { useQuery } from '@tanstack/react-query';
-import { motion } from 'motion/react';
+import * as m from 'motion/react-m';
 import { Music2, Shuffle } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { useState } from 'react';
@@ -34,7 +34,7 @@ function FollowButton({ artist }: { artist: ArtistDetail }) {
   const t = useTranslations('artist');
   const { following, toggle } = useFollow(artist, artist.following);
   return (
-    <motion.button
+    <m.button
       type="button"
       whileTap={{ scale: 0.95 }}
       onClick={toggle}
@@ -47,7 +47,7 @@ function FollowButton({ artist }: { artist: ArtistDetail }) {
       )}
     >
       {following ? t('following') : t('follow')}
-    </motion.button>
+    </m.button>
   );
 }
 

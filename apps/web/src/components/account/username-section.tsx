@@ -12,7 +12,7 @@ import Link from 'next/link';
 import { useLocale, useTranslations } from 'next-intl';
 import { useEffect, useId, useState, type FormEvent } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useErrorMessage } from '@/components/auth/auth-form';
+import { useErrorMessage } from '@/components/auth/error-message';
 import { Section } from '@/components/settings/controls';
 import { Button, buttonClass } from '@/components/ui/button';
 import { api } from '@/lib/api';

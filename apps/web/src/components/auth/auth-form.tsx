@@ -7,7 +7,8 @@ import {
   type TelegramBotStartResult,
 } from '@zornavo/shared';
 import { useQueryClient } from '@tanstack/react-query';
-import { AnimatePresence, motion } from 'motion/react';
+import { AnimatePresence } from 'motion/react';
+import * as m from 'motion/react-m';
 import { ArrowLeft, Eye, EyeOff, MailCheck } from 'lucide-react';
 import Link from 'next/link';
 import { useLocale, useTranslations } from 'next-intl';
@@ -15,7 +16,6 @@ import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } fr
 import { Button } from '@/components/ui/button';
 import { Tabs } from '@/components/ui/tabs';
 import { api, ERROR_CODES, isApiError } from '@/lib/api';
-import { useApiErrorText } from '@/lib/api/error-text';
 import type { AuthSession } from '@/lib/api/schemas';
 import { usePublicSettings } from '@/lib/listener-config';
 import { getRuntimeConfig } from '@/lib/runtime-config';
@@ -25,6 +25,7 @@ import { MOCK_MFA_EMAIL, MOCK_OTP_CODE } from '@/lib/api/mock/constants';
 import { cn } from '@/lib/utils/cn';
 import { useAuth } from '@/stores/auth';
 import { toast } from '@/stores/toast';
+import { formatLocal, useErrorMessage } from './error-message';
 import { MfaChallenge } from './mfa-challenge';
 import { OtpInput } from './otp-input';
 import { SocialButtons } from './social-buttons';
@@ -32,44 +33,6 @@ import { loadPendingTelegram, savePendingTelegram, TelegramFlow } from './telegr
 import { Turnstile } from './turnstile';
 
 type Method = 'phone' | 'email';
-
-export function useErrorMessage() {
-  const t = useTranslations('auth.errors');
-  const apiText = useApiErrorText();
-  return (e: unknown): string => {
-    if (!isApiError(e)) return t('generic');
-    switch (e.code) {
-      case ERROR_CODES.otpInvalid:
-        return t('otpInvalid');
-      case ERROR_CODES.otpExpired:
-        return t('otpExpired');
-      case ERROR_CODES.tooManyRequests:
-        return t('tooMany');
-      case ERROR_CODES.invalidCredentials:
-        return t('credentials');
-      case ERROR_CODES.emailTaken:
-        return t('emailTaken');
-      case ERROR_CODES.registrationAccepted:
-        return t('registrationAccepted');
-      case ERROR_CODES.emailNotVerified:
-        return t('emailNotVerified');
-      case ERROR_CODES.accountExists:
-        return t('accountExists');
-      case ERROR_CODES.invalidEmailToken:
-        return t('invalidToken');
-      case ERROR_CODES.network:
-        return t('network');
-      default:
-        return e.statusCode === 429 ? t('tooMany') : (apiText(e) ?? t('generic'));
-    }
-  };
-}
-
-/** "+998" dan keyingi 9 raqamni "90 123 45 67" ko'rinishida formatlash. */
-export const formatLocal = (digits: string) => {
-  const d = digits.slice(0, 9);
-  return [d.slice(0, 2), d.slice(2, 5), d.slice(5, 7), d.slice(7, 9)].filter(Boolean).join(' ');
-};
 
 function Field({
   label,
@@ -184,7 +147,7 @@ function PhoneFlow({
   return (
     <AnimatePresence mode="wait" initial={false}>
       {step === 'phone' ? (
-        <motion.form
+        <m.form
           key="phone"
           initial={{ opacity: 0, x: -16 }}
           animate={{ opacity: 1, x: 0 }}
@@ -234,9 +197,9 @@ function PhoneFlow({
           >
             {t('getCode')}
           </Button>
-        </motion.form>
+        </m.form>
       ) : (
-        <motion.form
+        <m.form
           key="code"
           initial={{ opacity: 0, x: 16 }}
           animate={{ opacity: 1, x: 0 }}
@@ -322,7 +285,7 @@ function PhoneFlow({
               {t('mockHint', { code: MOCK_OTP_CODE })}
             </p>
           )}
-        </motion.form>
+        </m.form>
       )}
     </AnimatePresence>
   );

@@ -1,7 +1,8 @@
 'use client';
 
 import type { TrackSummary } from '@zornavo/shared';
-import { AnimatePresence, motion } from 'motion/react';
+import { AnimatePresence } from 'motion/react';
+import * as m from 'motion/react-m';
 import { ArrowRight, Clock, Loader2, Search, X } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
@@ -162,7 +163,7 @@ export function CommandPalette() {
     <AnimatePresence>
       {open && (
         <div className="fixed inset-0 z-[85] flex items-start justify-center p-0 sm:p-4 sm:pt-[12vh]">
-          <motion.div
+          <m.div
             className="absolute inset-0 bg-black/70 backdrop-blur-sm"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
@@ -170,7 +171,7 @@ export function CommandPalette() {
             onClick={close}
             aria-hidden
           />
-          <motion.div
+          <m.div
             ref={ref}
             role="dialog"
             aria-modal="true"
@@ -315,7 +316,7 @@ export function CommandPalette() {
             <div className="hidden border-t border-white/[0.08] px-4 py-2 text-xs text-fg-3 sm:block">
               {t('search.paletteHint')}
             </div>
-          </motion.div>
+          </m.div>
         </div>
       )}
     </AnimatePresence>,

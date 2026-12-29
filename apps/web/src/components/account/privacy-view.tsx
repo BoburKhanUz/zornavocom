@@ -6,7 +6,7 @@ import { AlertTriangle, ChevronRight, Download, Trash2 } from 'lucide-react';
 import Link from 'next/link';
 import { useLocale, useTranslations } from 'next-intl';
 import { useId, useState, type FormEvent } from 'react';
-import { useErrorMessage } from '@/components/auth/auth-form';
+import { useErrorMessage } from '@/components/auth/error-message';
 import { Section } from '@/components/settings/controls';
 import { PrivacySection } from '@/components/settings/privacy-section';
 import { GuestCard, SettingsPage } from '@/components/settings/settings-shell';

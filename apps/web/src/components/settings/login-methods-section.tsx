@@ -14,7 +14,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Mail, Smartphone } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { useCallback, useId, useRef, useState, type FormEvent, type ReactNode } from 'react';
-import { formatLocal, useErrorMessage } from '@/components/auth/auth-form';
+import { formatLocal, useErrorMessage } from '@/components/auth/error-message';
 import { OtpInput } from '@/components/auth/otp-input';
 import {
   AppleCredentialButton,

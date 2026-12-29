@@ -1,6 +1,7 @@
 'use client';
 
-import { MotionConfig, motion } from 'motion/react';
+import { MotionConfig } from 'motion/react';
+import * as m from 'motion/react-m';
 import { ArrowLeft } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -37,7 +38,7 @@ export function LoginView({ mode, next }: { mode: 'login' | 'register'; next?: s
           <div className="absolute inset-0 bg-[radial-gradient(80%_60%_at_20%_10%,rgb(250_204_21/0.28),transparent_60%),radial-gradient(60%_60%_at_90%_90%,rgb(245_158_11/0.22),transparent_60%)]" />
           <div className="absolute inset-0 grid -rotate-12 scale-125 grid-cols-3 gap-5 p-10 opacity-60">
             {COVERS.map((n, i) => (
-              <motion.div
+              <m.div
                 key={n}
                 initial={{ opacity: 0, y: 30 }}
                 animate={{ opacity: 1, y: 0 }}

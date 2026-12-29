@@ -18,7 +18,6 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import type { LucideIcon } from 'lucide-react';
-import { usePremiumNavLabel } from '@/components/billing/shared';
 import { CoverImage } from '@/components/ui/cover-image';
 import { Logo, LogoMark } from '@/components/ui/logo';
 import { useIsAuthed, useMyPlaylists } from '@/hooks/use-library';
@@ -80,7 +79,7 @@ function GroupLabel({ children, collapsed }: { children: string; collapsed: bool
 
 export function Sidebar() {
   const t = useTranslations('nav');
-  const premiumLabel = usePremiumNavLabel();
+  const premiumLabel = t('premium');
   const userCollapsed = useSettings((s) => s.sidebarCollapsed);
   const toggle = useSettings((s) => s.toggleSidebar);
   const authed = useIsAuthed();

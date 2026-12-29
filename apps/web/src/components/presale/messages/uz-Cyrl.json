@@ -40,7 +40,12 @@
     "redirectNote": "Тўлов тизими саҳифасига ўтасиз. Тўловдан кейин шу ерга қайтасиз ва тинглашни бошлайсиз.",
     "noProviders": "Ҳозир тўлов усуллари мавжуд эмас"
   },
-  "providers": { "click": "Click", "payme": "Payme", "uzum": "Uzum Bank", "card": "Visa / Mastercard" },
+  "providers": {
+    "click": "Click",
+    "payme": "Payme",
+    "uzum": "Uzum Bank",
+    "card": "Visa / Mastercard"
+  },
   "return": {
     "title": "Эрта тинглаш",
     "checking": "Тўлов текширилмоқда…",
@@ -56,6 +61,14 @@
     "listen": "Тинглаш",
     "back": "Эрта тинглаш саҳифасига"
   },
-  "premieres": { "title": "Премьералар", "live": "Сотувда", "soon": "Тез кунда", "from": "{amount} сўм" },
-  "errors": { "default": "Хатолик юз берди. Қайтадан уриниб кўринг.", "loginRequired": "Давом этиш учун ҳисобингизга киринг" }
+  "premieres": {
+    "title": "Премьералар",
+    "live": "Сотувда",
+    "soon": "Тез кунда",
+    "from": "{amount} сўм"
+  },
+  "errors": {
+    "default": "Хатолик юз берди. Қайтадан уриниб кўринг.",
+    "loginRequired": "Давом этиш учун ҳисобингизга киринг"
+  }
 }

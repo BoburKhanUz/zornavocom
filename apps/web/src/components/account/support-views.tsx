@@ -14,7 +14,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
 import { useId, useRef, useState, type FormEvent } from 'react';
-import { useErrorMessage } from '@/components/auth/auth-form';
+import { useErrorMessage } from '@/components/auth/error-message';
 import { SettingsPage, SettingsShell } from '@/components/settings/settings-shell';
 import { usePageChrome } from '@/components/layout/page-chrome';
 import { Button } from '@/components/ui/button';

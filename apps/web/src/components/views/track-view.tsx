@@ -2,6 +2,7 @@
 
 import { useQuery } from '@tanstack/react-query';
 import { ListPlus, MicVocal, MoreHorizontal } from 'lucide-react';
+import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { useLocale, useTranslations } from 'next-intl';
 import { useEffect, useId, useState } from 'react';
@@ -11,7 +12,6 @@ import { TrackSupporterBadge } from '@/components/presale/supporter-badge';
 import { usePageChrome } from '@/components/layout/page-chrome';
 import { ShareButton } from '@/components/social/action-buttons';
 import { WaveButton } from '@/components/oqim/wave';
-import { CommentsPanel } from '@/components/social/comments-panel';
 import { LyricsView } from '@/components/player/lyrics-view';
 import { TrackList } from '@/components/track/track-list';
 import { MediaExtras } from '@/components/video/media-extras';
@@ -36,6 +36,10 @@ import { IconButton } from '@/components/ui/icon-button';
 import { useContextMenu } from '@/stores/context-menu';
 import { isAuthed } from '@/stores/auth';
 import { useUi } from '@/stores/ui';
+
+const CommentsPanel = dynamic(() =>
+  import('@/components/social/comments-panel').then((x) => x.CommentsPanel),
+);
 
 function TrackActions({ track }: { track: TrackDetail }) {
   const t = useTranslations();
@@ -196,52 +200,57 @@ export function TrackView({ id }: { id: string }) {
               { value: 'comments' as const, label: t('social.comments') },
             ]}
           />
-          <div {...tabPanelProps(tabBase, tab)} className="mt-6 outline-none">
-            {tab === 'comments' ? (
-              <CommentsPanel trackId={data.id} />
-            ) : tab === 'lyrics' ? (
-              data.lyrics ? (
-                <div
-                  className="max-w-2xl rounded-2xl p-5 md:p-8"
-                  style={{ background: `color-mix(in srgb, ${color} 30%, #121214)` }}
-                >
-                  <LyricsView lyrics={data.lyrics} trackId={data.id} onPlayRequest={playThis} />
+          {tab !== 'credits' && (
+            <div {...tabPanelProps(tabBase, tab)} className="mt-6 outline-none">
+              {tab === 'comments' ? (
+                <CommentsPanel trackId={data.id} />
+              ) : tab === 'lyrics' ? (
+                data.lyrics ? (
+                  <div
+                    className="max-w-2xl rounded-2xl p-5 md:p-8"
+                    style={{ background: `color-mix(in srgb, ${color} 30%, #121214)` }}
+                  >
+                    <LyricsView lyrics={data.lyrics} trackId={data.id} onPlayRequest={playThis} />
+                  </div>
+                ) : (
+                  <EmptyState
+                    icon={MicVocal}
+                    title={t('track.noLyrics')}
+                    description={t('track.noLyricsHint')}
+                    className="max-w-2xl rounded-2xl bg-surface"
+                  />
+                )
+              ) : null}
+            </div>
+          )}
+          {/* Mualliflar doim HTML'da (yorliq tanlanmasa yashirin): qidiruv tizimlari ham o'qiydi. */}
+          <div
+            {...tabPanelProps(tabBase, 'credits')}
+            hidden={tab !== 'credits'}
+            className="mt-6 outline-none"
+          >
+            <dl className="max-w-2xl divide-y divide-white/[0.06] rounded-2xl bg-surface px-5">
+              {data.credits.map((c, i) => (
+                <div key={i} className="flex items-center justify-between gap-4 py-4">
+                  <dt className="text-sm text-fg-2">{t(`track.role.${c.role}`)}</dt>
+                  <dd className="truncate font-medium">{c.name}</dd>
                 </div>
-              ) : (
-                <EmptyState
-                  icon={MicVocal}
-                  title={t('track.noLyrics')}
-                  description={t('track.noLyricsHint')}
-                  className="max-w-2xl rounded-2xl bg-surface"
-                />
-              )
-            ) : (
-              <dl className="max-w-2xl divide-y divide-white/[0.06] rounded-2xl bg-surface px-5">
-                {data.credits.map((c, i) => (
-                  <div key={i} className="flex items-center justify-between gap-4 py-4">
-                    <dt className="text-sm text-fg-2">{t(`track.role.${c.role}`)}</dt>
-                    <dd className="truncate font-medium">{c.name}</dd>
-                  </div>
-                ))}
-                {data.genre && (
-                  <div className="flex items-center justify-between gap-4 py-4">
-                    <dt className="text-sm text-fg-2">{t('track.genre')}</dt>
-                    <dd>
-                      <Link
-                        href={`/genre/${data.genre.id}`}
-                        className="font-medium hover:underline"
-                      >
-                        {data.genre.name}
-                      </Link>
-                    </dd>
-                  </div>
-                )}
+              ))}
+              {data.genre && (
                 <div className="flex items-center justify-between gap-4 py-4">
-                  <dt className="text-sm text-fg-2">{t('track.released')}</dt>
-                  <dd className="font-medium">{formatDate(data.releaseDate, locale)}</dd>
+                  <dt className="text-sm text-fg-2">{t('track.genre')}</dt>
+                  <dd>
+                    <Link href={`/genre/${data.genre.id}`} className="font-medium hover:underline">
+                      {data.genre.name}
+                    </Link>
+                  </dd>
                 </div>
-              </dl>
-            )}
+              )}
+              <div className="flex items-center justify-between gap-4 py-4">
+                <dt className="text-sm text-fg-2">{t('track.released')}</dt>
+                <dd className="font-medium">{formatDate(data.releaseDate, locale)}</dd>
+              </div>
+            </dl>
           </div>
           <div className="mt-10 max-w-3xl">
             <MediaExtras kind="track" id={data.id} />

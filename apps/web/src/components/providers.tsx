@@ -1,6 +1,7 @@
 'use client';
 
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { LazyMotion } from 'motion/react';
 import { useEffect, useState, type ReactNode } from 'react';
 import { isApiError } from '@/lib/api';
 import { onMfaRequired } from '@/lib/auth/mfa';
@@ -8,6 +9,8 @@ import { setObservabilityUser } from '@/lib/observability';
 import { setClientRuntimeConfig, type RuntimeConfig } from '@/lib/runtime-config';
 import { useAuth } from '@/stores/auth';
 import { useSettings } from '@/stores/settings';
+
+const motionFeatures = () => import('@/lib/motion-features').then((m) => m.default);
 
 export function Providers({ children, runtime }: { children: ReactNode; runtime: RuntimeConfig }) {
   // Render paytida (effektdan oldin) o'rnatiladi: bolalar komponentlar API'ga murojaat qilishidan avval
@@ -47,5 +50,11 @@ export function Providers({ children, runtime }: { children: ReactNode; runtime:
   const userId = user?.id;
   useEffect(() => setObservabilityUser(userId ?? null), [userId]);
 
-  return <QueryClientProvider client={client}>{children}</QueryClientProvider>;
+  return (
+    <QueryClientProvider client={client}>
+      <LazyMotion features={motionFeatures} strict>
+        {children}
+      </LazyMotion>
+    </QueryClientProvider>
+  );
 }

@@ -111,11 +111,11 @@ describe('robots.txt / sitemap.xml', () => {
     for (const { path } of SITEMAP_PATHS) {
       expect(path).not.toBe('/search');
       expect(PRIVATE_PATHS.some((p) => path.startsWith(p))).toBe(false);
-      const dir = join(__dirname, '(main)', path === '/' ? '' : path);
-      const billing = join(__dirname, '(billing)', path);
-      expect(existsSync(join(dir, 'page.tsx')) || existsSync(join(billing, 'page.tsx')), path).toBe(
-        true,
-      );
+      const groups = ['(main)/(home)', '(main)/(browse)', '(main)/(catalog)', '(billing)'];
+      expect(
+        groups.some((g) => existsSync(join(__dirname, g, path, 'page.tsx'))),
+        path,
+      ).toBe(true);
     }
   });
 });

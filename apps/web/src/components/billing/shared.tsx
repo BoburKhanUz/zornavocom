@@ -6,7 +6,6 @@ import { useId, type ReactNode } from 'react';
 import { isApiError } from '@/lib/api/errors';
 import { useApiErrorText } from '@/lib/api/error-text';
 import { cn } from '@/lib/utils/cn';
-import { billingMessages } from './i18n';
 
 /** Tiyin → "25 000" (so'm, kasrsiz agar butun bo'lsa). O'zbek/rus: bo'sh joy, ingliz: vergul — @zornavo/shared. */
 export function useMoney() {
@@ -35,12 +34,6 @@ export function useErrorText() {
 export function usePlanName() {
   const t = useTranslations('billing.plans');
   return (code: PlanCode) => t(code);
-}
-
-/** Sidebar havolasi uchun (asosiy xabarlar provayderidan tashqarida ham ishlaydi). */
-export function usePremiumNavLabel(): string {
-  const locale = useLocale() as keyof typeof billingMessages;
-  return (billingMessages[locale] ?? billingMessages['uz-Latn']).nav.premium;
 }
 
 export function Card({

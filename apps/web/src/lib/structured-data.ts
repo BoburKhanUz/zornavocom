@@ -72,6 +72,34 @@ export function entityJsonLd<K extends EntityKind>(
       ([name, item], i) => ({ '@type': 'ListItem', position: i + 1, name, item }),
     ),
   });
+  // Musiqa va so'z mualliflari (sahifadagi "Mualliflar" ro'yxati). AI treklarda bastakor maydoni xizmat nomi bo'lishi
+  // mumkin — uni odam deb ko'rsatmaymiz.
+  const composition = (t: EntityData<'track'>): Node | undefined => {
+    const people = (role: 'music' | 'lyrics') => {
+      const list = t.credits
+        .filter((c) => c.role === role)
+        .map((c) => ({ '@type': 'Person', name: c.name }));
+      return list.length ? list : undefined;
+    };
+    const composer = t.ai ? undefined : people('music');
+    const lyricist = people('lyrics');
+    return composer || lyricist
+      ? { '@type': 'MusicComposition', name: t.title, composer, lyricist }
+      : undefined;
+  };
+  const collection = (name: string, tracks: EntityData<'album'>['tracks']): Node => ({
+    ...base('CollectionPage', data.id, name),
+    isPartOf: { '@id': `${site}/#website` },
+    mainEntity: {
+      '@type': 'ItemList',
+      numberOfItems: tracks.length,
+      itemListElement: tracks.map((t, i) => ({
+        '@type': 'ListItem',
+        position: i + 1,
+        item: trackRef(t),
+      })),
+    },
+  });
   const graph = (...nodes: Node[]) => ({ '@context': 'https://schema.org', '@graph': nodes });
 
   if (kind === 'track') {
@@ -85,6 +113,7 @@ export function entityJsonLd<K extends EntityKind>(
         datePublished: t.releaseDate ?? undefined,
         genre: t.genre?.name,
         byArtist: by(t.artists),
+        recordingOf: composition(t),
         inAlbum: t.album
           ? {
               '@type': 'MusicAlbum',
@@ -146,6 +175,12 @@ export function entityJsonLd<K extends EntityKind>(
       },
       crumbs([p.title, `${site}/playlist/${p.id}`]),
     );
+  }
+  if (kind === 'genre' || kind === 'mood') {
+    const d = data as EntityData<'genre'> | EntityData<'mood'>;
+    const tracks = 'topTracks' in d ? d.topTracks : d.tracks;
+    if (!tracks.length) return null;
+    return graph(collection(d.name, tracks), crumbs([d.name, `${site}/${kind}/${d.id}`]));
   }
   return null;
 }

@@ -5,18 +5,10 @@ import { useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
 import { AdPlayerOverlay } from '@/components/ads/ad-player-overlay';
 import { GuestGateScreen, useGuestGate } from '@/components/auth/guest-gate';
-import { LoginModal } from '@/components/auth/login-modal';
-import { MfaModal } from '@/components/auth/mfa-modal';
-import { FullPlayer } from '@/components/player/full-player';
 import { MiniPlayer, PlayerBar } from '@/components/player/player-bar';
 import { PlayerController } from '@/components/player/player-controller';
-import { ShortcutsDialog } from '@/components/player/shortcuts';
 import { RadioController } from '@/components/social/radio';
 import { OqimController } from '@/components/oqim/oqim-controller';
-import { QueuePanel } from '@/components/player/queue-panel';
-import { CreatePlaylistDialog } from '@/components/playlist/create-playlist-dialog';
-import { CommandPalette } from '@/components/search/command-palette';
-import { TrackContextMenuHost } from '@/components/track/track-menu';
 import { AppPromo } from '@/components/listener/app-promo';
 import { CookieNotice } from '@/components/legal/cookie-notice';
 import { LegalUpdateBanner } from '@/components/legal/legal-update-banner';
@@ -28,13 +20,13 @@ import { useSettings } from '@/stores/settings';
 import { useUi } from '@/stores/ui';
 import { usePlayer } from '@/stores/player-instance';
 import { Header } from './header';
+import { LazyOverlays, LazyQueuePanel } from './lazy-overlays';
 import { MobileNav } from './mobile-nav';
 import { RouteFocus } from './route-focus';
 import { Sidebar } from './sidebar';
 import { OverloadedNotice } from './overloaded-notice';
 import { Toaster } from './toaster';
 import { FreeTierSync } from '@/components/premium/free-tier-sync';
-import { PremiumUpsellSheet } from '@/components/premium/premium-upsell-sheet';
 
 export function AppShell({ children }: { children: ReactNode }) {
   const t = useTranslations('a11y');
@@ -73,28 +65,21 @@ export function AppShell({ children }: { children: ReactNode }) {
         </main>
         <SiteFooter />
       </div>
-      <QueuePanel />
+      <LazyQueuePanel />
       <PlayerBar />
       <MiniPlayer />
       <AdPlayerOverlay />
       <MobileNav />
-      <FullPlayer />
-      <LoginModal />
-      <MfaModal />
-      <CreatePlaylistDialog />
-      <CommandPalette />
-      <TrackContextMenuHost />
+      <LazyOverlays />
       <Toaster />
       <OverloadedNotice />
       <CookieNotice />
-      <ShortcutsDialog />
       <PlayerController />
       <RouteFocus />
       <RadioController />
       <OqimController />
       <PlayReporter />
       <FreeTierSync />
-      <PremiumUpsellSheet />
     </MotionConfig>
   );
 }

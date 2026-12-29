@@ -1,7 +1,8 @@
 'use client';
 
 import { useQuery } from '@tanstack/react-query';
-import { AnimatePresence, motion } from 'motion/react';
+import { AnimatePresence } from 'motion/react';
+import * as m from 'motion/react-m';
 import { ChevronDown, ListMusic, MicVocal, Disc3 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useRef } from 'react';
@@ -79,7 +80,7 @@ export function FullPlayer() {
   return (
     <AnimatePresence>
       {open && track && (
-        <motion.div
+        <m.div
           ref={ref}
           role="dialog"
           aria-modal="true"
@@ -119,7 +120,7 @@ export function FullPlayer() {
               className={`flex min-h-0 flex-col justify-end gap-6 lg:justify-center ${view !== 'cover' ? 'max-lg:hidden' : ''}`}
             >
               <div className="flex min-h-0 flex-1 items-center justify-center lg:flex-none">
-                <motion.div
+                <m.div
                   layoutId="player-cover"
                   transition={{ type: 'spring', stiffness: 300, damping: 34 }}
                   className="aspect-square w-full max-w-[min(100%,52vh,460px)] overflow-hidden rounded-xl shadow-[0_30px_80px_-20px_rgb(0_0_0/0.7)]"
@@ -131,7 +132,7 @@ export function FullPlayer() {
                     rounded="lg"
                     priority
                   />
-                </motion.div>
+                </m.div>
               </div>
               <div className="mx-auto w-full max-w-[460px]">
                 <div className="flex items-center gap-3">
@@ -217,7 +218,7 @@ export function FullPlayer() {
               <ListMusic className="size-6" aria-hidden />
             </IconButton>
           </div>
-        </motion.div>
+        </m.div>
       )}
     </AnimatePresence>
   );

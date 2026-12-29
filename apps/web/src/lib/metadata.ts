@@ -5,9 +5,11 @@ import { cookies } from 'next/headers';
 import { notFound } from 'next/navigation';
 import { presaleApi } from '@/components/presale/presale-api';
 import { seoTranslator, type SeoTranslator } from '@/components/seo/i18n';
+import { isApiError } from './api/errors';
 import { hasSessionHint } from './guest-access';
 import { localeAlternates } from './hreflang-server';
 import { loadEntity, type EntityData, type EntityKind } from './ssr/loaders';
+import { coverVariant } from './utils/cover-variants';
 import { formatDuration, yearOf } from './utils/format';
 import { safeUrl } from './utils/safe-url';
 
@@ -161,9 +163,8 @@ export function describeEntity<K extends EntityKind>(
 
 /**
  * Katalog sahifasi metama'lumotlari (server tomonda): sarlavha, tavsif, OG va canonical. Til cookie'da; har til uchun
- * `?lang=` manzili hreflang sifatida beriladi (`localeAlternates`). Obyekt yo'q bo'lsa — "sahifa yo'q" ko'rinishi va
- * `noindex` (sahifa oqim bilan berilgani uchun HTTP status 200 bo'lib qoladi);
- * API javob bermasa faqat canonical/hreflang qoladi.
+ * `?lang=` manzili hreflang sifatida beriladi (`localeAlternates`). Obyekt yo'q bo'lsa — "sahifa yo'q" va
+ * `noindex`; HTTP 404 statusini `requireEntity` (layout) beradi. API javob bermasa faqat canonical/hreflang qoladi.
  */
 export async function entityMetadata(kind: EntityKind, id: string): Promise<Metadata> {
   const locale = (await getLocale()) as Locale;
@@ -214,8 +215,13 @@ export async function presaleMetadata(id: string, label: string): Promise<Metada
       type: 'music.album',
       square: true,
     });
-  } catch {
-    return { title: label, alternates: await localeAlternates(path) };
+  } catch (e) {
+    const missing = isApiError(e) && (e.statusCode === 404 || e.statusCode === 400);
+    return {
+      title: label,
+      alternates: await localeAlternates(path),
+      ...(missing ? { robots: { index: false } } : {}),
+    };
   }
 }
 
@@ -240,7 +246,12 @@ async function og({
   index?: boolean;
 }): Promise<Metadata> {
   const url = safeUrl(image?.url);
-  const own = image && url && !url.endsWith('.svg') ? { url, alt: image.alt } : null;
+  // Worker yaratgan reliz muqovasi doim 640×640 JPEG: messenjer rasmni o'zi o'lchamasdan darhol ko'rsatadi.
+  const size =
+    (type === 'music.song' || type === 'music.album') && coverVariant(url, 640)
+      ? { width: 640, height: 640, type: 'image/jpeg' }
+      : {};
+  const own = image && url && !url.endsWith('.svg') ? { url, alt: image.alt, ...size } : null;
   const description = raw ? clipDescription(raw) : undefined;
   const alternates = await localeAlternates(path);
   return {

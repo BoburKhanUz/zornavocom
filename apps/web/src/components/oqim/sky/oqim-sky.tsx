@@ -28,8 +28,26 @@ export interface SkyProps {
 const STATIC_T = 12;
 /** Tinch holatda osmon sekin suzadi — 30 kadr yetarli (protsessor va batareya tejaladi); ijroda to'liq tezlik. */
 const IDLE_FRAME_MS = 1000 / 30 - 2;
-/** Birinchi kadr darhol chiziladi, harakat esa sahifa yuklanib bo'shagach boshlanadi. */
+/** WebGL (shader kompilyatsiyasi) sahifa yuklanib, brauzer bo'shagach ishga tushadi; ungacha CSS gradient ko'rinadi. */
 const IDLE_START_TIMEOUT_MS = 2500;
+
+/** `load` dan keyingi birinchi bo'sh payt. Qaytgan funksiya — bekor qilish. Safari'da requestIdleCallback yo'q. */
+function whenIdle(run: () => void): () => void {
+  let idle: number | undefined;
+  let timer: number | undefined;
+  const wait = () => {
+    if (window.requestIdleCallback)
+      idle = window.requestIdleCallback(run, { timeout: IDLE_START_TIMEOUT_MS });
+    else timer = window.setTimeout(run, 300);
+  };
+  if (document.readyState === 'complete') wait();
+  else window.addEventListener('load', wait, { once: true });
+  return () => {
+    window.removeEventListener('load', wait);
+    if (idle !== undefined) window.cancelIdleCallback(idle);
+    window.clearTimeout(timer);
+  };
+}
 
 /**
  * "Kayfiyat osmoni": to'liq maydonli WebGL osmon. Hero ko'rinmasa yoki tab yashirin bo'lsa render to'xtaydi,
@@ -48,6 +66,8 @@ export function OqimSky({
   const reduce = useReducedMotion() ?? false;
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [fallback, setFallback] = useState(false);
+  const [armed, setArmed] = useState(false);
+  const [drawn, setDrawn] = useState(false);
   const target = useRef({
     palette: blendSkyPalette(skyKey, playing ? cover : null),
     mix: playing ? 1 : 0,
@@ -62,9 +82,16 @@ export function OqimSky({
   frameCb.current = onFrame;
   const redraw = useRef<(() => void) | null>(null);
 
+  // Ijro boshlansa kutilmaydi: osmon musiqa bilan birga jonlanadi.
+  useEffect(() => {
+    if (armed) return;
+    if (playing) return setArmed(true);
+    return whenIdle(() => setArmed(true));
+  }, [armed, playing]);
+
   useEffect(() => {
     const canvas = canvasRef.current;
-    if (!canvas) return;
+    if (!canvas || !armed) return;
     const r: SkyRenderer | null = createSkyRenderer(canvas);
     if (!r) {
       setFallback(true);
@@ -133,17 +160,17 @@ export function OqimSky({
       });
       frameCb.current?.(spec, st.level);
     };
-    let drawn = 0;
+    let shown = 0;
     const loop = (now: number) => {
-      if (target.current.mix > 0 || st.mix > 0.02 || now - drawn >= IDLE_FRAME_MS) {
-        drawn = now;
+      if (target.current.mix > 0 || st.mix > 0.02 || now - shown >= IDLE_FRAME_MS) {
+        shown = now;
         frame(now);
       }
       raf = visible ? requestAnimationFrame(loop) : 0;
     };
     const start = () => {
       if (reduce) return frame(0, true);
-      if (!raf && visible && ready) {
+      if (!raf && visible) {
         last = -1;
         raf = requestAnimationFrame(loop);
       }
@@ -177,18 +204,10 @@ export function OqimSky({
       setFallback(true);
     };
     canvas.addEventListener('webglcontextlost', onLost);
-    let ready = false;
     frame(performance.now(), reduce);
-    const go = () => {
-      ready = true;
-      start();
-    };
-    // Safari'da requestIdleCallback yo'q — qisqa kutish.
-    const idle = window.requestIdleCallback?.(go, { timeout: IDLE_START_TIMEOUT_MS });
-    const timer = idle === undefined ? window.setTimeout(go, 300) : undefined;
+    setDrawn(true);
+    start();
     return () => {
-      if (idle !== undefined) window.cancelIdleCallback(idle);
-      window.clearTimeout(timer);
       stop();
       ro.disconnect();
       io.disconnect();
@@ -197,7 +216,7 @@ export function OqimSky({
       redraw.current = null;
       r.dispose();
     };
-  }, [reduce, audio, quality]);
+  }, [armed, reduce, audio, quality]);
 
   // Harakatsiz rejimda palitra/holat o'zgarsa — bitta kadr qayta chiziladi.
   useEffect(() => {
@@ -211,17 +230,23 @@ export function OqimSky({
       className={cn('pointer-events-none absolute inset-0 overflow-hidden', className)}
       data-sky={skyKey}
     >
-      {fallback ? (
-        <div
-          className="absolute inset-0 transition-[background] duration-700"
-          data-testid="oqim-sky-fallback"
-          style={{
-            background: `radial-gradient(70% 80% at 30% 20%, ${p.glow}99, transparent 60%), radial-gradient(70% 80% at 80% 60%, ${p.wave}aa, transparent 65%), radial-gradient(50% 60% at 55% 45%, ${p.accent}55, transparent 70%), ${p.base}`,
-            opacity: paused ? 0.6 : 1,
-          }}
+      <div
+        className="absolute inset-0 transition-[background] duration-700"
+        data-testid="oqim-sky-fallback"
+        style={{
+          background: `radial-gradient(70% 80% at 30% 20%, ${p.glow}99, transparent 60%), radial-gradient(70% 80% at 80% 60%, ${p.wave}aa, transparent 65%), radial-gradient(50% 60% at 55% 45%, ${p.accent}55, transparent 70%), ${p.base}`,
+          opacity: paused ? 0.6 : 1,
+        }}
+      />
+      {!fallback && (
+        <canvas
+          ref={canvasRef}
+          className={cn(
+            'absolute inset-0 size-full transition-opacity duration-700',
+            drawn ? 'opacity-100' : 'opacity-0',
+          )}
+          data-testid="oqim-sky"
         />
-      ) : (
-        <canvas ref={canvasRef} className="absolute inset-0 size-full" data-testid="oqim-sky" />
       )}
     </div>
   );

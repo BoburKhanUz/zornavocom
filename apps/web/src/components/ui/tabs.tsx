@@ -1,6 +1,6 @@
 'use client';
 
-import { motion } from 'motion/react';
+import * as m from 'motion/react-m';
 import { useId, useRef, type KeyboardEvent } from 'react';
 import { cn } from '@/lib/utils/cn';
 
@@ -65,7 +65,7 @@ export function Tabs<T extends string>({
             )}
           >
             {active && (
-              <motion.span
+              <m.span
                 layoutId={`${base}-pill`}
                 className="absolute inset-0 rounded-full bg-accent"
                 transition={{ type: 'spring', stiffness: 500, damping: 38 }}

@@ -23,6 +23,12 @@ const track = {
   album: { id: 'al1', title: 'Bahor' },
   genre: { name: 'Estrada' },
   releaseDate: '2026-05-01',
+  ai: false,
+  credits: [
+    { role: 'performer', name: 'Rayhon' },
+    { role: 'music', name: 'Bastakor' },
+    { role: 'lyrics', name: 'Shoir' },
+  ],
 };
 type Graph = { '@graph': Array<Record<string, unknown>> };
 
@@ -40,6 +46,34 @@ describe('JSON-LD', () => {
     const items = g[1]!.itemListElement as Array<{ position: number; name: string }>;
     expect(items.map((i) => i.position)).toEqual([1, 2, 3]);
     expect(items[1]!.name).toBe('Rayhon');
+  });
+
+  it('mualliflar: musiqa va soʻz muallifi; AI trekda bastakor odam deb koʻrsatilmaydi', () => {
+    const work = (t: object) =>
+      (entityJsonLd('track', t as never, ctx) as Graph)['@graph'][0]!.recordingOf;
+    const lyricist = [{ '@type': 'Person', name: 'Shoir' }];
+    expect(work(track)).toMatchObject({
+      '@type': 'MusicComposition',
+      composer: [{ '@type': 'Person', name: 'Bastakor' }],
+      lyricist,
+    });
+    const ai = work({ ...track, ai: true }) as Record<string, unknown>;
+    expect(ai.composer).toBeUndefined();
+    expect(ai.lyricist).toEqual(lyricist);
+    expect(work({ ...track, credits: [] })).toBeUndefined();
+  });
+
+  it('janr: CollectionPage ichida treklar roʻyxati; boʻsh janrda belgi yoʻq', () => {
+    const genre = { id: 'g1', name: 'Estrada', topTracks: [track], albums: [], playlists: [] };
+    const g = (entityJsonLd('genre', genre as never, ctx) as Graph)['@graph'];
+    expect(g[0]).toMatchObject({
+      '@type': 'CollectionPage',
+      mainEntity: {
+        numberOfItems: 1,
+        itemListElement: [{ position: 1, item: { '@type': 'MusicRecording' } }],
+      },
+    });
+    expect(entityJsonLd('genre', { ...genre, topTracks: [] } as never, ctx)).toBeNull();
   });
 
   it("foydalanuvchi matni skript tegini yopa olmaydi, JSON esa o'qiladi", () => {

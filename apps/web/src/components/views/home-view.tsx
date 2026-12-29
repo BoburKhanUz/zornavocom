@@ -1,7 +1,7 @@
 'use client';
 
 import { useQuery } from '@tanstack/react-query';
-import { motion } from 'motion/react';
+import * as m from 'motion/react-m';
 import { Music2 } from 'lucide-react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
@@ -86,7 +86,7 @@ function Premiere({ premiere }: { premiere: NonNullable<HomeFeed['premiere']> })
             </Link>
           </div>
         </div>
-        <motion.div
+        <m.div
           initial={{ opacity: 0, rotate: -4, y: 10 }}
           animate={{ opacity: 1, rotate: -2, y: 0 }}
           transition={{ type: 'spring', stiffness: 120, damping: 18, delay: 0.1 }}
@@ -96,12 +96,11 @@ function Premiere({ premiere }: { premiere: NonNullable<HomeFeed['premiere']> })
             <CoverImage
               src={album.coverUrl}
               alt=""
-              priority
               className="w-56 shadow-[0_30px_60px_-15px_rgb(0_0_0/0.8)] ring-1 ring-white/10 lg:w-72"
               rounded="lg"
             />
           </Link>
-        </motion.div>
+        </m.div>
       </div>
     </section>
   );
@@ -227,8 +226,8 @@ export function HomeView({ greeting, heading }: { greeting: Greeting; heading: s
           )}
           {data.newReleases.length > 0 && (
             <Shelf title={t('home.newReleases')}>
-              {data.newReleases.map((a, i) => (
-                <ReleaseCard key={a.id} album={a} priority={i < 4} />
+              {data.newReleases.map((a) => (
+                <ReleaseCard key={a.id} album={a} />
               ))}
             </Shelf>
           )}

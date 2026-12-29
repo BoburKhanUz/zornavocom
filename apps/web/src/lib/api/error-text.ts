@@ -1,6 +1,6 @@
 'use client';
 
-import { firstValidationCode, isKnownApiErrorCode, isValidationCodeValue } from '@zornavo/shared';
+import { firstValidationCode, isValidationCodeValue } from '@zornavo/shared';
 import { useTranslations } from 'next-intl';
 import { isApiError } from './errors';
 
@@ -18,8 +18,8 @@ export function useApiErrorText() {
       const code = firstValidationCode(e.details);
       if (code) return v(code);
     }
-    if (!isKnownApiErrorCode(e.code)) return null;
-    return t.has(e.code) ? t(e.code) : null;
+    // Faqat ma'lum kodlar (`X_Y`) qidiriladi; lug'at matnlari sahifa bilan keladi, jadvalning o'zi JavaScript'ga kirmaydi.
+    return /^[A-Z0-9_]+$/.test(e.code) && t.has(e.code) ? t(e.code) : null;
   };
 }
 

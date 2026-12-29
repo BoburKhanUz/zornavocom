@@ -1,6 +1,7 @@
 'use client';
 
-import { AnimatePresence, motion } from 'motion/react';
+import { AnimatePresence } from 'motion/react';
+import * as m from 'motion/react-m';
 import {
   ArrowDown,
   ArrowUp,
@@ -354,7 +355,7 @@ export function TrackContextMenuHost() {
       {open && track && (
         <>
           {isSheet && (
-            <motion.div
+            <m.div
               key="scrim"
               className="fixed inset-0 z-[90] bg-black/60"
               initial={{ opacity: 0 }}
@@ -363,7 +364,7 @@ export function TrackContextMenuHost() {
               aria-hidden
             />
           )}
-          <motion.div
+          <m.div
             key="menu"
             ref={ref}
             role="menu"
@@ -388,7 +389,7 @@ export function TrackContextMenuHost() {
               <div className="mx-auto mb-2 mt-1 h-1 w-10 rounded-full bg-white/20" aria-hidden />
             )}
             <MenuBody track={track} onClose={close} />
-          </motion.div>
+          </m.div>
         </>
       )}
     </AnimatePresence>,

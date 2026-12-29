@@ -35,7 +35,7 @@ import { useAuth } from '@/stores/auth';
 import { useUi } from '@/stores/ui';
 import { usePublicSettings } from '@/lib/listener-config';
 import { PlanComparison } from '@/components/premium/plan-comparison';
-import { TrialBanner } from '@/components/premium/premium-upsell-sheet';
+import { TrialBanner } from '@/components/premium/trial-banner';
 import { billingApi, isSafeRedirect } from './billing-api';
 import { newIdempotencyKey, useErrorText, useMoney, usePlanName } from './shared';
 
