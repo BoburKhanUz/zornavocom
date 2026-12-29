@@ -196,6 +196,7 @@ function mock(): ReleaseUploadApi {
             composer: _co,
             lyricist: _ly,
             featuredArtistIds: _f,
+            artistShares: _s,
             ...d
           } = p as NonNullable<typeof tracks>[number];
           return { ...byId.get(p.id)!, ...d };

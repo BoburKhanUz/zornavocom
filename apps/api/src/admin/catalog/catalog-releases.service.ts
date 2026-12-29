@@ -10,9 +10,11 @@ import type {
 import type { FastifyRequest } from 'fastify';
 import type { z } from 'zod';
 import { AuditService } from '../../audit/audit.service';
+import { replaceTrackSplits } from '../../catalog/track-splits';
 import { Errors } from '../../common/errors/app-exception';
 import type { AuthUser } from '../../common/security/auth-user';
 import { PrismaService } from '../../prisma/prisma.service';
+import { PermissionService } from '../../rbac/permission.service';
 import { StudioReleasesService, normIsrc } from '../../studio/releases/studio-releases.service';
 import { StudioUploadsService } from '../../studio/uploads/studio-uploads.service';
 import { diffOf, slugify } from '../common/admin-view.util';
@@ -27,6 +29,14 @@ export function scheduledAt(releaseDate: string | null, now = new Date()): strin
   return new Date(at) > now ? at : null;
 }
 
+type ArtistShare = NonNullable<ReleaseBody['tracks'][number]['artistShares']>[number];
+
+/** Ulush faqat shu qo'shiqni aytganlarga beriladi. */
+function assertSharesOfPerformers(shares: ArtistShare[] | undefined, performers: string[]): void {
+  if (shares?.some((s) => !performers.includes(s.artistId)))
+    throw Errors.badRequest('SPLIT_HOLDER_NOT_FOUND', "Ulush faqat qo'shiqni aytganlarga beriladi");
+}
+
 /** Admin reliz yuklashi: studiya relizi bilan bir xil qoidalar (`StudioReleasesService`), lekin bitta so'rovda. */
 @Injectable()
 export class CatalogReleasesService {
@@ -38,6 +48,7 @@ export class CatalogReleasesService {
     private readonly uploads: StudioUploadsService,
     private readonly audit: AuditService,
     private readonly jobs: JobQueueService,
+    private readonly permissions: PermissionService,
   ) {}
 
   /** Yangi artist sahifasi: tasdiqlanmagan va `isClaimable` — haqiqiy artist keyin o'z sahifasini so'rab olishi mumkin. */
@@ -87,23 +98,28 @@ export class CatalogReleasesService {
     if (!artist) throw Errors.notFound('Artist topilmadi');
     if (body.tracks.some((t) => t.featuredArtistIds?.includes(body.artistId)))
       throw Errors.badRequest('FEATURED_IS_PRIMARY', "Asosiy artist ishtirokchi bo'la olmaydi");
+    for (const t of body.tracks)
+      assertSharesOfPerformers(t.artistShares, [body.artistId, ...(t.featuredArtistIds ?? [])]);
+    if (body.tracks.some((t) => t.artistShares?.length)) await this.assertMaySplit(user);
     const assetIds = [body.coverUploadId, ...body.tracks.map((t) => t.audioUploadId)];
     if (new Set(assetIds).size !== assetIds.length)
       throw Errors.badRequest('DUPLICATE_UPLOAD', "Bitta fayl ikki marta ko'rsatilgan");
     const aiAudio = body.tracks.filter((t) => t.ai).map((t) => t.audioUploadId);
-    const tracks: StudioTrackInput[] = body.tracks.map(({ ai: _ai, ...t }) => {
-      const credits = t.credits ?? [];
-      return {
-        ...t,
-        language: body.language,
-        credits: credits.some((c) => c.role === 'performer')
-          ? credits
-          : [
-              { role: 'performer' as const, name: artist.name, artistId: body.artistId },
-              ...credits,
-            ],
-      };
-    });
+    const tracks: StudioTrackInput[] = body.tracks.map(
+      ({ ai: _ai, artistShares: _shares, ...t }) => {
+        const credits = t.credits ?? [];
+        return {
+          ...t,
+          language: body.language,
+          credits: credits.some((c) => c.role === 'performer')
+            ? credits
+            : [
+                { role: 'performer' as const, name: artist.name, artistId: body.artistId },
+                ...credits,
+              ],
+        };
+      },
+    );
     const draft = await this.releases.create(
       user,
       {
@@ -137,12 +153,23 @@ export class CatalogReleasesService {
           data: { isAi: true },
         });
       const res = await this.releases.submit(user, draft.id, req);
+      // Yuborilgandan keyin: ulushi bor trekning qoralamasini o'chirib bo'lmaydi (FK).
+      for (const t of body.tracks)
+        if (t.artistShares?.length)
+          await this.createShares(draft.id, t.audioUploadId, t.artistShares);
       await this.audit.log({
         actorUserId: user.id,
         action: 'catalog.release.create',
         entityType: 'album',
         entityId: draft.id,
-        meta: { artistId: body.artistId, tracks: tracks.length, rightsConfirmed: true },
+        meta: {
+          artistId: body.artistId,
+          tracks: tracks.length,
+          rightsConfirmed: true,
+          ...(body.tracks.some((t) => t.artistShares?.length)
+            ? { shares: body.tracks.map((t) => t.artistShares ?? []) }
+            : {}),
+        },
       });
       return res;
     } catch (err) {
@@ -154,6 +181,7 @@ export class CatalogReleasesService {
   /** Tahrirlash sahifasi: hamma o'zgarish bitta tranzaksiyada, har biri tarixga (`entity_changes`) yoziladi. */
   async updateRelease(id: string, body: AdminReleaseUpdate, user: AuthUser) {
     let featured: string[] = [];
+    if (body.tracks?.some((t) => t.artistShares)) await this.assertMaySplit(user);
     try {
       featured = await this.prisma.$transaction((tx) => this.writeRelease(tx, id, body, user), {
         timeout: 30_000,
@@ -268,6 +296,8 @@ export class CatalogReleasesService {
           track.id,
           await this.writeFeatured(tx, track.id, item.featuredArtistIds, featured),
         );
+      if (item?.artistShares)
+        await record('track', track.id, await this.writeShares(tx, track, item.artistShares));
     }
     if (body.tracks) data.explicit = explicit;
 
@@ -362,6 +392,69 @@ export class CatalogReleasesService {
       featuredArtists: {
         from: old.map((a) => a.artist.name).join(', ') || null,
         to: ids.map((x) => names.get(x)).join(', ') || null,
+      },
+    };
+  }
+
+  /** Daromad ulushi pul qarori: platforma ulushini belgilaydigan ruxsat bilan bir xil. */
+  private async assertMaySplit(user: AuthUser): Promise<void> {
+    if (!(await this.permissions.has(user, 'royalty.approve'))) throw Errors.forbidden();
+  }
+
+  private async createShares(albumId: string, audioAssetId: string, shares: ArtistShare[]) {
+    await this.prisma.$transaction(async (tx) => {
+      const track = await tx.track.findFirstOrThrow({
+        where: { audioAssetId, releaseTracks: { some: { albumId } } },
+        select: { id: true, rightsHolderType: true },
+      });
+      await this.writeShares(tx, track, shares);
+    });
+  }
+
+  /** Birga aytganlar orasida daromad ulushi. Leyblga tegishli yozuv puli leyblniki — bu yerdan bo'linmaydi. */
+  private async writeShares(
+    tx: Prisma.TransactionClient,
+    track: { id: string; rightsHolderType: string },
+    shares: ArtistShare[],
+  ): Promise<ReturnType<typeof diffOf>> {
+    const [performers, open] = await Promise.all([
+      tx.trackArtist.findMany({
+        where: { trackId: track.id },
+        select: { artistId: true, artist: { select: { name: true } } },
+      }),
+      tx.trackRightsSplit.findMany({
+        where: { trackId: track.id, validTo: null },
+        orderBy: { id: 'asc' },
+        include: { artist: { select: { name: true } } },
+      }),
+    ]);
+    if (track.rightsHolderType === 'label' || open.some((s) => s.holderType === 'label'))
+      throw Errors.forbidden(
+        "Daromad bo'linishini faqat huquq egasi (leybl) o'zgartira oladi",
+        'SPLIT_OWNER_REQUIRED',
+      );
+    assertSharesOfPerformers(
+      shares,
+      performers.map((p) => p.artistId),
+    );
+    const key = (l: { artistId: string | null; shareBps: number }[]) =>
+      l
+        .map((s) => `${s.artistId}:${s.shareBps}`)
+        .sort()
+        .join();
+    if (key(open) === key(shares)) return {};
+    await replaceTrackSplits(
+      tx,
+      track.id,
+      shares.map((s) => ({ holderType: 'artist' as const, ...s })),
+    );
+    const names = new Map(performers.map((p) => [p.artistId, p.artist.name]));
+    const show = (l: { name?: string; bps: number }[]) =>
+      l.map((s) => `${s.name ?? '?'} ${s.bps / 100}%`).join(', ') || null;
+    return {
+      artistShares: {
+        from: show(open.map((s) => ({ name: s.artist?.name, bps: s.shareBps }))),
+        to: show(shares.map((s) => ({ name: names.get(s.artistId), bps: s.shareBps }))),
       },
     };
   }

@@ -1,6 +1,7 @@
 import type { AdminReleaseUpdate, ReleaseDetail } from '@zornavo/shared';
 import type { ReleaseInfo, ReleaseLang, TrackInfo } from '@/components/release-form';
 import { errorCode } from '../errors';
+import { commonRoster, featuredIds, rosterKey, rosterOf, toShares, type Roster } from '../roster';
 
 /**
  * Yangi muqova bir necha soniya qayta ishlanadi: API tayyor bo'lguncha `COVER_NOT_READY` qaytaradi.
@@ -25,6 +26,7 @@ export async function saveWhenCoverReady<T>(
 export type EditTrack = TrackInfo & { id: string };
 export interface ReleaseForm {
   info: ReleaseInfo;
+  roster: Roster;
   tracks: EditTrack[];
 }
 
@@ -34,7 +36,12 @@ export function formFromRelease(r: ReleaseDetail): ReleaseForm {
       .filter((c) => c.role === role)
       .map((c) => c.name)
       .join(', ');
+  const rosters = r.tracks.map((t) => rosterOf(r, t));
+  const roster = commonRoster(rosters) ?? {
+    artists: [{ ...r.primaryArtist, percent: '100' }],
+  };
   return {
+    roster,
     info: {
       title: r.title,
       type: r.type,
@@ -43,7 +50,7 @@ export function formFromRelease(r: ReleaseDetail): ReleaseForm {
       date: r.releaseDate ?? '',
       copyright: r.copyrightLine ?? '',
     },
-    tracks: r.tracks.map((t) => ({
+    tracks: r.tracks.map((t, i) => ({
       id: t.id,
       title: t.title,
       isrc: t.isrc ?? '',
@@ -51,10 +58,16 @@ export function formFromRelease(r: ReleaseDetail): ReleaseForm {
       lyricist: names(t, 'lyricist'),
       explicit: t.explicit,
       ai: t.ai ?? false,
-      featured: t.featuredArtists ?? [],
+      own: rosterKey(rosters[i]!) === rosterKey(roster) ? null : rosters[i]!,
     })),
   };
 }
+
+const sharesKey = (r: Roster) =>
+  toShares(r)
+    .map((s) => `${s.artistId}:${s.shareBps}`)
+    .sort()
+    .join();
 
 const plainIsrc = (v: string) => v.trim().toUpperCase().replace(/-/g, '');
 
@@ -63,6 +76,8 @@ export function releasePatch(
   was: ReleaseForm,
   now: ReleaseForm,
   coverUploadId?: string | null,
+  /** Daromad foizini oʻzgartirish ruxsati bor (`royalty.approve`). */
+  canShare = true,
 ): AdminReleaseUpdate {
   const p: AdminReleaseUpdate = {};
   const a = was.info;
@@ -82,8 +97,13 @@ export function releasePatch(
     if (plainIsrc(t.isrc) !== plainIsrc(o.isrc)) d.isrc = plainIsrc(t.isrc);
     for (const k of ['composer', 'lyricist'] as const) if (t[k].trim() !== o[k]) d[k] = t[k].trim();
     for (const k of ['explicit', 'ai'] as const) if (t[k] !== o[k]) d[k] = t[k];
-    const ids = t.featured.map((a) => a.id);
-    if (ids.join() !== o.featured.map((a) => a.id).join()) d.featuredArtistIds = ids;
+    const ro = o.own ?? was.roster;
+    const rn = t.own ?? now.roster;
+    const ids = featuredIds(rn);
+    if (ids.join() !== featuredIds(ro).join()) d.featuredArtistIds = ids;
+    // Qulflangan ulush (leybl, boshqa odam) tegilmaydi; umumiy tarkibdan ham koʻchmaydi
+    if (!ro.locked && !rn.locked && canShare && sharesKey(rn) !== sharesKey(ro))
+      d.artistShares = toShares(rn);
     return d;
   });
   const moved = now.tracks.some((t, i) => t.id !== was.tracks[i]?.id);

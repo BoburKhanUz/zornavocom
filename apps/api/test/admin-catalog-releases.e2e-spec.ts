@@ -395,6 +395,110 @@ describe('Admin reliz yuklash', () => {
     });
   });
 
+  it('duet: daromad foizi saqlanadi, almashadi va bekor qilinadi; eski ulush tarixda qoladi', async () => {
+    const [a, b, stranger] = [await artist('Duet A'), await artist('Duet B'), await artist('Yot')];
+    const money = await fx.staff(
+      '+998903000304',
+      'catalog.read',
+      'catalog.write',
+      'royalty.approve',
+    );
+    const half = [
+      { artistId: a, shareBps: 5000 },
+      { artistId: b, shareBps: 5000 },
+    ];
+    const audio = await upload('audio');
+    const body = await release(a, {
+      title: 'Duet',
+      tracks: [{ title: 'Duet', audioUploadId: audio, featuredArtistIds: [b], artistShares: half }],
+    });
+    // Pul ulushi alohida ruxsat; begona artistga va 100% bo'lmagan ulush o'tmaydi — hech narsa yaratilmaydi
+    const n = await fx.prisma.album.count();
+    expect((await post('/releases', body)).statusCode).toBe(403);
+    const withShares = (artistShares: object[]) => ({
+      ...body,
+      tracks: [{ ...body.tracks[0], featuredArtistIds: [b], artistShares }],
+    });
+    expect((await post('/releases', withShares([half[0]!]), money.at)).statusCode).toBe(400);
+    const alien = await post(
+      '/releases',
+      withShares([half[0]!, { artistId: stranger, shareBps: 5000 }]),
+      money.at,
+    );
+    expect(alien.json().code).toBe('SPLIT_HOLDER_NOT_FOUND');
+    expect(await fx.prisma.album.count()).toBe(n);
+
+    // Fayllarni yuklagan xodimning o'zi yuboradi
+    const mine = async (kind: 'audio' | 'cover') => {
+      const id = await upload(kind);
+      await fx.prisma.mediaAsset.update({
+        where: { id },
+        data: { uploadedById: money.userId },
+      });
+      return id;
+    };
+    const ok = await post(
+      '/releases',
+      {
+        ...body,
+        coverUploadId: await mine('cover'),
+        tracks: [
+          {
+            title: 'Duet',
+            audioUploadId: await mine('audio'),
+            featuredArtistIds: [b],
+            artistShares: half,
+          },
+        ],
+      },
+      money.at,
+    );
+    expect(ok.statusCode).toBe(201);
+    const id = ok.json().release.id;
+    const trackId = ok.json().release.tracks[0].id;
+    const open = async () =>
+      (
+        await fx.prisma.trackRightsSplit.findMany({
+          where: { trackId, validTo: null },
+          orderBy: { shareBps: 'desc' },
+        })
+      ).map((s) => [s.artistId, s.shareBps]);
+    expect(await open()).toEqual(expect.arrayContaining(half.map((s) => [s.artistId, 5000])));
+    const patch = (track: object, at = money.at) =>
+      http({
+        method: 'PATCH',
+        url: `/admin/catalog/releases/${id}`,
+        headers: bearer(at),
+        payload: { tracks: [{ id: trackId, ...track }] },
+      });
+    const seventy = [
+      { artistId: a, shareBps: 7000 },
+      { artistId: b, shareBps: 3000 },
+    ];
+    expect((await patch({ artistShares: seventy }, cat.at)).statusCode).toBe(403);
+    const r = await patch({ artistShares: seventy });
+    expect(r.statusCode).toBe(200);
+    expect(r.json().tracks[0].splits).toHaveLength(2);
+    expect(await open()).toEqual([
+      [a, 7000],
+      [b, 3000],
+    ]);
+    const log = await fx.prisma.entityChange.findFirstOrThrow({
+      where: { entityId: trackId },
+      orderBy: { createdAt: 'desc' },
+    });
+    expect(log.diff).toEqual({
+      artistShares: { from: 'Duet A 50%, Duet B 50%', to: 'Duet A 70%, Duet B 30%' },
+    });
+    // Ishtirokchi olinib, ulush unda qolsa — hech narsa saqlanmaydi
+    expect((await patch({ featuredArtistIds: [], artistShares: seventy })).json().code).toBe(
+      'SPLIT_HOLDER_NOT_FOUND',
+    );
+    expect((await patch({ featuredArtistIds: [], artistShares: [] })).statusCode).toBe(200);
+    expect(await open()).toEqual([]);
+    expect(await fx.prisma.trackRightsSplit.count({ where: { trackId } })).toBe(4);
+  });
+
   it("sana: kelajak — rejalashtiriladi, o'tgan sana — faqat ko'rsatiladi", async () => {
     const artistId = await artist('Sana Artist');
     const future = await post(

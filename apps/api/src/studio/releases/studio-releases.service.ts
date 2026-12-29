@@ -17,6 +17,7 @@ import { randomBytes } from 'node:crypto';
 import { AuditService } from '../../audit/audit.service';
 import { replaceFeaturedArtists } from '../../catalog/featured-artists';
 import { ReleaseService } from '../../catalog/release.service';
+import { replaceTrackSplits } from '../../catalog/track-splits';
 import { Errors } from '../../common/errors/app-exception';
 import { requestMeta } from '../../common/http/request-meta';
 import { CatalogInvalidationService } from '../../discovery/common/catalog-invalidation.service';
@@ -990,27 +991,7 @@ export class StudioReleasesService {
       ]);
       if (ac !== artistIds.length || lc !== labelIds.length)
         throw Errors.badRequest('SPLIT_HOLDER_NOT_FOUND', 'Huquq egasi topilmadi');
-      const now = new Date();
-      const open = await tx.trackRightsSplit.findMany({ where: { trackId, validTo: null } });
-      for (const s of open) {
-        // Bir xil millisekundda yaratilgan oynani yopib bo'lmaydi (valid_to > valid_from); bunday holatda 1 ms keyin.
-        const closeAt = s.validFrom >= now ? new Date(s.validFrom.getTime() + 1) : now;
-        await tx.trackRightsSplit.update({ where: { id: s.id }, data: { validTo: closeAt } });
-      }
-      const from = open.reduce(
-        (max, s) => (s.validFrom >= max ? new Date(s.validFrom.getTime() + 1) : max),
-        now,
-      );
-      await tx.trackRightsSplit.createMany({
-        data: body.splits.map((s) => ({
-          trackId,
-          holderType: s.holderType,
-          artistId: s.artistId ?? null,
-          labelId: s.labelId ?? null,
-          shareBps: s.shareBps,
-          validFrom: from,
-        })),
-      });
+      await replaceTrackSplits(tx, trackId, body.splits);
     });
     await this.log(user, req, 'studio.release.track.splits', trackId, {
       albumId,

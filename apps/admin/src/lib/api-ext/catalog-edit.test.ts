@@ -33,6 +33,8 @@ describe('saveWhenCoverReady', () => {
 
 describe('releasePatch', () => {
   const was = formFromRelease({
+    primaryArtist: { id: 'm', name: 'Asosiy' },
+    publisherLabel: null,
     title: 'Bahor',
     type: 'single',
     genreId: 'g1',
@@ -68,7 +70,12 @@ describe('releasePatch', () => {
     now.info.date = '';
     now.tracks.reverse();
     now.tracks[1]!.composer = '';
-    now.tracks[0]!.featured = [{ id: 'f1', name: 'Rayhon' }];
+    now.tracks[0]!.own = {
+      artists: [
+        { id: 'm', name: 'Asosiy', percent: '100' },
+        { id: 'f1', name: 'Rayhon', percent: '0' },
+      ],
+    };
     expect(releasePatch(was, now, 'c1')).toEqual({
       title: 'Yoz',
       coverUploadId: 'c1',
