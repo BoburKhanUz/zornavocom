@@ -15,6 +15,8 @@ const video = (
   source: 'upload',
   processing: 'ready',
   processingError: null,
+  publishPending: false,
+  replacement: null,
   youtubeVideoId: null,
   thumbnailUrl: null,
   durationSec: 214,
@@ -130,6 +132,15 @@ export function mockVideos(): StudioVideo[] {
       processingError: 'UNSUPPORTED_VIDEO_CODEC',
       durationSec: null,
       createdAt: '2026-12-21T18:00:00Z',
+    }),
+    video({
+      id: 'vid-6',
+      title: 'Oqshom (rasmiy klip)',
+      status: 'scheduled',
+      processing: 'processing',
+      publishPending: true,
+      durationSec: null,
+      createdAt: '2026-12-23T08:00:00Z',
     }),
   ];
 }

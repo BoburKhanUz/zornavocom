@@ -1,5 +1,6 @@
 'use client';
 
+import type { TrackSummary } from '@zornavo/shared';
 import { useQuery } from '@tanstack/react-query';
 import * as m from 'motion/react-m';
 import { Music2 } from 'lucide-react';
@@ -23,9 +24,9 @@ import { useDominantColor } from '@/hooks/use-dominant-color';
 import { PremieresShelf } from '@/components/presale/premieres-shelf';
 import { useIsAuthed } from '@/hooks/use-library';
 import { api } from '@/lib/api';
-import type { HomeFeed } from '@/lib/api/schemas';
+import type { HomeBlock, HomeFeed, HomeItem } from '@/lib/api/schemas';
+import { HomeBanners } from '@/components/home/home-banners';
 import { qk } from '@/lib/query-keys';
-import { cn } from '@/lib/utils/cn';
 
 type Greeting = 'morning' | 'afternoon' | 'evening' | 'night';
 
@@ -145,11 +146,177 @@ function HomeVideos() {
   ) : null;
 }
 
-export function HomeView({ greeting, heading }: { greeting: Greeting; heading: string }) {
-  const t = useTranslations();
-  const authed = useIsAuthed();
+/** Bo'lim turi bo'yicha tarkib: admin bo'limi bo'lsa o'zining elementlari, bo'lmasa odatiy ro'yxat. */
+function legacyItems(feed: HomeFeed, type: HomeBlock['type']): HomeItem[] {
+  switch (type) {
+    case 'hero_banner':
+      return feed.banners.map((banner) => ({ kind: 'banner', banner }));
+    case 'trending':
+      return feed.trending.map((track) => ({ kind: 'track', track }));
+    case 'new_releases':
+      return feed.newReleases.map((album) => ({ kind: 'album', album }));
+    case 'editorial_playlists':
+      return feed.collections.map((playlist) => ({ kind: 'playlist', playlist }));
+    case 'artists':
+      return feed.popularArtists.map((artist) => ({ kind: 'artist', artist }));
+    case 'genres':
+      return feed.genres.map((genre) => ({ kind: 'genre', genre }));
+    default:
+      return [];
+  }
+}
+
+function TrackSection({
+  id,
+  title,
+  href,
+  tracks,
+}: {
+  id: string;
+  title: string;
+  href?: string;
+  tracks: TrackSummary[];
+}) {
+  return (
+    <section aria-labelledby={id}>
+      <SectionHeader title={title} href={href} id={id} />
+      <div className="grid gap-x-8 xl:grid-cols-2">
+        <TrackList
+          tracks={tracks.slice(0, 5)}
+          source="recommendation"
+          showAlbum={false}
+          contextId={`home-${id}`}
+          label={title}
+        />
+        <TrackList
+          tracks={tracks.slice(5, 10)}
+          source="recommendation"
+          showAlbum={false}
+          contextId={`home-${id}-2`}
+          label={title}
+          renderIndex={(_t, i) => i + 6}
+          className="max-xl:hidden"
+        />
+      </div>
+    </section>
+  );
+}
+
+function Block({ feed, block }: { feed: HomeFeed; block: HomeBlock }) {
+  const t = useTranslations('home');
   const chartsOn = useFlag('listener.charts');
   const moodsOn = useFlag('listener.moods');
+  const { type, sectionId } = block;
+  if (type === 'premieres') return feed.premiere && <Premiere premiere={feed.premiere} />;
+  if (type === 'recommendations') return <RecommendationsSections />;
+  if (type === 'moods') return moodsOn && <MoodsSection />;
+
+  const items = sectionId
+    ? (feed.sections.find((s) => s.id === sectionId)?.items ?? [])
+    : legacyItems(feed, type);
+  const of = <K extends HomeItem['kind']>(kind: K) =>
+    items.filter((i): i is Extract<HomeItem, { kind: K }> => i.kind === kind);
+  if (type === 'videos' && !items.length) return <HomeVideos />;
+  if (type === 'charts')
+    return (
+      chartsOn &&
+      of('chart').map(({ chart }, i) => (
+        <TrackSection
+          key={i}
+          id={`chart-${sectionId}-${i}`}
+          title={chart.title}
+          href="/charts"
+          tracks={chart.top}
+        />
+      ))
+    );
+
+  const standard = {
+    hero_banner: t('banners'),
+    trending: t('trending'),
+    new_releases: t('newReleases'),
+    editorial_playlists: t('collections'),
+    artists: t('popularArtists'),
+    genres: t('browseGenres'),
+    videos: t('videos'),
+    custom: t('banners'),
+  }[type];
+  const title = block.title ?? standard;
+  const id = sectionId ?? type;
+  const tracks = of('track').map((i) => i.track);
+  const genres = of('genre').map((i) => i.genre);
+  const cards = items.flatMap((i) =>
+    i.kind === 'album'
+      ? [<ReleaseCard key={i.album.id} album={i.album} />]
+      : i.kind === 'playlist'
+        ? [<PlaylistCard key={i.playlist.id} playlist={i.playlist} />]
+        : i.kind === 'artist'
+          ? [<ArtistCard key={i.artist.id} artist={i.artist} />]
+          : [],
+  );
+  return (
+    <>
+      <HomeBanners banners={of('banner').map((i) => i.banner)} />
+      {tracks.length > 0 && (
+        <TrackSection
+          id={id}
+          title={title}
+          href={type === 'trending' && chartsOn ? '/charts' : undefined}
+          tracks={tracks}
+        />
+      )}
+      {cards.length > 0 && <Shelf title={title}>{cards}</Shelf>}
+      <VideoRow title={title} videos={of('video').map((i) => i.video)} id={`videos-${id}`} />
+      {genres.length > 0 && (
+        <section aria-labelledby="genres-home">
+          <SectionHeader title={title} href="/genres" id="genres-home" />
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-5">
+            {genres.slice(0, 8).map((g) => (
+              <GenreTile key={g.id} genre={g} />
+            ))}
+          </div>
+        </section>
+      )}
+    </>
+  );
+}
+
+/** Admin tartib sozlamagan bo'lsa — shu odatiy tartib. */
+const DEFAULT_BLOCKS: HomeBlock[] = (
+  [
+    'hero_banner',
+    'premieres',
+    'recommendations',
+    'trending',
+    'new_releases',
+    'videos',
+    'editorial_playlists',
+    'artists',
+    'genres',
+    'moods',
+  ] as const
+).map((type) => ({ type, sectionId: null, title: null }));
+
+function HomeBlocks({ feed }: { feed: HomeFeed }) {
+  const authed = useIsAuthed();
+  const blocks = feed.blocks ?? DEFAULT_BLOCKS;
+  // Tezkor tanlov, "Erta tinglash" va reklama — banner/premyeradan keyin turadi (admin tartibidan qat'i nazar).
+  const head = blocks.findIndex((b) => b.type !== 'hero_banner' && b.type !== 'premieres');
+  const split = head < 0 ? blocks.length : head;
+  const draw = (b: HomeBlock) => <Block key={b.sectionId ?? b.type} feed={feed} block={b} />;
+  return (
+    <>
+      {blocks.slice(0, split).map(draw)}
+      {authed && <QuickPicks feed={feed} />}
+      <PremieresShelf />
+      <AdBanner />
+      {blocks.slice(split).map(draw)}
+    </>
+  );
+}
+
+export function HomeView({ greeting, heading }: { greeting: Greeting; heading: string }) {
+  const t = useTranslations();
   const oqimOn = useFlag('listener.oqim');
   const { data, isLoading, isError, refetch } = useQuery({ queryKey: qk.home, queryFn: api.home });
 
@@ -183,7 +350,9 @@ export function HomeView({ greeting, heading }: { greeting: Greeting; heading: s
         !data.trending.length &&
         !data.newReleases.length &&
         !data.collections.length &&
-        !data.popularArtists.length ? (
+        !data.popularArtists.length &&
+        !data.banners.length &&
+        !data.sections.length ? (
         <EmptyState
           icon={Music2}
           title={t('home.empty')}
@@ -192,75 +361,7 @@ export function HomeView({ greeting, heading }: { greeting: Greeting; heading: s
         />
       ) : (
         <>
-          {data.premiere && <Premiere premiere={data.premiere} />}
-          {authed && <QuickPicks feed={data} />}
-          <PremieresShelf />
-          <AdBanner />
-          <RecommendationsSections />
-          {data.trending.length > 0 && (
-            <section aria-labelledby="trending">
-              <SectionHeader
-                title={t('home.trending')}
-                href={chartsOn ? '/charts' : undefined}
-                id="trending"
-              />
-              <div className="grid gap-x-8 xl:grid-cols-2">
-                <TrackList
-                  tracks={data.trending.slice(0, 5)}
-                  source="recommendation"
-                  showAlbum={false}
-                  contextId="home-trending"
-                  label={t('home.trending')}
-                />
-                <TrackList
-                  tracks={data.trending.slice(5, 10)}
-                  source="recommendation"
-                  showAlbum={false}
-                  contextId="home-trending-2"
-                  label={t('home.trending')}
-                  renderIndex={(_t, i) => i + 6}
-                  className="max-xl:hidden"
-                />
-              </div>
-            </section>
-          )}
-          {data.newReleases.length > 0 && (
-            <Shelf title={t('home.newReleases')}>
-              {data.newReleases.map((a) => (
-                <ReleaseCard key={a.id} album={a} />
-              ))}
-            </Shelf>
-          )}
-          <HomeVideos />
-          {data.collections.length > 0 && (
-            <Shelf title={t('home.collections')}>
-              {data.collections.map((p) => (
-                <PlaylistCard key={p.id} playlist={p} />
-              ))}
-            </Shelf>
-          )}
-          {data.popularArtists.length > 0 && (
-            <Shelf title={t('home.popularArtists')}>
-              {data.popularArtists.map((a) => (
-                <ArtistCard key={a.id} artist={a} />
-              ))}
-            </Shelf>
-          )}
-          {data.genres.length > 0 && (
-            <section aria-labelledby="genres-home">
-              <SectionHeader title={t('home.browseGenres')} href="/genres" id="genres-home" />
-              <div
-                className={cn(
-                  'grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-5',
-                )}
-              >
-                {data.genres.slice(0, 8).map((g) => (
-                  <GenreTile key={g.id} genre={g} />
-                ))}
-              </div>
-            </section>
-          )}
-          {moodsOn && <MoodsSection />}
+          <HomeBlocks feed={data} />
         </>
       )}
     </div>

@@ -457,6 +457,8 @@ export function mockApi(): StudioApi {
         status: 'draft',
         processing: yt ? 'ready' : 'pending',
         processingError: null,
+        publishPending: false,
+        replacement: null,
         youtubeVideoId: yt,
         thumbnailUrl: yt ? `https://i.ytimg.com/vi/${yt}/hqdefault.jpg` : null,
         durationSec: null,
@@ -489,6 +491,21 @@ export function mockApi(): StudioApi {
       if (!editable(v.status)) return mockError(409, 'VIDEO_NOT_EDITABLE', 'Not editable');
       if (v.processing === 'failed') return mockError(409, 'VIDEO_PROCESSING_FAILED', 'Failed');
       Object.assign(v, { status: 'in_review', moderationNote: null });
+      return mockDelay({ ...v }, 500);
+    },
+    replaceVideoFile: async (id) => {
+      const v = await findVideo(id);
+      if (v.status === 'in_review') return mockError(409, 'VIDEO_NOT_EDITABLE', 'Not editable');
+      const live = !editable(v.status);
+      if (!live && v.processing !== 'ready')
+        Object.assign(v, { processing: 'processing', processingError: null });
+      else
+        v.replacement = {
+          state: live ? 'in_review' : 'processing',
+          fileName: 'clip-v2.mp4',
+          error: null,
+          requestedAt: new Date().toISOString(),
+        };
       return mockDelay({ ...v }, 500);
     },
     deleteVideo: async (id) => {

@@ -132,15 +132,14 @@ export class OtpService {
 
     // Kirish va artistni biriktirish kodi avval Telegram botga (raqamini botda tasdiqlaganlarga); bo'lmasa yoki qayta so'ralsa — SMS.
     // Bog'lash va step-up kodlari doim SMS: ular aynan SIM karta egaligini tasdiqlaydi. Javob bir xil (kanal aytilmaydi).
-    if (
-      (purpose === 'login' || purpose === 'artist_link') &&
-      (await this.telegram.send(phone, code, {
-        ttlSeconds: limits.ttlSeconds,
-        userAgent: meta.userAgent,
-        artistName: opts.artistName,
-      }))
-    )
-      return { retryAfterSec: 60, expiresInSec: limits.ttlSeconds };
+    const sent = { retryAfterSec: 60, expiresInSec: limits.ttlSeconds };
+    const viaTelegram = purpose === 'login' || purpose === 'artist_link';
+    const tgOpts = {
+      ttlSeconds: limits.ttlSeconds,
+      userAgent: meta.userAgent,
+      artistName: opts.artistName,
+    };
+    if (viaTelegram && (await this.telegram.send(phone, code, tgOpts))) return sent;
 
     // Matn SmsService.sendOtp'da (sms-text.ts: 4 til, `sms_text_policy.forceLatinOtp`); logga kod yashirilib yoziladi.
     // Biriktirishda `userId` — xodim, kodni oladigan odam emas: til raqam egasidan olinadi.
@@ -152,9 +151,14 @@ export class OtpService {
           })
         )?.locale
       : null;
-    await this.sms.sendOtp(phone, code, { otpCodeId: otp.id, purpose, locale });
-
-    return { retryAfterSec: 60, expiresInSec: limits.ttlSeconds };
+    try {
+      await this.sms.sendOtp(phone, code, { otpCodeId: otp.id, purpose, locale });
+    } catch (err) {
+      // SMS ishlamayapti (sozlanmagan, budjet tugagan, provayder yiqilgan): botga ulangan odam baribir kira olsin.
+      if (!viaTelegram || !(await this.telegram.send(phone, code, { ...tgOpts, smsFailed: true })))
+        throw err;
+    }
+    return sent;
   }
 
   /** Kodni tekshiradi va ishlatilgan deb belgilaydi. Muvaffaqiyatli bo'lsa otp_codes.id qaytaradi. */

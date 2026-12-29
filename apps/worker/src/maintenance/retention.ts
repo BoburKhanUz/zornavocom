@@ -199,12 +199,19 @@ export class RetentionService {
    * Fayllarni tozalash:
    * 1) yuklanmay qolgan (pending_upload, muddati o'tgan) va rad etilgan (failed) yuklamalar;
    * 2) almashtirilgan variantlar (`deleted`, 1 kundan eski) — CDN'dagi HLS papkalari/rasmlar, keyin qatorlar;
-   * 3) uploads bucket'dagi DB'da yozuvi yo'q yetim obyektlar.
+   * 3) almashtirilgan klip asl fayllari (`metadata.replacedAt`, 1 kundan eski) — obyekt, HLS papkasi va qator;
+   * 4) uploads bucket'dagi DB'da yozuvi yo'q yetim obyektlar.
    */
   async staleUploadsGc(dryRun = false): Promise<Record<string, number>> {
     const { staleUploadHours } = await this.settings.get('retention_policy');
     const cut = hours(staleUploadHours);
-    const out = { abandoned: 0, rejected: 0, purgedVariants: 0, orphanObjects: 0 };
+    const out = {
+      abandoned: 0,
+      rejected: 0,
+      purgedVariants: 0,
+      purgedVideoFiles: 0,
+      orphanObjects: 0,
+    };
 
     const abandoned = await this.prisma.mediaAsset.findMany({
       where: {
@@ -275,6 +282,28 @@ export class RetentionService {
         }),
       ]);
       this.metrics.retentionRows.inc({ table: 'media_assets', action: 'purge' }, retired.length);
+    }
+
+    const replaced = await this.prisma.mediaAsset.findMany({
+      where: {
+        status: 'deleted',
+        kind: 'video_original',
+        deletedAt: { lt: days(1) },
+        metadata: { path: ['replacedAt'], not: Prisma.AnyNull },
+        videoOriginals: { none: {} },
+      },
+      select: { id: true, bucket: true, storageKey: true },
+      take: 200,
+    });
+    out.purgedVideoFiles = replaced.length;
+    if (!dryRun) {
+      for (const a of replaced) {
+        await this.storage.deletePrefix(this.storage.buckets.media, `hls/v/${a.id}/`);
+        await this.storage.delete(a.bucket, a.storageKey);
+        await this.prisma.mediaAsset.deleteMany({ where: { id: a.id, status: 'deleted' } });
+      }
+      if (replaced.length)
+        this.metrics.retentionRows.inc({ table: 'media_assets', action: 'purge' }, replaced.length);
     }
 
     // Yetim obyektlar (yuklash URL'i olinib, asset yozuvi yo'q bo'lgan yoki allaqachon ko'chirilgan).

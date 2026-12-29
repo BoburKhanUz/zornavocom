@@ -7,6 +7,8 @@ export function loginErrorMessage(
   r:
     | Exclude<LoginResult, { kind: 'ok' | 'mfa_required' }>
     | Extract<OtpRequestResult, { kind: 'rate_limited' | 'error' }>,
+  /** Bot sozlangan bo'lsa SMS ishlamaganda Telegram tugmasi aytiladi. */
+  opts: { telegramBot?: string | null } = {},
 ): string {
   switch (r.kind) {
     case 'invalid_code':
@@ -33,6 +35,11 @@ export function loginErrorMessage(
         case 'INVALID_GOOGLE_TOKEN':
         case 'INVALID_TELEGRAM_AUTH':
           return t('auth.providerFailed');
+        case 'SMS_UNAVAILABLE':
+        case 'SMS_SEND_FAILED':
+        case 'SMS_BUDGET_EXCEEDED':
+          if (opts.telegramBot) return t('auth.smsUseTelegram');
+          return apiErrorText(r.code) ?? t('errors.generic');
         default:
           return apiErrorText(r.code) ?? t('errors.generic');
       }

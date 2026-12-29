@@ -569,6 +569,19 @@ export function mockGapsApi(persona: () => Persona): StudioGapsApi {
         300,
       );
     },
+    searchArtists: async (q) =>
+      mockDelay(
+        ['Dilnoza Karim', 'Sardor Tohir', 'Nur Band', 'Madina Aliyeva', 'DJ Oybek']
+          .map((name, i) => ({
+            id: mid(900 + i),
+            name,
+            slug: `mock-${i}`,
+            avatarUrl: null,
+            verified: i % 2 === 0,
+          }))
+          .filter((a) => a.name.toLowerCase().includes(q.trim().toLowerCase())),
+        300,
+      ),
     claims: async () => mockDelay([...claims]),
     createClaim: async (body) => {
       if (claims.some((c) => c.artistId === body.artistId && c.status === 'pending'))

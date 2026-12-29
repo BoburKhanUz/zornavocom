@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import { isVideoFileBusy, videoFileNotices } from '@zornavo/shared';
 import {
+  canReplaceFile,
   canSubmit,
   clampRingtoneRange,
   defaultRingtoneRange,
@@ -19,6 +21,49 @@ describe('kliplar va ringtonlar yordamchilari', () => {
     expect(canSubmit({ status: 'published', processing: 'ready' }, 'video')).toBe(false);
     expect(canSubmit({ status: 'draft', processing: 'processing' }, 'ringtone')).toBe(false);
     expect(canSubmit({ status: 'rejected', processing: 'ready' }, 'ringtone')).toBe(true);
+  });
+
+  it("klip faylini almashtirish: faqat yuklangan klip; ko'rib chiqilayotganida yo'q", () => {
+    const r = (state: 'processing' | 'in_review' | 'failed') => ({
+      state,
+      fileName: null,
+      error: null,
+      requestedAt: '2026-12-01T00:00:00Z',
+    });
+    const v = { source: 'upload' as const, status: 'published' as const, replacement: null };
+    expect(canReplaceFile(v)).toBe(true);
+    expect(canReplaceFile({ ...v, status: 'draft' })).toBe(true);
+    expect(canReplaceFile({ ...v, replacement: r('failed') })).toBe(true);
+    expect(canReplaceFile({ ...v, replacement: r('in_review') })).toBe(false);
+    expect(canReplaceFile({ ...v, status: 'in_review' })).toBe(false);
+    expect(canReplaceFile({ ...v, status: 'taken_down' })).toBe(false);
+    expect(canReplaceFile({ ...v, source: 'youtube' })).toBe(false);
+    // yangi fayl tayyor bo'lguncha qoralama yuborilmaydi
+    expect(
+      canSubmit({ status: 'draft', processing: 'ready', replacement: r('processing') }, 'video'),
+    ).toBe(false);
+  });
+
+  it('fayl ogohlantirishlari va avtomatik yangilanish', () => {
+    expect(videoFileNotices({ status: 'published', processing: 'ready' })).toEqual([]);
+    expect(
+      videoFileNotices({ status: 'scheduled', processing: 'processing', publishPending: true }),
+    ).toEqual(['publishPending']);
+    expect(videoFileNotices({ status: 'scheduled', processing: 'failed' })).toEqual([
+      'publishBlocked',
+    ]);
+    expect(videoFileNotices({ status: 'draft', processing: 'failed' })).toEqual([]);
+    expect(
+      videoFileNotices({
+        status: 'published',
+        processing: 'ready',
+        replacement: { state: 'in_review' },
+      }),
+    ).toEqual(['replaceInReview']);
+    expect(isVideoFileBusy({ processing: 'ready' })).toBe(false);
+    expect(isVideoFileBusy({ processing: 'ready', replacement: { state: 'processing' } })).toBe(
+      true,
+    );
   });
 
   it('vaqt formati va kiritish', () => {

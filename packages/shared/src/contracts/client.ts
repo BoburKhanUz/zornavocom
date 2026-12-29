@@ -11,6 +11,7 @@ import { AUDIO_QUALITIES, LOCALES, PLAY_SOURCES } from '../enums';
 import {
   CHART_PERIODS,
   DOWNLOAD_STATUSES,
+  HOME_SECTION_TYPES,
   NOTIFICATION_TYPES,
   PUSH_PROVIDERS,
 } from '../domain-enums';
@@ -148,7 +149,46 @@ export const clientPlaylistDetailSchema = clientPlaylistSummarySchema.extend({
 });
 export type ClientPlaylistDetail = z.infer<typeof clientPlaylistDetailSchema>;
 
-export const clientHomeFeedSchema = z.object({
+export const clientHomeBannerSchema = z.object({
+  id: z.string(),
+  title: z.string(),
+  subtitle: z.string().nullable(),
+  imageUrl: z.string().nullable(),
+  target: z
+    .object({ type: z.enum(['track', 'album', 'video', 'playlist', 'artist']), id: z.string() })
+    .nullable(),
+});
+export type ClientHomeBanner = z.infer<typeof clientHomeBannerSchema>;
+
+export const clientHomeBlockSchema = z.object({
+  type: z.enum(HOME_SECTION_TYPES),
+  sectionId: z.string().nullable(),
+  title: z.string().nullable(),
+});
+export type ClientHomeBlock = z.infer<typeof clientHomeBlockSchema>;
+
+export const clientHomeItemSchema = z.discriminatedUnion('kind', [
+  z.object({ kind: z.literal('track'), track: trackSummarySchema }),
+  z.object({ kind: z.literal('album'), album: albumSummarySchema }),
+  z.object({ kind: z.literal('artist'), artist: artistSummarySchema }),
+  z.object({ kind: z.literal('playlist'), playlist: clientPlaylistSummarySchema }),
+  z.object({ kind: z.literal('genre'), genre: clientGenreSchema }),
+  z.object({ kind: z.literal('mood'), mood: clientGenreSchema }),
+  z.object({ kind: z.literal('banner'), banner: clientHomeBannerSchema }),
+  z.object({ kind: z.literal('video'), video: videoSummarySchema }),
+  z.object({
+    kind: z.literal('chart'),
+    chart: z.object({ title: z.string(), top: z.array(trackSummarySchema) }),
+  }),
+]);
+export type ClientHomeItem = z.infer<typeof clientHomeItemSchema>;
+
+const clientHomeSectionSchema = z.object({
+  id: z.string(),
+  items: z.array(clientHomeItemSchema),
+});
+
+const clientHomeFeedShape = z.object({
   premiere: z
     .object({ album: albumSummarySchema, tagline: z.string(), description: z.string() })
     .nullable(),
@@ -157,7 +197,16 @@ export const clientHomeFeedSchema = z.object({
   collections: z.array(clientPlaylistSummarySchema),
   popularArtists: z.array(artistSummarySchema),
   genres: z.array(clientGenreSchema).default([]),
+  /** Admin bannerlari (eski API'da yo'q). */
+  banners: z.array(clientHomeBannerSchema).catch([]).default([]),
+  /** Admin sozlagan tartib; `null` — odatiy ko'rinish. Buzilgan bo'lsa ham bosh sahifa odatiy holda ochiladi. */
+  blocks: z.array(clientHomeBlockSchema).nullable().catch(null).default(null),
+  sections: z.array(clientHomeSectionSchema).catch([]).default([]),
 });
+/** Tartib sozlanmagan bo'lsa `sections` yuqori maydonlarning nusxasi — sahifani og'irlashtirmasin deb tashlanadi. */
+export const clientHomeFeedSchema = clientHomeFeedShape.transform((f) =>
+  f.blocks ? f : { ...f, sections: [] },
+);
 export type ClientHomeFeed = z.infer<typeof clientHomeFeedSchema>;
 
 export const clientGenreDetailSchema = clientGenreSchema.extend({
@@ -210,7 +259,7 @@ export const clientStreamInfoSchema = z.object({
   /** Reklama navbati keldi (server `ad_frequency_tracks` bo'yicha hisoblaydi): klient avval audio reklama qo'yadi. */
   adDue: z.boolean().optional(),
   /**
-   * Erta tinglash (premyeradan oldin) yoki `stream_key_token_mode = all`: AES kalit so'roviga `x-zn-key-token`
+   * Mobil ilovaga har doim; saytga — erta tinglash (premyeradan oldin) yoki `stream_key_token_mode = all`: AES kalit so'roviga `x-zn-key-token`
    * sarlavhasida yuboriladigan qisqa muddatli token (foydalanuvchi + sessiya + qurilma + trek). docs/PRESALE.md.
    */
   keyToken: z.object({ token: z.string(), expiresAt: z.string() }).optional(),

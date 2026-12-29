@@ -178,12 +178,33 @@ export function DiscoverWeeklyCard() {
 }
 
 /** Bosh sahifa: shaxsiy tavsiyalar (faqat kirganda), haftalik kashfiyot va kayfiyatlar. */
-export function HomeSocialSections({ cardSize, width }: { cardSize: number; width: number }) {
+/** `part` — admin tartibida tavsiyalar va kayfiyatlar alohida joyda turishi mumkin; berilmasa ikkalasi ketma-ket. */
+export function HomeSocialSections({
+  cardSize,
+  width,
+  part,
+}: {
+  cardSize: number;
+  width: number;
+  part?: 'recommendations' | 'moods';
+}) {
   const { t } = useSocialT();
   const authed = useAuth((s) => s.status === 'authed');
   const rec = useRecommendations();
-  const moodsOn = useFlag('listener.moods');
+  const moodsOn = useFlag('listener.moods') && part !== 'recommendations';
   const moods = useMoods(moodsOn);
+  const moodsBlock =
+    moodsOn && moods.data && moods.data.length > 0 ? (
+      <>
+        <SectionHeader title={t('moods')} />
+        <HorizontalList
+          data={moods.data}
+          keyOf={(m) => m.id}
+          renderItem={(m) => <MoodTile mood={m} width={Math.min(width * 0.42, 200)} />}
+        />
+      </>
+    ) : null;
+  if (part === 'moods') return moodsBlock;
   return (
     <>
       {authed ? <DiscoverWeeklyCard /> : null}
@@ -214,16 +235,7 @@ export function HomeSocialSections({ cardSize, width }: { cardSize: number; widt
           />
         </>
       ) : null}
-      {moodsOn && moods.data && moods.data.length > 0 ? (
-        <>
-          <SectionHeader title={t('moods')} />
-          <HorizontalList
-            data={moods.data}
-            keyOf={(m) => m.id}
-            renderItem={(m) => <MoodTile mood={m} width={Math.min(width * 0.42, 200)} />}
-          />
-        </>
-      ) : null}
+      {moodsBlock}
     </>
   );
 }

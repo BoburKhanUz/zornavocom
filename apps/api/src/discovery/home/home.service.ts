@@ -20,6 +20,7 @@ import { PopularityService } from '../../recommendations/popularity.service';
 import { RecommendationsService } from '../../recommendations/recommendations.service';
 import { SettingsService } from '../../settings/settings.service';
 import { ArtistExtrasService } from '../artists/artist-extras.service';
+import { PLAYABLE_VIDEO_WHERE } from '../../media-extras/video-lifecycle';
 import { VideosReadService } from '../../media-extras/videos-read.service';
 import { CatalogReadService, PLAYLIST_INCLUDE, pickI18n } from '../common/catalog-read.service';
 import { DiscoveryCacheService } from '../common/discovery-cache.service';
@@ -130,7 +131,10 @@ export class HomeService {
     private readonly videos: VideosReadService,
   ) {}
 
-  private async layout(viewer: Viewer, now: Date): Promise<SectionDef[]> {
+  private async layout(
+    viewer: Viewer,
+    now: Date,
+  ): Promise<{ defs: SectionDef[]; rest: HomeSectionType[] | null }> {
     const all = await this.prisma.homeLayoutSection.findMany({
       where: {
         AND: [
@@ -157,11 +161,13 @@ export class HomeService {
         !r.platforms?.length ||
         (viewer.platform !== undefined && r.platforms.includes(viewer.platform)),
     );
-    const anyConfigured =
-      rows.length > 0 ||
-      (await this.prisma.homeLayoutSection.count({ where: { isActive: true } })) > 0;
-    if (anyConfigured) {
-      return rows.map((r) => {
+    const { defaultLayout: types } = await this.settings.get('home_config');
+    // Yashirilganlari ham: admin o'chirib qo'ygan tur "sozlanmagan" hisoblanib qaytib chiqmasin.
+    const known = await this.prisma.homeLayoutSection.findMany({
+      select: { type: true, isActive: true },
+    });
+    if (known.some((k) => k.isActive)) {
+      const defs = rows.map((r) => {
         const parsed = homeSectionConfigJsonSchema.safeParse(r.config ?? {});
         if (!parsed.success)
           this.logger.warn(
@@ -175,9 +181,14 @@ export class HomeService {
           config: parsed.success ? parsed.data : {},
         };
       });
+      // `videos` standart ro'yxatda yo'q (klient kliplarni o'zi so'raydi), lekin tartibda o'rni bo'lsin.
+      const all = [...new Set<HomeSectionType>([...types, 'videos'])];
+      return { defs, rest: all.filter((t) => !known.some((k) => k.type === t)) };
     }
-    const { defaultLayout: types } = await this.settings.get('home_config');
-    return types.map((type) => ({ id: type, type, titleI18n: null, config: {} }));
+    return {
+      defs: types.map((type) => ({ id: type, type, titleI18n: null, config: {} })),
+      rest: null,
+    };
   }
 
   async home(viewer: Viewer): Promise<HomeFeed> {
@@ -240,7 +251,7 @@ export class HomeService {
     now: Date,
   ): Promise<HomeFeed & { recLimits: Record<string, number> }> {
     const { defaultLimit } = await this.settings.get('home_config');
-    const defs = await this.layout(viewer, now);
+    const { defs, rest } = await this.layout(viewer, now);
     const sections: HomeFeedSection[] = [];
     let premiere: HomeFeed['premiere'] = null;
     const recLimits: Record<string, number> = {};
@@ -275,6 +286,28 @@ export class HomeService {
       sections
         .find((s) => s.type === type)
         ?.items.filter((i): i is Extract<HomeItem, { kind: K }> => i.kind === kind) ?? [];
+    const configuredBanners = pick('hero_banner', 'banner').map((i) => i.banner);
+    // Admin tartib tuzgan, lekin "Bannerlar" bo'limini qo'shmagan — bannerlar baribir ko'rinadi (yashirilsa — yo'q).
+    const banners =
+      configuredBanners.length || !rest?.includes('hero_banner')
+        ? configuredBanners
+        : (await this.banners(['hero', 'banner'], defaultLimit, viewer, now)).flatMap((i) =>
+            i.kind === 'banner' ? [i.banner] : [],
+          );
+    const blocks: HomeFeed['blocks'] = rest && [
+      ...(rest.includes('hero_banner')
+        ? [{ type: 'hero_banner' as const, sectionId: null, title: null }]
+        : []),
+      ...sections.map((s) => {
+        // Faqat shu tildagi nom: tarjimasi yozilmagan bo'lsa boshqa tildagisi emas, standart sarlavha chiqadi.
+        const own = defs.find((d) => d.id === s.id)?.titleI18n as
+          Partial<Record<string, string>> | null | undefined;
+        return { type: s.type, sectionId: s.id, title: own?.[viewer.locale]?.trim() || null };
+      }),
+      ...rest
+        .filter((type) => type !== 'hero_banner')
+        .map((type) => ({ type, sectionId: null, title: null })),
+    ];
     // Moslik maydonlari: layoutda bo'lmasa ham mavjud ekranlar bo'sh qolmasin.
     const trending = pick('trending', 'track').map((i) => i.track);
     const newReleases = pick('new_releases', 'album').map((i) => i.album);
@@ -298,6 +331,8 @@ export class HomeService {
         : await this.artists.popularArtists(defaultLimit),
       genres: genres.length ? genres : await this.genres.genres(viewer),
       sections,
+      banners,
+      blocks,
       recLimits,
     };
   }
@@ -379,16 +414,19 @@ export class HomeService {
         continue;
       // Maqsad ko'rinmasa (o'chirilgan, hududda yopiq, explicit) — banner ko'rsatilmaydi.
       let title: string | null = null;
+      let subtitle: string | null = null;
       let fallbackImage: string | null = null;
       if (r.targetType === 'track') {
         const [t] = await this.read.tracksByIds([r.targetId], viewer);
         if (!t) continue;
         title = t.title;
+        subtitle = t.artists.map((a) => a.name).join(', ');
         fallbackImage = t.coverUrl;
       } else if (r.targetType === 'album') {
         const [a] = await this.read.albumsByIds([r.targetId], viewer);
         if (!a) continue;
         title = a.title;
+        subtitle = a.artists.map((x) => x.name).join(', ');
         fallbackImage = a.coverUrl;
       } else if (r.targetType === 'artist') {
         const [a] = await this.read.artistsByIds([r.targetId]);
@@ -402,7 +440,12 @@ export class HomeService {
         fallbackImage = p.coverUrl;
       } else {
         const v = await this.prisma.video.findFirst({
-          where: { id: r.targetId, deletedAt: null, status: 'published' },
+          where: {
+            id: r.targetId,
+            deletedAt: null,
+            status: 'published',
+            ...PLAYABLE_VIDEO_WHERE,
+          },
           select: { title: true },
         });
         if (!v) continue;
@@ -411,7 +454,7 @@ export class HomeService {
       const banner: HomeBannerItem = {
         id: r.id,
         title: pickI18n(r.titleI18n, viewer.locale, title ?? ''),
-        subtitle: r.subtitleI18n ? pickI18n(r.subtitleI18n, viewer.locale, '') || null : null,
+        subtitle: (r.subtitleI18n && pickI18n(r.subtitleI18n, viewer.locale, '')) || subtitle,
         imageUrl:
           (r.imageAssetId ? this.read.url(images.get(r.imageAssetId)) : null) ?? fallbackImage,
         target: { type: r.targetType, id: r.targetId },

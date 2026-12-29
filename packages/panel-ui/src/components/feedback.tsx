@@ -188,14 +188,17 @@ export function StepUpProvider({
   method = 'totp',
   mock,
   onRequest,
-  skipActions,
+  onlyActions,
   children,
 }: {
   verify: (code: string, action: string) => Promise<boolean>;
   verifyRecovery?: (code: string, action: string) => Promise<boolean>;
   method?: StepUpMethod;
-  /** Qayta tasdiqlashsiz bajariladigan amallar (server ham talab qilmaydi — `RoutineStepUp`). */
-  skipActions?: readonly string[];
+  /**
+   * Berilsa — oldindan faqat shu amallarda so'raladi. Qolganlarida qaror serverniki: u `STEP_UP_REQUIRED` qaytarsa
+   * dialog ochiladi va so'rov takrorlanadi.
+   */
+  onlyActions?: readonly string[];
   mock?: boolean;
   onRequest?: (action: string) => void;
   children: ReactNode;
@@ -212,7 +215,7 @@ export function StepUpProvider({
 
   const require: StepUpFn = useCallback(
     (action, force = false) => {
-      if (skipActions?.includes(action)) return Promise.resolve(true);
+      if (!force && onlyActions && !onlyActions.includes(action)) return Promise.resolve(true);
       if (!force && Date.now() < validUntil.current) return Promise.resolve(true);
       if (force) validUntil.current = 0;
       // Oldingi ochiq so'rov bo'lsa, u bekor qilinadi (bitta dialog).
@@ -226,7 +229,7 @@ export function StepUpProvider({
         setOpen(true);
       });
     },
-    [onRequest, skipActions],
+    [onRequest, onlyActions],
   );
 
   const switchMode = (next: StepUpEntryMode) => {

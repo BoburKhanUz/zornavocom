@@ -374,6 +374,10 @@ export function createMockServer(opts: MockServerOptions = {}) {
       collections: COLLECTIONS.map(({ trackIds: _t, ...c }) => c),
       popularArtists: ARTISTS,
       genres: GENRES,
+      // Mock suratlari (vizual baseline) o'zgarmasin: bannerlar komponent testlarida tekshiriladi.
+      banners: [],
+      blocks: null,
+      sections: [],
     };
   }
 

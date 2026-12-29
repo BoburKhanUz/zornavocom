@@ -52,6 +52,7 @@ const MAP: Partial<Record<Field, (s: PlatformSettings) => SettingChange>> = {
   minPayoutUzs: (s) => ({ key: 'payout_min_amount_minor', value: s.minPayoutUzs * 100 }),
   guestAccessWeb: (s) => ({ key: 'guest_access_web', value: s.guestAccessWeb }),
   guestAccessMobile: (s) => ({ key: 'guest_access_mobile', value: s.guestAccessMobile }),
+  adminStepUp: (s) => ({ key: 'admin_step_up_enabled', value: s.adminStepUp }),
   otpTelegramFirst: (s) => ({ key: 'otp_telegram_first', value: s.otpTelegramFirst }),
   artistWeeklyReport: (s) => ({
     key: 'artist_weekly_report_enabled',
@@ -210,6 +211,7 @@ export function fromApiSettings(raw: Record<string, unknown>): PlatformSettings 
     maintenanceMessage: maintenance.message?.['uz-Latn'] ?? '',
     guestAccessWeb: raw.guest_access_web !== false,
     guestAccessMobile: raw.guest_access_mobile !== false,
+    adminStepUp: raw.admin_step_up_enabled === true,
     otpTelegramFirst: raw.otp_telegram_first !== false,
     artistWeeklyReport: raw.artist_weekly_report_enabled !== false,
     appPromo: appPromoSchema.catch(APP_PROMO_DEFAULT).parse(raw.app_promo),

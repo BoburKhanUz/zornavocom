@@ -299,7 +299,12 @@ export class StudioInsightsController {
     @ZodBody(payoutAccountUpdateSchema) body: z.infer<typeof payoutAccountUpdateSchema>,
     @Req() req: FastifyRequest,
   ) {
-    return this.revenue.saveAccount(user, await this.moneyHolder(user, q, true), body, req);
+    const holder = await this.moneyHolder(user, q, true);
+    return this.revenue.saveAccount(user, holder, body, req, () =>
+      holder.type === 'artist'
+        ? this.scope.artistId(user, holder.id, 'manage_members')
+        : this.scope.labelId(user, holder.id, 'owner'),
+    );
   }
 
   @Get('payout/requests')

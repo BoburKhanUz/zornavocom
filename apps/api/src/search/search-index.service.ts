@@ -6,6 +6,7 @@ import {
   type SearchEntity,
   type SearchIndexJob,
 } from '@zornavo/shared';
+import { PLAYABLE_VIDEO_WHERE } from '../media-extras/video-lifecycle';
 import { PrismaService } from '../prisma/prisma.service';
 import { SettingsService } from '../settings/settings.service';
 import { MeiliClient, type MeiliIndexSettings } from './meili.client';
@@ -316,7 +317,7 @@ export class SearchIndexService {
    */
   async videoDocs(where: Prisma.VideoWhereInput, take?: number, cursor?: string) {
     const rows = await this.prisma.video.findMany({
-      where: { AND: [where, { status: 'published', deletedAt: null }] },
+      where: { AND: [where, { status: 'published', deletedAt: null }, PLAYABLE_VIDEO_WHERE] },
       orderBy: { id: 'asc' },
       take,
       ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),

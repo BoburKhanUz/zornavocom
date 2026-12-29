@@ -20,6 +20,7 @@ import {
   studioRingtoneSubmitResultSchema,
   studioRingtoneUpdateSchema,
   studioVideoCreateSchema,
+  studioVideoReplaceFileSchema,
   studioVideoSchema,
   studioVideoSubmitResultSchema,
   studioVideoUpdateSchema,
@@ -27,6 +28,7 @@ import {
   type StudioRingtoneCreate,
   type StudioRingtoneUpdate,
   type StudioVideoCreate,
+  type StudioVideoReplaceFile,
   type StudioVideoUpdate,
 } from '@zornavo/shared';
 import type { FastifyRequest } from 'fastify';
@@ -95,6 +97,21 @@ export class StudioMediaExtrasController {
     @Req() req: FastifyRequest,
   ) {
     return this.svc.updateVideo(user, id, body, req);
+  }
+
+  /** Yuklangan klip faylini almashtirish: eskisi yangisi tayyor (va tasdiqlangan) bo'lguncha ijro etiladi. */
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  @Post('videos/:id/file')
+  @HttpCode(200)
+  @ApiZodBody(studioVideoReplaceFileSchema)
+  @ApiZodResponse(studioVideoSchema)
+  replaceVideoFile(
+    @CurrentUser() user: AuthUser,
+    @Param('id', uuidPipe()) id: string,
+    @ZodBody(studioVideoReplaceFileSchema) body: StudioVideoReplaceFile,
+    @Req() req: FastifyRequest,
+  ) {
+    return this.svc.replaceVideoFile(user, id, body, req);
   }
 
   @Throttle({ default: { limit: 10, ttl: 60_000 } })

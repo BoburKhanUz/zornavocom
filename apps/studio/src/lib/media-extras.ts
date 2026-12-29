@@ -1,7 +1,12 @@
 /**
  * Kliplar va ringtonlar sahifalari uchun sof yordamchilar (UI'siz, unit testlanadi).
  */
-import { RINGTONE_MAX_MS, RINGTONE_MIN_MS, type MediaProcessingState } from '@zornavo/shared';
+import {
+  RINGTONE_MAX_MS,
+  RINGTONE_MIN_MS,
+  type MediaProcessingState,
+  type StudioVideo,
+} from '@zornavo/shared';
 
 export { parseYoutubeId } from '@zornavo/shared';
 
@@ -9,12 +14,25 @@ export { parseYoutubeId } from '@zornavo/shared';
 export const isEditableStatus = (status: string): boolean =>
   status === 'draft' || status === 'rejected';
 
+/** Yuklangan klip faylini almashtirish: ko'rib chiqilayotgan/yashirilgan klipda va moderatsiyadagi yangi fayl ustidan — yo'q. */
+export const canReplaceFile = (
+  v: Pick<StudioVideo, 'source' | 'status' | 'replacement'>,
+): boolean =>
+  v.source === 'upload' &&
+  ['draft', 'rejected', 'scheduled', 'published'].includes(v.status) &&
+  v.replacement?.state !== 'in_review';
+
 /** Moderatsiyaga yuborish mumkinmi: tahrirlanadigan holat va fayl ishlov xatosi yo'q (ringtonda — fayllar tayyor). */
 export function canSubmit(
-  item: { status: string; processing: MediaProcessingState },
+  item: {
+    status: string;
+    processing: MediaProcessingState;
+    replacement?: StudioVideo['replacement'];
+  },
   kind: 'video' | 'ringtone',
 ): boolean {
   if (!isEditableStatus(item.status)) return false;
+  if (item.replacement?.state === 'processing') return false;
   if (item.processing === 'failed') return false;
   return kind === 'video' ? true : item.processing === 'ready';
 }

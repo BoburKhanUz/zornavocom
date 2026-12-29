@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Bell, EyeOff, Film, Pencil, Plus, Send, Upload, Youtube } from 'lucide-react';
-import { VIDEO_TYPES } from '@zornavo/shared';
+import { VIDEO_TYPES, isVideoFileBusy, videoFileNotices } from '@zornavo/shared';
 import {
   Badge,
   Button,
@@ -27,7 +27,13 @@ import {
   toast,
 } from '@zornavo/panel-ui';
 import { useT } from '@/lib/i18n';
-import { gapsApi, type AdminRingtone, type AdminVideo, type PickOption } from '@/lib/api-ext/gaps';
+import {
+  gapsApi,
+  videoStatusAction,
+  type AdminRingtone,
+  type AdminVideo,
+  type PickOption,
+} from '@/lib/api-ext/gaps';
 import { errorText } from '@/lib/api-ext/error-text';
 import { useSession } from '@/components/session';
 import { EntityPicker } from '@/components/entity-picker';
@@ -61,13 +67,23 @@ function VideosTab() {
   const { t, locale } = useT();
   const { can } = useSession();
   const qc = useQueryClient();
-  const q = useQuery({ queryKey: ['admin-videos'], queryFn: () => gapsApi().videos() });
+  const q = useQuery({
+    queryKey: ['admin-videos'],
+    queryFn: () => gapsApi().videos(),
+    refetchInterval: (query) => (query.state.data?.some(isVideoFileBusy) ? 15_000 : false),
+  });
   const [editing, setEditing] = useState<AdminVideo | 'new' | null>(null);
   const write = can('catalog.write');
   const setStatus = async (v: AdminVideo, status: 'published' | 'taken_down') => {
     try {
-      await gapsApi().patchVideo(v.id, { status });
-      toast.success(status === 'published' ? t('xGaps.media.published') : t('xGaps.media.hidden'));
+      const r = await gapsApi().patchVideo(v.id, { status });
+      toast.success(
+        status === 'taken_down'
+          ? t('xGaps.media.hidden')
+          : r?.status === 'scheduled'
+            ? t('xGaps.media.publishQueued')
+            : t('xGaps.media.published'),
+      );
       await qc.invalidateQueries({ queryKey: ['admin-videos'] });
     } catch (e) {
       toast.error(errorText(e, t));
@@ -96,9 +112,11 @@ function VideosTab() {
           {
             id: 'status',
             label: t('cols.status'),
-            options: ['published', 'draft', 'taken_down'].map((s) => ({
+            options: (
+              ['published', 'scheduled', 'in_review', 'draft', 'rejected', 'taken_down'] as const
+            ).map((s) => ({
               value: s,
-              label: t(`xGaps.media.status.${s as 'draft'}`),
+              label: t(`xGaps.media.status.${s}`),
             })),
             predicate: (v, val) => v.status === val,
           },
@@ -166,7 +184,10 @@ function VideosTab() {
             id: 'status',
             header: t('cols.status'),
             cell: (v) => (
-              <StatusBadge status={v.status === 'taken_down' ? 'taken_down' : v.status} />
+              <span className="flex max-w-64 flex-col items-start gap-1">
+                <StatusBadge status={v.status} />
+                <FileNotices video={v} />
+              </span>
             ),
           },
         ]}
@@ -182,7 +203,7 @@ function VideosTab() {
               >
                 <Pencil />
               </Button>
-              {v.status === 'published' ? (
+              {videoStatusAction(v.status) === 'hide' && (
                 <Button
                   size="sm"
                   variant="danger-ghost"
@@ -190,7 +211,8 @@ function VideosTab() {
                 >
                   <EyeOff /> {t('xGaps.media.hide')}
                 </Button>
-              ) : (
+              )}
+              {videoStatusAction(v.status) === 'publish' && (
                 <Button
                   size="sm"
                   variant="secondary"
@@ -212,6 +234,22 @@ function VideosTab() {
       )}
     </>
   );
+}
+
+/** Fayl holati: tayyor boʻlgach eʼlon qilinadi, almashtirish jarayoni yoki xatosi. */
+function FileNotices({ video }: { video: AdminVideo }) {
+  const { t } = useT();
+  return videoFileNotices(video).map((n) => (
+    <span
+      key={n}
+      className={`text-xs ${n === 'publishBlocked' || n === 'replaceFailed' ? 'text-red-300' : 'text-fg-subtle'}`}
+    >
+      {t(`xGaps.media.notice.${n}`, {
+        file: video.replacement?.fileName ?? '',
+        code: video.replacement?.error ?? video.processingError ?? '',
+      })}
+    </span>
+  ));
 }
 
 /** Kichik muqova (roʻyxat va tahrirlash oynasi uchun); rasm boʻlmasa — belgi. */
@@ -289,13 +327,14 @@ function VideoDialog({ video, onClose }: { video: AdminVideo | null; onClose: ()
           ...(f.source === 'youtube' && url !== oldUrl ? { youtubeUrl: url } : {}),
           ...(thumbnailAssetId ? { thumbnailAssetId } : {}),
         });
-        toast.success(t('common.updated'));
+        if (originalAssetId) await gapsApi().replaceVideoFile(video.id, originalAssetId);
+        toast.success(originalAssetId ? t('xGaps.media.replaceAccepted') : t('common.updated'));
         await qc.invalidateQueries({ queryKey: ['admin-videos'] });
         close();
         return;
       }
       if (!f.artist) return;
-      await gapsApi().createVideo({
+      const created = await gapsApi().createVideo({
         title: f.title.trim(),
         type: f.type,
         artistId: f.artist.id,
@@ -305,7 +344,9 @@ function VideoDialog({ video, onClose }: { video: AdminVideo | null; onClose: ()
         ...(f.source === 'youtube' ? { youtubeUrl: f.youtubeUrl.trim() } : { originalAssetId }),
         ...(thumbnailAssetId ? { thumbnailAssetId } : {}),
       });
-      toast.success(t('common.created'));
+      toast.success(
+        created?.status === 'scheduled' ? t('xGaps.media.publishQueued') : t('common.created'),
+      );
       await qc.invalidateQueries({ queryKey: ['admin-videos'] });
       close();
     } catch (e) {
@@ -398,10 +439,14 @@ function VideoDialog({ video, onClose }: { video: AdminVideo | null; onClose: ()
                 onChange={(e) => setF({ ...f, youtubeUrl: e.target.value })}
               />
             </Field>
-          ) : video ? (
-            <Callout tone="info">{t('xGaps.media.fileFixed')}</Callout>
+          ) : video?.status === 'in_review' ? (
+            <Callout tone="info">{t('xGaps.media.replaceInReview')}</Callout>
           ) : (
-            <Field label={t('xGaps.media.videoFile')} hint={t('xGaps.media.videoHint')}>
+            <Field
+              label={t(video ? 'xGaps.media.replaceFile' : 'xGaps.media.videoFile')}
+              hint={t(video ? 'xGaps.media.replaceHint' : 'xGaps.media.videoHint')}
+              optionalLabel={video ? t('common.optional') : undefined}
+            >
               <label className="flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border border-dashed border-line-strong px-3 text-sm text-fg-muted hover:border-accent/50">
                 <Upload className="size-4" />{' '}
                 <span className="truncate">{file?.name ?? t('xGaps.common.chooseFile')}</span>
@@ -414,6 +459,7 @@ function VideoDialog({ video, onClose }: { video: AdminVideo | null; onClose: ()
               </label>
             </Field>
           )}
+          {video && <FileNotices video={video} />}
           <div>
             {thumb ? (
               <FilePreview

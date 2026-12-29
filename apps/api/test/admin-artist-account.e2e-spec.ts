@@ -29,8 +29,12 @@ describe('Admin artist sahifasi', () => {
     await app.close();
   });
 
-  const call = (method: 'GET' | 'POST' | 'PATCH', url: string, at: string, payload?: object) =>
-    http({ method, url: `/admin${url}`, headers: bearer(at), ...(payload ? { payload } : {}) });
+  const call = (
+    method: 'GET' | 'POST' | 'PATCH' | 'DELETE',
+    url: string,
+    at: string,
+    payload?: object,
+  ) => http({ method, url: `/admin${url}`, headers: bearer(at), ...(payload ? { payload } : {}) });
   const artist = (name: string, over: object = {}) =>
     fx.prisma.artist.create({
       data: { name, slug: `acc-${++seq}`, status: 'active', isClaimable: true, ...over },
@@ -119,6 +123,205 @@ describe('Admin artist sahifasi', () => {
     await fx.expireStepUp(other.userId);
     const old = await code(a.id, '+998905550107', other.at);
     expect([old.statusCode, old.json().code]).toEqual([403, 'STEP_UP_REQUIRED']);
+  });
+
+  describe('hisobdan uzish', () => {
+    const unlink = (id: string, userId: string, at = admin.at, reason = 'Sahifa sotildi') =>
+      call('DELETE', `/partners/artists/${id}/account`, at, { userId, reason });
+    /** Egasi bor sahifa: kabinetga kirish tokeni bilan. */
+    const owned = async (name: string, phone: string, over: object = {}) => {
+      const a = await artist(name, { isClaimable: false, ...over });
+      const { user, tokens } = await fx.phoneLogin(phone);
+      await fx.prisma.artistMember.create({
+        data: { artistId: a.id, userId: user.id, role: 'owner' },
+      });
+      await fx.prisma.userRole.upsert({
+        where: { userId_role: { userId: user.id, role: 'artist' } },
+        create: { userId: user.id, role: 'artist' },
+        update: {},
+      });
+      await flushRedis();
+      return { a, userId: user.id as string, at: tokens.accessToken as string };
+    };
+    const studio = (url: string, at: string) =>
+      http({ method: 'GET', url: `/studio${url}`, headers: bearer(at) });
+    const card = (artistId: string, mask: string, userId: string) =>
+      fx.prisma.payoutAccount.create({
+        data: {
+          holderType: 'artist',
+          artistId,
+          type: 'card',
+          detailsEnc: 'x',
+          displayMask: mask,
+          holderName: 'Eski Ega',
+          isDefault: true,
+          status: 'verified',
+          createdByUserId: userId,
+        },
+      });
+
+    it("kirish darhol yopiladi, balans/tarix o'zgarmaydi, yangi ega eskisining ma'lumotini ko'rmaydi", async () => {
+      const verifiedAt = new Date();
+      const o = await owned('Uzildi', '+998905550120', { verifiedAt });
+      const acc = await card(o.a.id, '8600 •••• 1111', o.userId);
+      const reqRow = await fx.prisma.payoutRequest.create({
+        data: {
+          holderType: 'artist',
+          artistId: o.a.id,
+          payoutAccountId: acc.id,
+          amountMinor: 5_000_000n,
+          status: 'rejected',
+          rejectionReason: 'Shaxsiy izoh',
+          requestedByUserId: o.userId,
+        },
+      });
+      await fx.prisma.ledgerEntry.create({
+        data: { holderType: 'artist', artistId: o.a.id, type: 'royalty', amountMinor: 70_000_000n },
+      });
+      const template = await fx.prisma.contractTemplate.create({
+        data: {
+          code: `unlink_${Date.now()}`,
+          audience: 'artist',
+          titleI18n: { 'uz-Latn': 'Shartnoma' },
+          isActive: true,
+        } as never,
+      });
+      const version = await fx.prisma.contractVersion.create({
+        data: { templateId: template.id, version: 1, status: 'published' } as never,
+      });
+      const sig = await fx.prisma.contractSignature.create({
+        data: {
+          versionId: version.id,
+          signerUserId: o.userId,
+          artistId: o.a.id,
+          method: 'sms_otp',
+          locale: 'uz-Latn',
+          textSha256: 'a'.repeat(64),
+          ip: '127.0.0.1',
+          userAgent: 'test',
+          signerPhone: '+998905550120',
+          pdfStorageKey: 'contracts/x.pdf',
+        } as never,
+      });
+      const q = `?mode=artist&artistId=${o.a.id}`;
+      expect((await studio(`/payout/bank${q}`, o.at)).json().accountMasked).toBe('8600 •••• 1111');
+      const signed = await studio(`/contracts/signatures${q}`, o.at);
+      expect([signed.statusCode, signed.json().length]).toEqual([200, 1]);
+      const ledger = () =>
+        fx.prisma.ledgerEntry.findMany({ where: { artistId: o.a.id }, orderBy: { id: 'asc' } });
+      const before = await ledger();
+
+      const r = await unlink(o.a.id, o.userId);
+      expect(r.statusCode).toBe(200);
+      // O'sha (eski) token bilan ham kabinet darhol yopiq
+      expect((await studio(`/payout/bank${q}`, o.at)).statusCode).toBe(404);
+      expect((await studio(`/payout/balance${q}`, o.at)).statusCode).toBe(404);
+      expect((await studio(`/contracts/signatures${q}`, o.at)).statusCode).toBe(404);
+      expect(await fx.prisma.userRole.count({ where: { userId: o.userId, role: 'artist' } })).toBe(
+        0,
+      );
+      expect(await ledger()).toEqual(before);
+      expect(await fx.prisma.payoutRequest.findUniqueOrThrow({ where: { id: reqRow.id } })).toEqual(
+        reqRow,
+      );
+      expect(await fx.prisma.artist.findUniqueOrThrow({ where: { id: o.a.id } })).toMatchObject({
+        status: 'active',
+        verifiedAt,
+        isClaimable: false,
+      });
+      const log = await fx.prisma.auditLog.findFirstOrThrow({
+        where: { action: 'partner.artist.account.unlink', entityId: o.a.id },
+      });
+      expect(log.meta).toMatchObject({
+        userId: o.userId,
+        reason: 'Sahifa sotildi',
+        payoutAccountsClosed: 1,
+      });
+      expect((await call('GET', `/catalog/artists/${o.a.id}`, admin.at)).json().account).toBeNull();
+      expect((await unlink(o.a.id, o.userId)).json().code).toBe('ARTIST_NOT_LINKED');
+
+      // Boshqa odamga biriktiriladi
+      const phone = '+998905550121';
+      await code(o.a.id, phone);
+      expect((await link(o.a.id, phone, lastOtp(app, phone))).statusCode).toBe(200);
+      const next = await fx.phoneLogin(phone);
+      const at = next.tokens.accessToken as string;
+      await flushRedis();
+      const bank = await studio(`/payout/bank${q}`, at);
+      expect(bank.statusCode).toBe(200);
+      expect(
+        await fx.prisma.payoutAccount.count({ where: { artistId: o.a.id, deletedAt: null } }),
+      ).toBe(0);
+      expect(bank.json()).toBeNull();
+      expect((await studio(`/payout/balance${q}`, at)).json().availableUzs).toBe(700_000);
+      const reqs = await studio(`/payout/requests${q}`, at);
+      expect(reqs.json()).toMatchObject([
+        { amountUzs: 50_000, accountMasked: '••••', rejectionReason: null, paymentReference: null },
+      ]);
+      expect((await studio(`/contracts/signatures${q}`, at)).json()).toEqual([]);
+      expect((await studio(`/contracts/signatures/${sig.id}/pdf${q}`, at)).statusCode).toBe(404);
+      const contracts = (await studio(`/contracts${q}`, at)).json() as { id: string }[];
+      expect(contracts.find((c) => c.id === version.id)).toMatchObject({
+        status: 'pending',
+        signedAt: null,
+      });
+    });
+
+    it("tugallanmagan to'lov bo'lsa rad etiladi va hech narsa o'zgarmaydi", async () => {
+      const o = await owned("To'lovli", '+998905550122');
+      const acc = await card(o.a.id, '8600 •••• 2222', o.userId);
+      const base = { holderType: 'artist' as const, artistId: o.a.id, payoutAccountId: acc.id };
+      const row = await fx.prisma.payoutRequest.create({
+        data: { ...base, amountMinor: 5_000_000n, requestedByUserId: o.userId },
+      });
+      const refused = async () => {
+        const r = await unlink(o.a.id, o.userId);
+        expect([r.statusCode, r.json().code]).toEqual([409, 'ARTIST_PAYOUT_IN_PROGRESS']);
+        await flushRedis();
+      };
+      for (const status of ['pending', 'approved', 'processing'] as const) {
+        await fx.prisma.payoutRequest.update({ where: { id: row.id }, data: { status } });
+        await refused();
+      }
+      await fx.prisma.payoutRequest.update({ where: { id: row.id }, data: { status: 'rejected' } });
+      // So'rovsiz (paket eksportidagi) to'lov ham kutiladi
+      const pay = await fx.prisma.payout.create({
+        data: { ...base, amountMinor: 1_000_000n, netAmountMinor: 1_000_000n },
+      });
+      await refused();
+      expect(await fx.prisma.artistMember.count({ where: { artistId: o.a.id } })).toBe(1);
+      expect(
+        (await fx.prisma.payoutAccount.findUniqueOrThrow({ where: { id: acc.id } })).deletedAt,
+      ).toBeNull();
+      await fx.prisma.payout.update({ where: { id: pay.id }, data: { status: 'failed' } });
+      expect((await unlink(o.a.id, o.userId)).statusCode).toBe(200);
+    });
+
+    it('ruxsat, 2FA, sabab, ega almashgani va boshqa sahifasi qolgan odam', async () => {
+      const o = await owned('Birinchi', '+998905550123');
+      const second = await artist('Ikkinchi');
+      await fx.prisma.artistMember.create({
+        data: { artistId: second.id, userId: o.userId, role: 'owner' },
+      });
+      expect((await unlink(o.a.id, o.userId, cat.at)).statusCode).toBe(403);
+      expect((await unlink(o.a.id, o.userId, o.at)).statusCode).toBe(403);
+      expect((await unlink(o.a.id, o.userId, admin.at, ' ')).statusCode).toBe(400);
+      expect((await unlink(o.a.id, cat.userId)).json().code).toBe('ARTIST_OWNER_CHANGED');
+      const stale = await fx.staff('+998903000404', 'partners.manage');
+      await fx.expireStepUp(stale.userId);
+      const old = await unlink(o.a.id, o.userId, stale.at);
+      expect([old.statusCode, old.json().code]).toEqual([403, 'STEP_UP_REQUIRED']);
+      await flushRedis();
+      expect((await unlink(o.a.id, o.userId)).statusCode).toBe(200);
+      // Boshqa sahifasi bor: "artist" roli va u sahifa qoladi
+      expect(await fx.prisma.userRole.count({ where: { userId: o.userId, role: 'artist' } })).toBe(
+        1,
+      );
+      expect(
+        (await studio(`/payout/balance?mode=artist&artistId=${second.id}`, o.at)).statusCode,
+      ).toBe(200);
+      expect((await unlink(crypto.randomUUID(), o.userId)).statusCode).toBe(404);
+    });
   });
 
   it('profil: nom, bio, shahar, havolalar va tayyor rasm saqlanadi', async () => {

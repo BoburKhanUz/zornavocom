@@ -57,6 +57,14 @@
     "night": "Good night"
   },
   "home": {
+    "banners": "Featured",
+    "bannerKind": {
+      "track": "Song",
+      "album": "Album",
+      "video": "Video",
+      "playlist": "Playlist",
+      "artist": "Artist"
+    },
     "premiere": "Premiere",
     "listenNow": "Play",
     "openAlbum": "Open album",
@@ -486,6 +494,7 @@
       "code": "The code has 6 digits",
       "otpInvalid": "That code isn’t right. Please check and try again",
       "otpExpired": "This code has expired. Request a new one",
+      "smsUseTelegram": "SMS isn’t working right now. Use the Telegram button on the sign-in page",
       "tooMany": "Too many attempts. Please wait a moment and try again",
       "credentials": "Incorrect email or password",
       "emailTaken": "An account with this email already exists. Try logging in",

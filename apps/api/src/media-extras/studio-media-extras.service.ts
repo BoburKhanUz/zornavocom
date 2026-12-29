@@ -1,10 +1,9 @@
 import { Injectable } from '@nestjs/common';
-import type { ContentStatus, MediaAssetStatus, Prisma } from '@prisma/client';
+import type { ContentStatus, Prisma } from '@prisma/client';
 import {
   JOBS,
   parseYoutubeId,
   RINGTONE_FORMATS,
-  type MediaProcessingState,
   type RingtoneFormat,
   type StudioMediaScopeQuery,
   type StudioRingtone,
@@ -13,7 +12,9 @@ import {
   type StudioRingtoneSubmitResult,
   type StudioRingtoneUpdate,
   type StudioVideo,
+  type MediaProcessingState,
   type StudioVideoCreate,
+  type StudioVideoReplaceFile,
   type StudioVideoSubmitResult,
   type StudioVideoUpdate,
 } from '@zornavo/shared';
@@ -31,6 +32,8 @@ import { PrismaService } from '../prisma/prisma.service';
 import { QueueProducer } from '../queues/queue-producer.service';
 import { StudioScopeService } from '../studio/common/studio-scope.service';
 import { StudioUploadsService } from '../studio/uploads/studio-uploads.service';
+import { lockVideo, pendingReplacement, processingOf, videoFileView } from './video-lifecycle';
+import { VideoReplacementService } from './video-replacement.service';
 
 /** Studio tahrirlay oladigan holatlar (moderatsiyada / e'lon qilingan — yo'q). */
 const EDITABLE: ContentStatus[] = ['draft', 'rejected'];
@@ -51,14 +54,6 @@ const RINGTONE_INCLUDE = {
 } satisfies Prisma.RingtoneInclude;
 type RingtoneRow = Prisma.RingtoneGetPayload<{ include: typeof RINGTONE_INCLUDE }>;
 
-function processingOf(status: MediaAssetStatus | null | undefined): MediaProcessingState {
-  if (!status) return 'none';
-  if (status === 'ready') return 'ready';
-  if (status === 'failed' || status === 'deleted') return 'failed';
-  if (status === 'processing') return 'processing';
-  return 'pending';
-}
-
 /**
  * Studio: klip/videolar va ringtonlar (artist yoki leybl nomidan). Ruxsat — PolicyService (IDOR → 404):
  * video — `canContent('video')`, trek ringtoni — trekni tahrirlash huquqi, yuklangan rington — artist `upload`.
@@ -75,6 +70,7 @@ export class StudioMediaExtrasService {
     private readonly media: MediaService,
     private readonly audit: AuditService,
     private readonly config: AppConfig,
+    private readonly replacements: VideoReplacementService,
   ) {}
 
   private async log(
@@ -161,11 +157,7 @@ export class StudioMediaExtrasService {
       type: v.type,
       source: v.source,
       status: v.status,
-      processing: v.source === 'youtube' ? 'ready' : processingOf(v.original?.status),
-      processingError:
-        v.original?.status === 'failed'
-          ? (v.original.errorMessage ?? 'FAILED').split(':')[0].slice(0, 64)
-          : null,
+      ...videoFileView(v),
       youtubeVideoId: v.youtubeVideoId,
       thumbnailUrl,
       durationSec: v.durationMs ? Math.round(v.durationMs / 1000) : null,
@@ -373,6 +365,22 @@ export class StudioMediaExtrasService {
     return this.videoDetail(user, id);
   }
 
+  /** Klip faylini almashtirish — ruxsat yuklash/tahrirlash bilan bir xil; jonli klipda yangi fayl moderatsiyaga tushadi. */
+  async replaceVideoFile(
+    user: AuthUser,
+    id: string,
+    body: StudioVideoReplaceFile,
+    req: FastifyRequest,
+  ): Promise<StudioVideo> {
+    await this.policy.assertContent(user, 'video', id, 'edit');
+    const r = await this.replacements.replace(user, id, body.uploadId, 'studio');
+    await this.log(user, req, 'studio.video.replace_file', 'video', id, {
+      ...r,
+      assetId: body.uploadId,
+    });
+    return this.videoDetail(user, id);
+  }
+
   async submitVideo(
     user: AuthUser,
     id: string,
@@ -395,6 +403,16 @@ export class StudioMediaExtrasService {
         );
     }
     const item = await this.prisma.$transaction(async (tx) => {
+      // Moderator aynan e'lon qilinadigan faylni ko'rishi kerak: yangi fayl tayyor bo'lguncha yuborilmaydi.
+      await lockVideo(tx, id);
+      const now = await tx.video.findUniqueOrThrow({
+        where: { id },
+        select: { status: true, metadata: true },
+      });
+      if (!EDITABLE.includes(now.status))
+        throw Errors.conflict('VIDEO_NOT_EDITABLE', "Videoni hozir o'zgartirib bo'lmaydi");
+      if (pendingReplacement(now.metadata))
+        throw Errors.conflict('VIDEO_REPLACEMENT_PENDING', 'Yangi fayl hali tayyorlanmoqda');
       await tx.video.update({ where: { id }, data: { status: 'in_review' } });
       const snapshot = {
         title: v.title,

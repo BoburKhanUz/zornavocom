@@ -19,6 +19,7 @@ describe('chunk-recovery', () => {
     expect(isChunkLoadError(new Error('Failed to fetch dynamically imported module: /x.js'))).toBe(
       true,
     );
+    expect(isChunkLoadError(new Error('Loading CSS chunk app/page-1a2b failed.'))).toBe(true);
     expect(isChunkLoadError(new TypeError('x is undefined'))).toBe(false);
     expect(isChunkLoadError(null)).toBe(false);
   });

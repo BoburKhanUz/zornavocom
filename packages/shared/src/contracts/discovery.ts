@@ -309,6 +309,22 @@ export const homePremiereSchema = z.object({
 });
 
 /**
+ * Admin sozlagan ko'rinish tartibi; `null` — sozlanmagan, klient o'zining odatiy tartibida chizadi.
+ * `sectionId` — `sections` dagi bo'lim; `null` — admin bu turni ro'yxatga umuman qo'shmagan (yashirmagan ham),
+ * shuning uchun u oxirida odatiy ko'rinishda qoladi. `title: null` — klientning standart sarlavhasi.
+ */
+export const homeBlocksSchema = z
+  .array(
+    z.object({
+      type: z.enum(HOME_SECTION_TYPES),
+      sectionId: z.string().nullable(),
+      title: z.string().nullable(),
+    }),
+  )
+  .nullable();
+export type HomeBlocks = z.infer<typeof homeBlocksSchema>;
+
+/**
  * `GET /home` javobi. `sections` — admin sozlagan tartib (asosiy). Yuqori darajadagi maydonlar
  * (premiere, trending ...) — mavjud web/mobil ekranlar uchun moslik qatlami.
  */
@@ -321,6 +337,9 @@ export const homeFeedSchema = z.object({
   popularArtists: z.array(artistSummarySchema),
   genres: z.array(discoveryGenreSchema),
   sections: z.array(homeFeedSectionSchema),
+  /** Faol bannerlar (til va hududga mos). Admin "Bannerlar" bo'limini yashirsa — bo'sh. */
+  banners: z.array(homeBannerItemSchema),
+  blocks: homeBlocksSchema,
 });
 export type HomeFeed = z.infer<typeof homeFeedSchema>;
 

@@ -160,6 +160,11 @@ export const SETTINGS = {
     },
     public: false,
   },
+  /**
+   * Admin panelda muhim amal oldidan (pul, huquqlar, kalitlar, sozlamalar) parol yoki 2FA kodini qayta so'rash.
+   * Egasining qarori: o'chiq. Akkauntning o'z himoyasi (2FA, parol, kirish usullari) va studiya/tinglovchiga ta'sir qilmaydi.
+   */
+  admin_step_up_enabled: { schema: z.boolean(), default: false, public: false },
   /** Kirish kodi avval Telegram botga (raqamini botda tasdiqlaganlarga), kelmasa — SMS. */
   otp_telegram_first: { schema: z.boolean(), default: true, public: true },
   /** San'atkorga har dushanba o'tgan hafta hisoboti (tinglashlar, obunachilar, balans). */

@@ -79,9 +79,9 @@ Override'ni keyingi deploydan oldin olib tashlang (deploy.sh uni o'qimaydi).
 
 ### zornavo-pg image (postgres + backup)
 
-`compose.db.yml`: `zornavo-pg:${PG_IMAGE_TAG:-${IMAGE_TAG}}`. Har bir CI build yangi image ID beradi (revision label),
-shuning uchun `PG_IMAGE_TAG` berilmasa **har deployda postgres qayta yaratiladi** (~10–30 s uzilish, PgBouncer
-ulanishlarni ushlab turadi, lekin uzun so'rovlar uziladi). Tavsiya: birinchi deploydan keyin sirlarda
+`compose.db.yml`: `zornavo-pg:${PG_IMAGE_TAG:-${IMAGE_TAG}}`. `deploy.sh` yangi image ishlab turgani bilan
+aynan bir xil bo'lsa eski tegni qoldiradi va postgres'ga tegmaydi. Image haqiqatan o'zgarsa (`infra/backup/**` yoki
+haftalik bazaviy yangilanish) postgres **qayta yaratiladi** (~10–30 s uzilish). Bu vaqtni o'zingiz tanlash uchun sirlarda
 `PG_IMAGE_TAG=<sha>` qo'ying va uni faqat `infra/backup/**` o'zgarganda, sokin vaqtda yangilang.
 
 ## 4. Konfiguratsiya / sir o'zgarishi (image o'zgarmaydi)

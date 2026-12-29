@@ -753,11 +753,54 @@ export const uz = {
       ready: 'Tayyor',
       failed: 'Xato',
     },
+    noticeShort: {
+      publishPending: 'Fayl tayyor boʻlgach eʼlon qilinadi',
+      publishBlocked: 'Fayl xatosi — eʼlon qilinmadi',
+      replaceProcessing: 'Yangi fayl tayyorlanmoqda',
+      replaceInReview: 'Yangi fayl moderatsiyada',
+      replaceFailed: 'Yangi fayl oʻtmadi',
+      replaceRejected: 'Yangi fayl qabul qilinmadi',
+    },
+    notice: {
+      publishPending: {
+        title: 'Tayyor boʻlgach eʼlon qilinadi',
+        body: 'Fayl qayta ishlanmoqda. Tugashi bilan klip tinglovchilarga oʻzi ochiladi — hech narsa qilish shart emas.',
+      },
+      publishBlocked: {
+        title: 'Klip eʼlon qilinmadi',
+        body: 'Faylni qayta ishlab boʻlmadi ({code}). Faylni almashtiring.',
+      },
+      replaceProcessing: {
+        title: 'Yangi fayl tayyorlanmoqda',
+        body: '«{file}» tayyor boʻlguncha hozirgi versiya qoladi, keyin oʻzi almashadi.',
+      },
+      replaceInReview: {
+        title: 'Yangi fayl moderatsiyada',
+        body: '«{file}» tasdiqlangach va tayyor boʻlgach almashadi. Ungacha hozirgi versiya koʻrsatiladi.',
+      },
+      replaceFailed: {
+        title: 'Yangi fayl yaroqsiz',
+        body: '«{file}» faylini qayta ishlab boʻlmadi ({code}). Avvalgi versiya saqlanib qoldi.',
+      },
+      replaceRejected: {
+        title: 'Yangi fayl qabul qilinmadi',
+        body: '«{file}» tasdiqlanmadi. Avvalgi versiya saqlanib qoldi.',
+      },
+    },
+    replace: {
+      button: 'Faylni almashtirish',
+      title: 'Yangi video fayl',
+      hint: 'Yangi fayl tayyor boʻlguncha hozirgi versiya saqlanadi.',
+      hintLive:
+        'Yangi fayl moderatsiyadan oʻtadi. Tasdiqlanib, tayyor boʻlguncha tinglovchilar hozirgi versiyani koʻradi.',
+      accepted: 'Yangi fayl qabul qilindi',
+      sentToReview: 'Yangi fayl moderatsiyaga yuborildi',
+    },
     processingHelp: {
       pending:
         'Fayl tekshirilmoqda (format, viruslar). Moderatsiyaga hozir ham yuborishingiz mumkin.',
       processing: 'Video 360p/720p/1080p sifatlarga tayyorlanmoqda.',
-      failed: 'Faylni qayta ishlab boʻlmadi ({code}). Boshqa fayl bilan yangi video yarating.',
+      failed: 'Faylni qayta ishlab boʻlmadi ({code}). Faylni boshqasiga almashtiring.',
     },
   },
   ringtones: {

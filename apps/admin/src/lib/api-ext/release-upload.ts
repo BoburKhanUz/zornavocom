@@ -7,6 +7,7 @@ import type {
   AdminReleaseCreate,
   AdminReleaseUpdate,
   ArtistAccountLinkResult,
+  ArtistAccountUnlinkInput,
   BulkImportReport,
   CatalogArtistPatch,
   ReleaseDetail,
@@ -45,6 +46,8 @@ export interface ReleaseUploadApi {
   /** Hisobga biriktirish: kod sanʼatkorning telefoniga boradi. */
   artistAccountCode(id: string, phone: string): Promise<{ retryAfterSec: number }>;
   linkArtistAccount(id: string, phone: string, code: string): Promise<ArtistAccountLinkResult>;
+  /** Hisobdan uzish: `userId` — ekranda koʻrilgan ega (orada almashgan boʻlsa API rad etadi). */
+  unlinkArtistAccount(id: string, body: ArtistAccountUnlinkInput): Promise<void>;
   createRelease(body: AdminReleaseCreate): Promise<ReleaseSubmitResult>;
   release(id: string): Promise<ReleaseDetail>;
   updateRelease(id: string, body: AdminReleaseUpdate): Promise<ReleaseDetail>;
@@ -74,6 +77,9 @@ function real(): ReleaseUploadApi {
       c.post(`/admin/partners/artists/${enc(id)}/account/code`, { phone }),
     linkArtistAccount: (id, phone, code) =>
       c.post(`/admin/partners/artists/${enc(id)}/account`, { phone, code }),
+    unlinkArtistAccount: async (id, body) => {
+      await c.delete(`/admin/partners/artists/${enc(id)}/account`, { body });
+    },
     createRelease: (body) => c.post(`${BASE}/releases`, body),
     release: (id) => c.get(`${BASE}/releases/${enc(id)}`),
     updateRelease: (id, body) => c.patch(`${BASE}/releases/${enc(id)}`, body),
@@ -145,6 +151,12 @@ function mock(): ReleaseUploadApi {
         },
         created: !phone.endsWith('1'),
       });
+    },
+    unlinkArtistAccount: async (aid) => {
+      const a = mockArtist(aid);
+      await getApi().update('catalogArtists', aid, { account: null });
+      a.account = null;
+      await wait(null);
     },
     createRelease: (b) => {
       const rel = {

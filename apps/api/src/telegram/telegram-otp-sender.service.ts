@@ -42,12 +42,15 @@ export class TelegramOtpSender {
       userAgent?: string | null;
       /** Kirish emas: admin shu artist sahifasini akkauntga biriktirmoqda (kod xodimga aytiladi). */
       artistName?: string;
+      /** SMS yuborilmadi: "keyingisi SMS" navbati va "avval Telegram" sozlamasi hisobga olinmaydi — boshqa kanal yo'q. */
+      smsFailed?: boolean;
     },
   ): Promise<boolean> {
     try {
-      if (!(await this.settings.get('otp_telegram_first'))) return false;
+      if (!opts.smsFailed && !(await this.settings.get('otp_telegram_first'))) return false;
       const { botToken } = await this.integrations.get('messaging.telegram');
-      if (!botToken || (await this.redis.exists(smsNextKey(phone)))) return false;
+      if (!botToken) return false;
+      if (!opts.smsFailed && (await this.redis.exists(smsNextKey(phone)))) return false;
       const chat = await this.prisma.telegramChat.findFirst({
         where: { phone, blockedAt: null, user: { phone, deletedAt: null } },
         include: { user: { select: { locale: true } } },
@@ -82,7 +85,7 @@ export class TelegramOtpSender {
       return true;
     } catch (err) {
       const reason = err instanceof TelegramApiError ? err.message : (err as Error).name;
-      this.logger.warn({ reason }, 'telegram: kirish kodi yuborilmadi, SMS yuboriladi');
+      this.logger.warn({ reason }, 'telegram: kirish kodi yuborilmadi');
       return false;
     }
   }

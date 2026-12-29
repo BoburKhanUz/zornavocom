@@ -92,6 +92,10 @@ export function draftPatchBody(
           })),
         ...(t.moodIds ? { moodIds: t.moodIds.filter(isUuidLike) } : {}),
         ...(t.activities ? { activities: t.activities } : {}),
+        // Maydon yo'q bo'lsa (eski qoralama) serverdagi ishtirokchilar ro'yxatiga tegilmaydi.
+        ...(t.featuredArtists
+          ? { featuredArtistIds: t.featuredArtists.map((a) => a?.id).filter(isUuidLike) }
+          : {}),
       };
     });
   }

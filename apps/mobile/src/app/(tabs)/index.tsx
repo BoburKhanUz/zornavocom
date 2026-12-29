@@ -15,7 +15,11 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 import { useHome } from '@/api/hooks';
 import { HomeVideos } from '@/components/media/HomeVideos';
-import type { Home } from '@/api/types';
+import type { Home, HomeBlock, HomeItem } from '@/api/types';
+import type { TrackSummary } from '@zornavo/shared';
+import { GenreTile } from '@/components/GenreTile';
+import { HomeBanners } from '@/components/HomeBanners';
+import { VideoShelf } from '@/components/media/VideoCard';
 import { AdBanner } from '@/components/AdBanner';
 import { AlbumCard, ArtistCircle, CollectionCard, HorizontalList } from '@/components/Cards';
 import { useChromeInset } from '@/components/chrome/useChromeInset';
@@ -140,6 +144,151 @@ function PremiereHero({ premiere }: { premiere: NonNullable<Home['premiere']> })
   );
 }
 
+/** Admin tartib sozlamagan bo'lsa — shu odatiy tartib. */
+const DEFAULT_BLOCKS: HomeBlock[] = (
+  [
+    'hero_banner',
+    'premieres',
+    'trending',
+    'recommendations',
+    'moods',
+    'new_releases',
+    'videos',
+    'editorial_playlists',
+    'artists',
+  ] as const
+).map((type) => ({ type, sectionId: null, title: null }));
+
+function legacyItems(feed: Home, type: HomeBlock['type']): HomeItem[] {
+  switch (type) {
+    case 'hero_banner':
+      return feed.banners.map((banner) => ({ kind: 'banner', banner }));
+    case 'trending':
+      return feed.trending.map((track) => ({ kind: 'track', track }));
+    case 'new_releases':
+      return feed.newReleases.map((album) => ({ kind: 'album', album }));
+    case 'editorial_playlists':
+      return feed.collections.map((playlist) => ({ kind: 'playlist', playlist }));
+    case 'artists':
+      return feed.popularArtists.map((artist) => ({ kind: 'artist', artist }));
+    default:
+      return [];
+  }
+}
+
+function TrackBlock({ title, tracks: all }: { title: string; tracks: TrackSummary[] }) {
+  const { t } = useTranslation();
+  const tracks = useVisibleTracks(all);
+  if (!tracks.length) return null;
+  const play = (i: number) => void playTracks(tracks, i, { source: title, playSource: 'chart' });
+  return (
+    <>
+      <SectionHeader title={title} actionLabel={t('common.seeAll')} onAction={() => play(0)} />
+      <View style={styles.listCard}>
+        {tracks.slice(0, 5).map((tr, i) => (
+          <TrackRow key={tr.id} track={tr} number={i + 1} onPress={() => play(i)} />
+        ))}
+      </View>
+    </>
+  );
+}
+
+/** Bosh sahifaning bitta bo'limi: admin bo'limi bo'lsa o'z elementlari, bo'lmasa odatiy ro'yxat. */
+function Block({
+  feed,
+  block,
+  cardSize,
+  width,
+}: {
+  feed: Home;
+  block: HomeBlock;
+  cardSize: number;
+  width: number;
+}) {
+  const { t } = useTranslation();
+  const chartsOn = useFlag('listener.charts');
+  const { type, sectionId } = block;
+  if (type === 'premieres') return feed.premiere ? <PremiereHero premiere={feed.premiere} /> : null;
+  if (type === 'recommendations' || type === 'moods')
+    return <HomeSocialSections cardSize={cardSize} width={width} part={type} />;
+
+  const items = sectionId
+    ? (feed.sections.find((s) => s.id === sectionId)?.items ?? [])
+    : legacyItems(feed, type);
+  const of = <K extends HomeItem['kind']>(kind: K) =>
+    items.filter((i): i is Extract<HomeItem, { kind: K }> => i.kind === kind);
+  if (type === 'videos' && !items.length) return <HomeVideos />;
+  if (type === 'charts')
+    return chartsOn ? (
+      <>
+        {of('chart').map(({ chart }) => (
+          <TrackBlock key={chart.title} title={chart.title} tracks={chart.top} />
+        ))}
+      </>
+    ) : null;
+
+  const standard = {
+    hero_banner: t('home.banners'),
+    trending: t('home.trending'),
+    new_releases: t('home.newReleases'),
+    editorial_playlists: t('home.collections'),
+    artists: t('home.popularArtists'),
+    genres: t('search.browse'),
+    videos: t('media.homeVideos'),
+    custom: t('home.banners'),
+  }[type];
+  const title = block.title ?? standard;
+  const cards = items.filter(
+    (i) => i.kind === 'album' || i.kind === 'playlist' || i.kind === 'artist',
+  );
+  const genres = of('genre').map((i) => i.genre);
+  const videos = of('video').map((i) => i.video);
+  return (
+    <>
+      <HomeBanners banners={of('banner').map((i) => i.banner)} />
+      <TrackBlock title={title} tracks={of('track').map((i) => i.track)} />
+      {cards.length > 0 ? (
+        <>
+          <SectionHeader title={title} />
+          <HorizontalList
+            data={cards}
+            keyOf={(i) =>
+              i.kind === 'album' ? i.album.id : i.kind === 'artist' ? i.artist.id : i.playlist.id
+            }
+            renderItem={(i) =>
+              i.kind === 'album' ? (
+                <AlbumCard album={i.album} size={cardSize} />
+              ) : i.kind === 'artist' ? (
+                <ArtistCircle artist={i.artist} size={cardSize * 0.76} />
+              ) : (
+                <CollectionCard c={i.playlist} size={cardSize} />
+              )
+            }
+          />
+        </>
+      ) : null}
+      {videos.length > 0 ? <VideoShelf title={title} videos={videos} /> : null}
+      {genres.length > 0 ? (
+        <>
+          <SectionHeader title={title} />
+          <HorizontalList
+            data={genres}
+            keyOf={(g) => g.id}
+            renderItem={(g) => (
+              <GenreTile
+                name={g.name}
+                colors={g.colors}
+                width={cardSize}
+                onPress={() => router.push(`/genre/${encodeURIComponent(g.id)}`)}
+              />
+            )}
+          />
+        </>
+      ) : null}
+    </>
+  );
+}
+
 function HomeSkeleton() {
   return (
     <View>
@@ -172,7 +321,6 @@ export default function HomeScreen() {
   const home = useHome();
   const user = useAuth((s) => s.user);
   const history = useVisibleTracks(useLibrary((s) => s.history)).slice(0, 10);
-  const trending = useVisibleTracks(home.data?.trending);
   const [refreshing, setRefreshing] = useState(false);
   const onRefresh = useCallback(async () => {
     setRefreshing(true);
@@ -183,6 +331,21 @@ export default function HomeScreen() {
   const isTablet = width >= 768;
   const greet = t(greetingKey(new Date().getHours()));
   const firstName = user?.displayName?.split(' ')[0];
+
+  const blocks = home.data?.blocks ?? DEFAULT_BLOCKS;
+  // "Erta tinglash" va yaqinda tinglanganlar banner/premyeradan keyin turadi.
+  const head = blocks.findIndex((b) => b.type !== 'hero_banner' && b.type !== 'premieres');
+  const split = head < 0 ? blocks.length : head;
+  const draw = (b: HomeBlock) =>
+    home.data ? (
+      <Block
+        key={b.sectionId ?? b.type}
+        feed={home.data}
+        block={b}
+        cardSize={cardSize}
+        width={width}
+      />
+    ) : null;
 
   // To'lqin yoqilgan bo'lsa, logo va salomlashuv uning foni ustida turadi (fon holat paneli ostidan boshlanadi).
   const header = (
@@ -226,7 +389,7 @@ export default function HomeScreen() {
         <ErrorState error={home.error} onRetry={() => void home.refetch()} />
       ) : (
         <View style={isTablet ? styles.tablet : null}>
-          {home.data.premiere ? <PremiereHero premiere={home.data.premiere} /> : null}
+          {blocks.slice(0, split).map(draw)}
           <PremieresShelf cardSize={cardSize} />
 
           {history.length > 0 ? (
@@ -256,50 +419,7 @@ export default function HomeScreen() {
             </>
           ) : null}
 
-          <SectionHeader
-            title={t('home.trending')}
-            actionLabel={t('common.seeAll')}
-            onAction={() =>
-              void playTracks(trending, 0, { source: t('home.trending'), playSource: 'chart' })
-            }
-          />
-          <View style={styles.listCard}>
-            {trending.slice(0, 5).map((tr, i) => (
-              <TrackRow
-                key={tr.id}
-                track={tr}
-                number={i + 1}
-                onPress={() =>
-                  void playTracks(trending, i, { source: t('home.trending'), playSource: 'chart' })
-                }
-              />
-            ))}
-          </View>
-
-          <HomeSocialSections cardSize={cardSize} width={width} />
-
-          <SectionHeader title={t('home.newReleases')} />
-          <HorizontalList
-            data={home.data.newReleases}
-            keyOf={(a) => a.id}
-            renderItem={(a) => <AlbumCard album={a} size={cardSize} />}
-          />
-
-          <HomeVideos />
-
-          <SectionHeader title={t('home.collections')} />
-          <HorizontalList
-            data={home.data.collections}
-            keyOf={(c) => c.id}
-            renderItem={(c) => <CollectionCard c={c} size={cardSize} />}
-          />
-
-          <SectionHeader title={t('home.popularArtists')} />
-          <HorizontalList
-            data={home.data.popularArtists}
-            keyOf={(a) => a.id}
-            renderItem={(a) => <ArtistCircle artist={a} size={cardSize * 0.76} />}
-          />
+          {blocks.slice(split).map(draw)}
         </View>
       )}
     </ScrollView>

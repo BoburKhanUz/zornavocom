@@ -128,7 +128,7 @@ export default function OtpScreen() {
     } else if (res.kind === 'captcha') {
       router.replace('/captcha');
     } else {
-      setError(loginErrorMessage(t, res));
+      setError(loginErrorMessage(t, res, { telegramBot: settings.telegram_bot }));
     }
   };
 

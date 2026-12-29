@@ -34,6 +34,9 @@ import { Turnstile } from './turnstile';
 
 type Method = 'phone' | 'email';
 
+/** SMS yuborilmadi (sozlanmagan, budjet tugagan yoki provayder ishlamadi) — odamga Telegram tugmasi ko'rsatiladi. */
+const isSmsDown = (code: string) => /^SMS_(UNAVAILABLE|SEND_FAILED|BUDGET_EXCEEDED)$/.test(code);
+
 function Field({
   label,
   error,
@@ -121,6 +124,8 @@ function PhoneFlow({
     } catch (e) {
       if (isApiError(e) && e.code === ERROR_CODES.captchaRequired)
         captcha.require((tok) => void request(tok));
+      else if (settings.telegram_bot && isApiError(e) && isSmsDown(e.code))
+        setError(te('smsUseTelegram'));
       else setError(toMessage(e));
     } finally {
       setBusy(false);

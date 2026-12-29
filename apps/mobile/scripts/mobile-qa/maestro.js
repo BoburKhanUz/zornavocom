@@ -5,7 +5,7 @@
  */
 const path = require('path'),
   fs = require('fs');
-const { spawnSync } = require('child_process');
+const { spawn, spawnSync } = require('child_process');
 const { ROOT, OUT, matrix, args, list, writeJson } = require('./lib');
 const platform = process.argv[2];
 const APP_ID = process.env.MOBILE_QA_APP_ID || 'com.zornavo.app.preview';
@@ -14,7 +14,11 @@ const ADB =
   SDK && fs.existsSync(path.join(SDK, 'platform-tools/adb'))
     ? path.join(SDK, 'platform-tools/adb')
     : 'adb';
-const sh = (cmd, a) => spawnSync(cmd, a, { encoding: 'utf8' });
+// Vaqt chegarasi: emulyator yiqilsa adb (`wait-for-device`) cheksiz kutib, ishni soatlab ushlab turardi.
+const sh = (cmd, a, timeout = 90_000) => {
+  const r = spawnSync(cmd, a, { encoding: 'utf8', timeout });
+  return { ...r, stdout: r.stdout || '' };
+};
 const file = path.join(OUT, `maestro-${platform}.json`);
 
 function blocked(reason) {
@@ -48,13 +52,40 @@ function precheck() {
 const SCALES = ['window_animation_scale', 'transition_animation_scale', 'animator_duration_scale'];
 const animations = (v) =>
   SCALES.forEach((k) => sh(ADB, ['shell', 'settings', 'put', 'global', k, v]));
+const alive = () => sh(ADB, ['get-state']).stdout.trim() === 'device';
+/**
+ * Yiqilgan emulyatorni qayta yoqadi (CI `MOBILE_QA_AVD` bilan beradi; ilova qurilma xotirasida o'rnatilgan holicha qoladi).
+ * Dasturiy grafikali emulyator planshet o'lchamida ba'zan o'zi yiqiladi — o'tkazib yuborilgan sinovlar shu tufayli bajariladi.
+ */
+function revive() {
+  if (alive()) return true;
+  if (!process.env.MOBILE_QA_AVD || !SDK) return false;
+  console.log('Emulyator yiqildi — qayta yoqilyapti');
+  sh('pkill', ['-9', '-f', 'qemu-system']);
+  sh('sleep', ['3']);
+  const log = fs.openSync(path.join(OUT, 'emulator-restart.log'), 'a');
+  spawn(
+    path.join(SDK, 'emulator/emulator'),
+    // prettier-ignore
+    ['-avd', process.env.MOBILE_QA_AVD, '-no-window', '-no-audio', '-no-boot-anim', '-gpu', 'swiftshader_indirect', '-no-snapshot'],
+    { detached: true, stdio: ['ignore', log, log] },
+  ).unref();
+  for (let i = 0; i < 60; i++) {
+    sh('sleep', ['5']);
+    if (sh(ADB, ['shell', 'getprop', 'sys.boot_completed'], 10_000).stdout.trim() !== '1') continue;
+    sh('sleep', ['10']);
+    animations('0');
+    return true;
+  }
+  return false;
+}
 /** O'lchamni qo'yadi va emulyator tirikligini tekshiradi. */
 function setProfile(p, fontScale = '1.0') {
   sh(ADB, ['shell', 'wm', 'size', p.avd.size]);
   sh(ADB, ['shell', 'wm', 'density', String(p.avd.density)]);
   sh(ADB, ['shell', 'settings', 'put', 'system', 'font_scale', fontScale]);
   sh('sleep', ['4']);
-  if (sh(ADB, ['get-state']).stdout.trim() === 'device') return true;
+  if (alive()) return true;
   console.log(`Emulyator uzildi: ${p.id}`);
   return false;
 }
@@ -111,6 +142,7 @@ function run(name, tags) {
   const dir = path.join(ROOT, 'screenshots/current', `maestro-${platform}`, name);
   fs.mkdirSync(dir, { recursive: true });
   const report = path.join(OUT, `junit-${platform}-${name}.xml`);
+  fs.rmSync(report, { force: true });
   const r = spawnSync(
     'maestro',
     [
@@ -125,7 +157,7 @@ function run(name, tags) {
       ...(tags ? [`--include-tags=${tags}`] : []),
       path.join(ROOT, '.maestro'),
     ],
-    { stdio: 'inherit' },
+    { stdio: 'inherit', timeout: 15 * 60_000 },
   );
   const xml = fs.existsSync(report) ? fs.readFileSync(report, 'utf8') : '';
   const tests = (xml.match(/<testcase /g) || []).length,
@@ -140,6 +172,14 @@ function run(name, tags) {
   };
 }
 
+/** Profilni ishga tushiradi. Emulyator yiqilgan bo'lsa (sinov xatosi emas) — qayta yoqib, bir marta takrorlaydi. */
+function runProfile(p, name, tags, fontScale) {
+  for (let attempt = 0; ; attempt++) {
+    const r = setProfile(p, fontScale) ? run(name, tags) : lost(name);
+    if (r.status === 'PASS' || attempt > 0 || alive() || !revive()) return r;
+  }
+}
+
 precheck();
 fs.mkdirSync(OUT, { recursive: true });
 const results = [];
@@ -152,10 +192,10 @@ else {
     // Planshet oxirida: katta ekran bufferi emulyatorni yiqitsa, telefon natijalari yo'qolmasin.
     for (const p of [...android].sort((a, b) => Number(!!a.tablet) - Number(!!b.tablet))) {
       const tags = p.id === 'android-412x915' ? null : 'layout';
-      results.push(setProfile(p) ? run(p.id, tags) : lost(p.id));
+      results.push(runProfile(p, p.id, tags));
       if (p.id === 'android-360x800' && (!want || want.includes('font150'))) {
         const name = `${p.id}-font150`;
-        results.push(setProfile(p, '1.5') ? run(name, tags) : lost(name));
+        results.push(runProfile(p, name, tags, '1.5'));
       }
     }
     // Asosiy til (uz) va uzun matnli til (ru): eng kichik telefonda, haqiqiy Android matn chizishi bilan.
@@ -163,7 +203,7 @@ else {
     if (small && !want)
       for (const tag of ['uz-Latn-UZ', 'ru-RU']) {
         const name = `${small.id}-${tag.split('-')[0]}`;
-        const why = setLocale(tag);
+        const why = revive() ? setLocale(tag) : 'emulyator uzildi';
         animations('0');
         if (why) results.push({ ...lost(name), reason: why });
         else results.push(setProfile(small) ? run(name, null) : lost(name));

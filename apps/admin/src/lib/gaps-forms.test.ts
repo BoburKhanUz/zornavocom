@@ -3,6 +3,7 @@ import { clock, parseClock } from './media-time';
 import { advertiserErrors, toAdvertiserInput, type AdvertiserForm } from './advertiser-form';
 import { CREATIVE_ACCEPT, creativeFileError } from './creative-file';
 import { BANNER_TARGET, bannerImageError, bannerTarget } from './banner-form';
+import { videoStatusAction } from './api-ext/gaps';
 import { flattenPayload } from './application-payload';
 import { approvalEnrolment } from './settings-map';
 
@@ -106,5 +107,16 @@ describe('approvalEnrolment', () => {
     expect(approvalEnrolment({ result: { ok: true } })).toBeNull();
     expect(approvalEnrolment({})).toBeNull();
     expect(approvalEnrolment({ result: { enrolment: { token: 5, expiresAt: 'x' } } })).toBeNull();
+  });
+});
+
+describe('video holati tugmalari', () => {
+  it("navbatdagi klipni yashirish mumkin, moderatsiyadagisini nashr qilib bo'lmaydi", () => {
+    expect(videoStatusAction('published')).toBe('hide');
+    expect(videoStatusAction('scheduled')).toBe('hide');
+    expect(videoStatusAction('draft')).toBe('publish');
+    expect(videoStatusAction('taken_down')).toBe('publish');
+    expect(videoStatusAction('in_review')).toBeNull();
+    expect(videoStatusAction('rejected')).toBeNull();
   });
 });

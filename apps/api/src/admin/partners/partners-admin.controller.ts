@@ -16,6 +16,7 @@ import {
   applicationDecisionSchema,
   artistAccountCodeSchema,
   artistAccountLinkSchema,
+  artistAccountUnlinkSchema,
   claimDecisionSchema,
   contractPublishSchema,
   contractTemplateCreateSchema,
@@ -148,6 +149,21 @@ export class PartnersAdminController {
     @CurrentUser() user: AuthUser,
   ) {
     return this.partners.linkAccount(id, body, user);
+  }
+
+  /** Biriktirishni bekor qilish: odam kabinetga kira olmaydi, sahifa, qo'shiqlar va balans artistda qoladi. */
+  @RequirePermission('partners.manage')
+  @StepUp(1800)
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  @Delete('partners/artists/:id/account')
+  @HttpCode(200)
+  @ApiZodBody(artistAccountUnlinkSchema)
+  unlinkArtistAccount(
+    @Uuid('id') id: string,
+    @ZodBody(artistAccountUnlinkSchema) body: B<typeof artistAccountUnlinkSchema>,
+    @CurrentUser() user: AuthUser,
+  ) {
+    return this.partners.unlinkAccount(id, body, user);
   }
 
   @RequirePermission('partners.manage')

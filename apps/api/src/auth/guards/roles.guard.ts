@@ -1,4 +1,5 @@
 import { CanActivate, ExecutionContext, Injectable } from '@nestjs/common';
+import { PATH_METADATA } from '@nestjs/common/constants';
 import { Reflector } from '@nestjs/core';
 import type { AdminPermission, Role } from '@zornavo/shared';
 import {
@@ -12,15 +13,23 @@ import { Errors } from '../../common/errors/app-exception';
 import { isStaff, type AuthUser } from '../../common/security/auth-user';
 import { PrismaService } from '../../prisma/prisma.service';
 import { PermissionService } from '../../rbac/permission.service';
+import { SettingsService } from '../../settings/settings.service';
 
 /** Sessiyadagi 2FA tasdig'i shuncha vaqt amal qiladi (AuthService bilan bir xil). */
 const MFA_VALIDITY_MS = 12 * 3600 * 1000;
+
+/** Admin panel kontrolleri: `@Controller('admin')` yoki `@Controller('admin/...')`. */
+function isAdminController(cls: object): boolean {
+  const path: unknown = Reflect.getMetadata(PATH_METADATA, cls);
+  return typeof path === 'string' && /^\/?admin(\/|$)/.test(path);
+}
 
 /**
  * Rollar (RBAC), admin ruxsatlari, 2FA va qayta tasdiqlash (step-up) tekshiruvi.
  * - `@RequirePermission(...)`: `staff` roli + AdminRole orqali ruxsat (yoki grantsAll).
  * - 2FA ixtiyoriy: foydalanuvchi (xodim ham) o'zi yoqqan bo'lsa, sessiya 2FA bilan tasdiqlangan bo'lishi shart.
  * - Step-up hammaga: 2FA yoqqanlarda kod, qolganlarda parol/SMS; `RoutineStepUp` — faqat 2FA yoqqanlarga.
+ * - Admin panel (`admin/...` kontrollerlari): qayta tasdiqlash `admin_step_up_enabled` yoqilgandagina so'raladi.
  * - Resurs egaligi (IDOR) bu yerda emas — PolicyService'da tekshiriladi.
  */
 @Injectable()
@@ -29,6 +38,7 @@ export class RolesGuard implements CanActivate {
     private readonly reflector: Reflector,
     private readonly prisma: PrismaService,
     private readonly permissions: PermissionService,
+    private readonly settings: SettingsService,
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
@@ -80,6 +90,12 @@ export class RolesGuard implements CanActivate {
         targets,
       );
       if (routine && session && !session.user.mfaEnabled) return true;
+      if (
+        session &&
+        isAdminController(context.getClass()) &&
+        !(await this.settings.get('admin_step_up_enabled'))
+      )
+        return true;
       const at = session?.reauthenticatedAt?.getTime() ?? 0;
       if (Date.now() - at > stepUp * 1000) {
         throw Errors.forbidden('Bu amal uchun qayta tasdiqlash kerak', 'STEP_UP_REQUIRED');

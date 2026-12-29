@@ -12,6 +12,7 @@ import { AuditService } from '../../audit/audit.service';
 import { Errors } from '../../common/errors/app-exception';
 import type { AuthUser } from '../../common/security/auth-user';
 import { lockHolds, settleResolvedHolds } from '../../royalty/royalty-ledger.service';
+import { PLAYABLE_VIDEO_WHERE } from '../../media-extras/video-lifecycle';
 import { PrismaService } from '../../prisma/prisma.service';
 import { ApprovalService } from '../approval.service';
 import { JobQueueService } from '../common/job-queue.service';
@@ -460,8 +461,17 @@ export class TrustAdminService implements OnModuleInit {
     const live = { status: 'published' as const, takenDownAt: null, takedownReason: null };
     await this.prisma.$transaction(async (tx) => {
       const where = { status: 'taken_down' as const, takedownReason: 'copyright' as const };
-      if (c.targetType === 'video')
-        await tx.video.updateMany({ where: { id: c.targetId, ...where }, data: live });
+      if (c.targetType === 'video') {
+        await tx.video.updateMany({
+          where: { id: c.targetId, ...where, ...PLAYABLE_VIDEO_WHERE },
+          data: live,
+        });
+        // Fayli hali tayyor bo'lmagan klip — navbatda: tayyor bo'lgach o'zi ochiladi.
+        await tx.video.updateMany({
+          where: { id: c.targetId, ...where },
+          data: { ...live, status: 'scheduled' },
+        });
+      }
       if (c.targetType === 'album')
         await tx.album.updateMany({ where: { id: c.targetId, ...where }, data: live });
       if (trackIds.length)

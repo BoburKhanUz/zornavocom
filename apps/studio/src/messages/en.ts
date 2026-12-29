@@ -734,10 +734,53 @@ export const en: DeepStrings<StudioMessages> = {
       ready: 'Ready',
       failed: 'Failed',
     },
+    noticeShort: {
+      publishPending: 'Will be published when processing finishes',
+      publishBlocked: 'File error — not published',
+      replaceProcessing: 'New file is processing',
+      replaceInReview: 'New file is under review',
+      replaceFailed: 'New file failed',
+      replaceRejected: 'New file was not accepted',
+    },
+    notice: {
+      publishPending: {
+        title: 'Will be published when processing finishes',
+        body: 'The file is being processed. The video goes live for listeners automatically as soon as it’s ready.',
+      },
+      publishBlocked: {
+        title: 'The video wasn’t published',
+        body: 'The file could not be processed ({code}). Replace the file.',
+      },
+      replaceProcessing: {
+        title: 'The new file is being processed',
+        body: 'The current version stays until “{file}” is ready, then it switches automatically.',
+      },
+      replaceInReview: {
+        title: 'The new file is under review',
+        body: '“{file}” replaces the current version once it is approved and processed. Until then the current one stays.',
+      },
+      replaceFailed: {
+        title: 'The new file can’t be used',
+        body: '“{file}” could not be processed ({code}). The previous version was kept.',
+      },
+      replaceRejected: {
+        title: 'The new file was not accepted',
+        body: '“{file}” was not approved. The previous version was kept.',
+      },
+    },
+    replace: {
+      button: 'Replace file',
+      title: 'New video file',
+      hint: 'The current version stays until the new file is ready.',
+      hintLive:
+        'The new file goes through review. Listeners see the current version until it is approved and ready.',
+      accepted: 'New file accepted',
+      sentToReview: 'New file sent for review',
+    },
     processingHelp: {
       pending: 'The file is being checked (format, viruses). You can already submit it for review.',
       processing: 'The video is being prepared in 360p/720p/1080p.',
-      failed: 'The file could not be processed ({code}). Create a new video with another file.',
+      failed: 'The file could not be processed ({code}). Replace it with another file.',
     },
   },
   ringtones: {

@@ -98,6 +98,23 @@ describe('draftFromState + draftPatchBody (I-5)', () => {
     ]);
   });
 
+  it('ishtirokchi sanʼatkorlar avto-saqlashda tartibi bilan ketadi; asosiy sanʼatkor tushib qoladi', () => {
+    const w = wizard();
+    const [x, y] = [GENRE, COVER].map((id, i) => ({ id, name: `A${i}` }));
+    const main = { id: w.artistId, name: 'Asosiy' };
+    const s = { ...w, tracks: [{ ...w.tracks[0], featured: [y, main, x] }] };
+    const body = draftPatchBody(draftFromState(s, null, 'x'), () => undefined);
+    expect((body.tracks as object[])[0]).toMatchObject({ featuredArtistIds: [y.id, x.id] });
+    // Hammasi olib tashlansa bo'sh ro'yxat ketadi; eski qoralamada maydon umuman yuborilmaydi
+    const none = { ...w, tracks: [{ ...w.tracks[0], featured: [] }] };
+    expect(
+      (draftPatchBody(draftFromState(none, null, 'x'), () => undefined).tracks as object[])[0],
+    ).toMatchObject({ featuredArtistIds: [] });
+    expect(
+      (draftPatchBody(draftFromState(w, null, 'x'), () => undefined).tracks as object[])[0],
+    ).not.toHaveProperty('featuredArtistIds');
+  });
+
   it("server trek id'lari eslab qolinadi — qayta saqlash treklarni qayta yaratmaydi; submitdan keyin tozalanadi", () => {
     rememberTrackIds(REL, [['loc1', TRACK]]);
     const body = draftPatchBody(draftFromState(wizard(), null, 'x'), (l) => serverTrackId(REL, l));

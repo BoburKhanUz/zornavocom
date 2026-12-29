@@ -4,7 +4,9 @@ import { Injectable } from '@nestjs/common';
 import { Prisma, type ApplicationStatus } from '@prisma/client';
 import {
   LOCALES,
+  OPEN_PAYOUT_REQUEST_STATUSES,
   type ArtistAccountLinkResult,
+  type ArtistAccountUnlinkInput,
   type applicationDecisionSchema,
   type claimDecisionSchema,
   type contractTemplateCreateSchema,
@@ -28,6 +30,7 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { PermissionService } from '../../rbac/permission.service';
 import { iso, slugify } from '../common/admin-view.util';
 import { JobQueueService } from '../common/job-queue.service';
+import { holderLockKey, PAYOUT_EXPORT_LOCK } from '../royalties/payout-requests.service';
 import { normalizeApplicationSummary } from './application-summary';
 import { PrivateFilesService } from '../common/private-files.service';
 
@@ -530,6 +533,63 @@ export class PartnersAdminService {
       },
       created: isNew,
     };
+  }
+
+  /**
+   * Sahifani akkauntdan uzish. Sahifa, qo'shiqlar, statistika, huquqlar, ulushlar va balans artistda qoladi (ledger'ga
+   * tegilmaydi). Tugallanmagan to'lov bo'lsa rad etiladi: pul kimga ketayotgani noaniq qolmasin. Eski egasining to'lov
+   * rekviziti yopiladi — keyingi ega uni ko'rmaydi va pul eski kartaga ketmaydi.
+   */
+  async unlinkAccount(artistId: string, body: ArtistAccountUnlinkInput, user: AuthUser) {
+    const res = await this.prisma.$transaction(async (tx) => {
+      // Qulflar tartibi studio so'rovi (`requestPayout`) va to'lov paketi eksporti bilan bir xil.
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock_shared(hashtext(${PAYOUT_EXPORT_LOCK}))`;
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${holderLockKey('artist', artistId)}))`;
+      const [a] = await tx.$queryRaw<{ id: string }[]>`
+        SELECT id FROM artists WHERE id = ${artistId}::uuid AND deleted_at IS NULL FOR UPDATE`;
+      if (!a) throw Errors.notFound('Artist topilmadi');
+      const members = await tx.artistMember.findMany({
+        where: { artistId },
+        select: { userId: true, role: true },
+      });
+      const owners = members.filter((m) => m.role === 'owner');
+      if (!owners.length)
+        throw Errors.conflict('ARTIST_NOT_LINKED', 'Sahifa akkauntga biriktirilmagan');
+      if (!owners.some((m) => m.userId === body.userId))
+        throw Errors.conflict('ARTIST_OWNER_CHANGED', "Sahifaning egasi o'zgargan");
+      const open =
+        (await tx.payoutRequest.count({
+          where: { artistId, status: { in: [...OPEN_PAYOUT_REQUEST_STATUSES] } },
+        })) + (await tx.payout.count({ where: { artistId, status: 'processing' } }));
+      if (open)
+        throw Errors.conflict(
+          'ARTIST_PAYOUT_IN_PROGRESS',
+          "Tugallanmagan to'lov bor: avval uni yakunlang",
+        );
+      const accounts = await tx.payoutAccount.updateMany({
+        where: { artistId, deletedAt: null },
+        data: { isDefault: false, deletedAt: new Date() },
+      });
+      await tx.artistMember.deleteMany({ where: { artistId } });
+      const userIds = members.map((m) => m.userId);
+      // Boshqa artist sahifasi qolmagan odamdan "artist" roli olinadi.
+      await tx.userRole.deleteMany({
+        where: {
+          userId: { in: userIds },
+          role: 'artist',
+          user: { artistMemberships: { none: {} } },
+        },
+      });
+      return { removed: userIds, payoutAccountsClosed: accounts.count };
+    });
+    await this.audit.log({
+      actorUserId: user.id,
+      action: 'partner.artist.account.unlink',
+      entityType: 'artist',
+      entityId: artistId,
+      meta: { userId: body.userId, reason: body.reason, ...res },
+    });
+    return { ok: true as const };
   }
 
   // ------------------------------------------------------------------ leybllar va bog'lanishlar

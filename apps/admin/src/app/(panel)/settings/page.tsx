@@ -421,7 +421,7 @@ export default function SettingsPage() {
             </CardBody>
           </Card>
         </TabsContent>
-        <TabsContent value="access">
+        <TabsContent value="access" className="flex flex-col gap-4">
           <GuestAccessCard
             value={{
               guestAccessWeb: form.watch('guestAccessWeb') ?? true,
@@ -435,6 +435,29 @@ export default function SettingsPage() {
               form.setValue(field, next, { shouldDirty: true, shouldValidate: true })
             }
           />
+          <Card>
+            <CardHeader title={t('xOps.stepUp.title')} />
+            <div className="flex items-center justify-between gap-4 p-5">
+              <div className="min-w-0">
+                <label htmlFor="adminStepUp" className="text-sm font-medium text-fg">
+                  {t('xOps.stepUp.label')}
+                </label>
+                <p className="mt-0.5 text-xs text-fg-subtle">{t('xOps.stepUp.hint')}</p>
+              </div>
+              <Controller
+                control={form.control}
+                name="adminStepUp"
+                render={({ field }) => (
+                  <Switch
+                    id="adminStepUp"
+                    checked={field.value ?? false}
+                    onCheckedChange={field.onChange}
+                    aria-label={t('xOps.stepUp.label')}
+                  />
+                )}
+              />
+            </div>
+          </Card>
         </TabsContent>
         <TabsContent value="app" className="flex flex-col gap-4">
           <AppPromoCard form={form} />

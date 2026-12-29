@@ -525,8 +525,13 @@ export class StudioRevenueService {
     holder: Holder,
     body: BankDetails,
     req: FastifyRequest,
+    recheckAccess: () => Promise<unknown>,
   ): Promise<PayoutAccountInfo> {
     const created = await this.prisma.$transaction(async (tx) => {
+      // Admin sahifani shu payt uzayotgan bo'lishi mumkin: qulfdan keyin ruxsat qayta tekshiriladi, aks holda
+      // sobiq egasining kartasi egasiz sahifada qolib ketardi.
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`payout:${holder.type}:${holder.id}`}))`;
+      await recheckAccess();
       await tx.payoutAccount.updateMany({
         where: { ...holderWhere(holder), isDefault: true, deletedAt: null },
         data: { isDefault: false, deletedAt: new Date() },
@@ -560,16 +565,31 @@ export class StudioRevenueService {
       orderBy: { createdAt: 'desc' },
       take: 100,
     });
+    // Sahifa boshqa odamga o'tgan bo'lsa, oldingi egasining kartasi, to'lov raqami va izohlari yangi egaga ko'rinmaydi
+    // (summa va holat — artistning tarixi, qoladi).
+    const members =
+      holder.type === 'artist'
+        ? new Set(
+            (
+              await this.prisma.artistMember.findMany({
+                where: { artistId: holder.id },
+                select: { userId: true },
+              })
+            ).map((m) => m.userId),
+          )
+        : null;
+    const hidden = (r: { requestedByUserId: string }) =>
+      members !== null && !members.has(r.requestedByUserId);
     return rows.map((r) => ({
       paidAt: r.payouts[0]?.paidAt?.toISOString() ?? null,
-      paymentReference: r.payouts[0]?.externalRef ?? null,
+      paymentReference: hidden(r) ? null : (r.payouts[0]?.externalRef ?? null),
       id: r.id,
       amountUzs: toUzs(r.amountMinor),
       status: r.status,
-      accountMasked: r.payoutAccount.displayMask,
+      accountMasked: hidden(r) ? '••••' : r.payoutAccount.displayMask,
       createdAt: r.createdAt.toISOString(),
       reviewedAt: r.reviewedAt?.toISOString() ?? null,
-      rejectionReason: r.rejectionReason,
+      rejectionReason: hidden(r) ? null : r.rejectionReason,
     }));
   }
 

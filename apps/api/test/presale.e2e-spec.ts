@@ -872,7 +872,8 @@ describe('Erta tinglash (presale)', () => {
       headers: other.headers,
     });
     expect(s.statusCode).toBe(200);
-    expect(s.json().keyToken).toBeUndefined();
+    // Mobil ilovaga token baribir beriladi (native pleyer uchun), lekin bearer bilan kalit tokensiz ham ochiq.
+    expect(typeof s.json().keyToken?.token).toBe('string');
     expect(
       (await http({ method: 'GET', url: `/media/keys/${keyId}`, headers: other.headers }))
         .statusCode,

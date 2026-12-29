@@ -242,6 +242,9 @@ export const isrcSchema = z
   .optional()
   .or(z.literal(''));
 
+/** Bitta qo'shiqdagi ishtirokchi artistlar chegarasi. */
+export const FEATURED_ARTISTS_MAX = 10;
+
 export const releaseTrackInputSchema = z.object({
   id: z.string().optional(),
   title: z.string().min(1).max(200),
@@ -252,6 +255,11 @@ export const releaseTrackInputSchema = z.object({
   isrc: isrcSchema,
   language: z.enum(['uz', 'ru', 'en', 'tg', 'kk', 'tr', 'other']),
   credits: z.array(creditSchema).min(1, "Kamida bitta muallif ko'rsating"),
+  /** Ishtirokchi (feat.) artistlar, tartibi bilan. API'ga faqat id'lar ketadi; nom — formada ko'rsatish uchun. */
+  featuredArtists: z
+    .array(z.object({ id: z.string().uuid(), name: z.string() }))
+    .max(FEATURED_ARTISTS_MAX)
+    .optional(),
   lyricsPlain: z.string().max(20000).optional(),
   lyricsLrc: z.string().max(40000).optional(),
   /** Ixtiyoriy oqim teglari (kayfiyat id'lari va faoliyatlar), har biri ≤ 3. */

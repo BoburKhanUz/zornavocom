@@ -162,8 +162,11 @@ function Shell({ children }: { children: ReactNode }) {
   );
 }
 
-/** 2FA'ni o'chirgan xodimdan kundalik kontent ishida parol qayta so'ralmaydi (API: `RoutineStepUp`). */
-const ROUTINE_ACTIONS = ['partners.link', 'partners.decide'] as const;
+/**
+ * Oldindan qayta tasdiqlash so'raladigan amallar — faqat adminning o'z akkaunti himoyasi. Boshqa amallarda server hal
+ * qiladi (`admin_step_up_enabled`, Sozlamalar → Kirish).
+ */
+const ACCOUNT_ACTIONS = ['2fa.enable', '2fa.disable', 'mfa.recovery_codes'] as const;
 
 /**
  * Qayta tasdiqlash: 2FA yoqilmagan bo'lsa — parol; yoqilgan bo'lsa — autentifikator kodi yoki
@@ -175,7 +178,7 @@ function StepUp({ children }: { children: ReactNode }) {
   return (
     <StepUpProvider
       method={me.totpEnabled ? 'totp' : 'password'}
-      skipActions={me.totpEnabled ? undefined : ROUTINE_ACTIONS}
+      onlyActions={ACCOUNT_ACTIONS}
       mock={publicEnv.useMocks}
       verify={(code, action) => api.stepUp(code, action, me.totpEnabled ? 'totp' : 'password')}
       verifyRecovery={

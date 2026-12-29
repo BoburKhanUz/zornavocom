@@ -17,6 +17,7 @@ import {
   XCircle,
   Zap,
 } from 'lucide-react';
+import { ModerationFeatured } from '@/components/moderation-featured';
 import { REJECTION_REASONS, type ModerationItem, type RejectionReason } from '@zornavo/shared';
 import {
   AudioPreview,
@@ -470,6 +471,7 @@ export default function ModerationPage() {
                       bars={isDesktop ? 140 : 70}
                     />
                   )}
+                  <ModerationFeatured item={active} />
                   {active.body && (
                     <blockquote className="whitespace-pre-wrap break-words rounded-lg border-l-2 border-line-strong bg-white/[0.03] px-4 py-3 text-sm text-fg-muted">
                       {active.body}

@@ -75,6 +75,7 @@ import { useT } from '@/lib/i18n';
 import { publisherOptions } from '@/lib/permissions';
 import { errorMessage, getApi } from '@/lib/api';
 import { studioUpload } from '@/lib/upload';
+import { FeaturedArtistsField, withoutArtist, type FeaturedArtist } from './featured-artists';
 import { useSession } from './session';
 import { useSearchParams } from 'next/navigation';
 import { AlertTriangle } from 'lucide-react';
@@ -97,6 +98,8 @@ interface TrackState {
   /** Ixtiyoriy oqim teglari (≤ 3 tadan). Eski qoralamalarda bo'lmasligi mumkin. */
   moodIds?: string[];
   activities?: OqimActivity[];
+  /** Ishtirokchi (feat.) sanʼatkorlar, tartibi bilan. Eski qoralamalarda boʻlmasligi mumkin. */
+  featured?: FeaturedArtist[];
 }
 
 interface WizardState {
@@ -181,6 +184,7 @@ export function stateFromRelease(r: ReleaseDetail): WizardState {
       durationSec: tr.durationMs ? Math.round(tr.durationMs / 1000) : null,
       moodIds: tr.moodIds ?? [],
       activities: tr.activities ?? [],
+      ...(tr.featuredArtists ? { featured: tr.featuredArtists } : {}),
     })),
     scheduleMode: future ? 'date' : 'asap',
     releaseDate: future && r.releaseDate ? r.releaseDate : '',
@@ -218,6 +222,7 @@ export function draftFromState(
       credits: tr.credits,
       moodIds: tr.moodIds ?? [],
       activities: tr.activities ?? [],
+      ...(tr.featured ? { featuredArtists: withoutArtist(tr.featured, s.artistId) } : {}),
     })),
   };
 }
@@ -476,6 +481,7 @@ export function ReleaseWizard() {
         durationSec: duration ? Math.round(duration) : null,
         moodIds: [],
         activities: [],
+        featured: [],
       };
       update((p) => ({ tracks: [...p.tracks, tr] }));
       void startTrackUpload(localId, file);
@@ -561,6 +567,7 @@ export function ReleaseWizard() {
         credits: tr.credits.filter((c) => c.name.trim()),
         moodIds: tr.moodIds ?? [],
         activities: tr.activities ?? [],
+        ...(tr.featured ? { featuredArtists: withoutArtist(tr.featured, s.artistId) } : {}),
       })),
     };
     // Mock ID'lar UUID emas — klient tomonda faqat bo'sh emasligini tekshiramiz (API to'liq tekshiradi)
@@ -1248,6 +1255,12 @@ export function ReleaseWizard() {
                         <Plus /> {t('wizard.addCredit')}
                       </Button>
                     </div>
+                    <FeaturedArtistsField
+                      className="mt-4 border-t border-line pt-4"
+                      value={withoutArtist(tr.featured ?? [], s.artistId)}
+                      primaryArtistId={s.artistId}
+                      onChange={(featured) => updateTrack(tr.localId, { featured })}
+                    />
                   </fieldset>
                 ))}
               </div>
@@ -1374,6 +1387,12 @@ export function ReleaseWizard() {
                         <span className="block truncate font-medium text-fg">
                           {tr.title}
                           {tr.version && <span className="text-fg-subtle"> ({tr.version})</span>}
+                          {withoutArtist(tr.featured ?? [], s.artistId).map((a, fi) => (
+                            <span key={a.id} className="font-normal text-fg-muted">
+                              {fi ? ', ' : ' feat. '}
+                              {a.name}
+                            </span>
+                          ))}
                           {tr.explicit && (
                             <span className="ml-2 rounded bg-white/15 px-1 text-[10px] font-bold text-fg">
                               E

@@ -14,10 +14,16 @@ import type {
 } from '@zornavo/shared';
 import type Redis from 'ioredis';
 import { AuditService } from '../../audit/audit.service';
+import { replaceFeaturedArtists } from '../../catalog/featured-artists';
 import { ReleaseService } from '../../catalog/release.service';
 import { AppException, Errors } from '../../common/errors/app-exception';
 import type { AuthUser } from '../../common/security/auth-user';
 import { MediaService } from '../../media/media.service';
+import { lockVideo, statusOnPublish } from '../../media-extras/video-lifecycle';
+import {
+  replacementAssetOf,
+  VideoReplacementService,
+} from '../../media-extras/video-replacement.service';
 import { PrismaService } from '../../prisma/prisma.service';
 import { REDIS } from '../../redis/redis.module';
 import { SettingsService } from '../../settings/settings.service';
@@ -85,6 +91,12 @@ export function profileProposal(snapshot: unknown): ProfileProposal {
   return out;
 }
 
+/** Trek reviziyasida taklif qilingan ishtirokchi artistlar (o'zgarmagan bo'lsa `null`). */
+const proposedFeatured = (payload: unknown): string[] | null => {
+  const ids = (payload as { featuredArtistIds?: unknown } | null)?.featuredArtistIds;
+  return Array.isArray(ids) ? ids.filter((x): x is string => typeof x === 'string') : null;
+};
+
 type UiType = AdminModerationItem['type'];
 /** auth.service yangi foydalanuvchiga beradigan standart ism. */
 const DEFAULT_DISPLAY_NAME = 'Tinglovchi';
@@ -125,11 +137,17 @@ const trackSelect = {
   },
   cover: { select: { width: true, height: true, storageKey: true } },
   artists: {
-    select: { artistId: true, role: true, artist: { select: { name: true } } },
+    select: { artistId: true, role: true, artist: { select: { name: true, verifiedAt: true } } },
     orderBy: { position: 'asc' },
   },
 } satisfies Prisma.TrackSelect;
 type TrackRow = Prisma.TrackGetPayload<{ select: typeof trackSelect }>;
+
+/** Klip faylini almashtirish elementi: eski va yangi fayl nomi (moderator farqni ko'radi). */
+function replacedFileRow(snapshot: unknown) {
+  const s = (snapshot ?? {}) as { fileName?: string | null; previousFileName?: string | null };
+  return { field: 'videoFile', before: s.previousFileName ?? null, after: s.fileName ?? '—' };
+}
 
 /**
  * Moderatsiya navbati: ro'yxat, qulflash (claim), qaror (tasdiq / rad / o'zgartirish so'rash), reviziyalarni qo'llash,
@@ -146,6 +164,7 @@ export class ModerationService {
     private readonly audit: AuditService,
     private readonly jobs: JobQueueService,
     private readonly view: AdminViewHelper,
+    private readonly videoFiles: VideoReplacementService,
     @Inject(REDIS) private readonly redis: Redis,
   ) {}
 
@@ -335,6 +354,7 @@ export class ModerationService {
             : [],
       ),
     );
+    const featuredOf = await this.featuredResolver(rows, albums, tracks, trackRevs);
     const auto = new Map([...owners, ...labelOwners].map((o) => [o.id, o.autoApprove]));
     const coverIds = [
       ...albums.map((a) => a.coverAssetId),
@@ -401,7 +421,7 @@ export class ModerationService {
             coverUrl: (a.coverAssetId && urls.get(a.coverAssetId)) || null,
             explicit: a.explicit || ts.some((t) => t.explicit),
             durationSec: Math.round(ts.reduce((s, t) => s + t.durationMs, 0) / 1000),
-            tracks: ts.map((t) => this.trackLite(t)),
+            tracks: ts.map((t) => ({ ...this.trackLite(t), featuredArtists: featuredOf(r, t) })),
             audioUrl: await this.previewFor(ts[0]?.audioAssetId ?? null),
             checks: buildChecks({
               tracks: ts.map((t) => this.checkInput(t, checks)),
@@ -420,24 +440,44 @@ export class ModerationService {
         const t = tracks.find((x) => x.id === r.targetId);
         if (t)
           Object.assign(base, this.trackView(t, checks, urls, conflicts.length), {
+            tracks: [{ ...this.trackLite(t), featuredArtists: featuredOf(r, t) }],
             audioUrl: await this.previewFor(t.audioAssetId),
           });
       } else if (r.targetType === 'track_revision') {
         const rev = trackRevs.find((x) => x.id === r.targetId);
         if (rev) {
           const payload = (rev.payload ?? {}) as Record<string, unknown>;
+          // Reviziyada ishtirokchilar o'zgarsa — taklif qilingan (yangi) ro'yxat ko'rsatiladi.
+          const proposed = proposedFeatured(payload);
+          const featured = featuredOf(r, rev.track, proposed);
           Object.assign(base, this.trackView(rev.track, checks, urls, conflicts.length), {
+            tracks: [{ ...this.trackLite(rev.track), featuredArtists: featured }],
             audioUrl: await this.previewFor(rev.audioAssetId ?? rev.track.audioAssetId),
             coverUrl:
               (rev.coverAssetId && urls.get(rev.coverAssetId)) ||
               (rev.track.coverAssetId && urls.get(rev.track.coverAssetId)) ||
               null,
-            diff: this.diffRows(
-              rev.track as unknown as Record<string, unknown>,
-              payload,
-              TRACK_REVISION_FIELDS,
-              { audio: rev.audioAssetId, cover: rev.coverAssetId },
-            ),
+            diff: [
+              ...this.diffRows(
+                rev.track as unknown as Record<string, unknown>,
+                payload,
+                TRACK_REVISION_FIELDS,
+                { audio: rev.audioAssetId, cover: rev.coverAssetId },
+              ),
+              ...(proposed
+                ? [
+                    {
+                      field: 'featuredArtists',
+                      before:
+                        rev.track.artists
+                          .filter((x) => x.role === 'featured')
+                          .map((x) => x.artist.name)
+                          .join(', ') || null,
+                      after: featured.map((x) => x.name).join(', ') || null,
+                    },
+                  ]
+                : []),
+            ],
           });
         }
       } else if (r.targetType === 'album_revision') {
@@ -474,6 +514,7 @@ export class ModerationService {
                 ? `https://i.ytimg.com/vi/${v.youtubeVideoId}/hqdefault.jpg`
                 : null),
             body: v.youtubeVideoId ? `https://www.youtube.com/watch?v=${v.youtubeVideoId}` : null,
+            ...(replacementAssetOf(r) ? { diff: [replacedFileRow(r.snapshot)] } : {}),
           });
       } else if (r.targetType === 'comment') {
         const c = comments.find((x) => x.id === r.targetId);
@@ -524,10 +565,76 @@ export class ModerationService {
             audioUrl: await this.previewFor(rt.audioAssetId),
           });
       }
-      base.autoApproveEligible = ownerAuto && !base.checks.some((c) => c.status === 'fail');
+      // Birovning nomi ishtirokchi qilib qo'shilgan bo'lsa, moderator o'zi ko'radi — "avto-tasdiqqa mos" belgisi qo'yilmaydi.
+      base.autoApproveEligible =
+        ownerAuto &&
+        !base.checks.some((c) => c.status === 'fail') &&
+        !base.tracks.some((t) => t.featuredArtists?.some((x) => !x.managed));
       out.push(base as AdminModerationItem);
     }
     return out;
+  }
+
+  /**
+   * Trekdagi ishtirokchi artistlar. `managed` — yuboruvchi shu artist sahifasi a'zosi yoki yuborgan leybl bilan artist
+   * faol bog'langan; qolganlari rozilik tekshirilishi kerak bo'lgan begona nomlar.
+   */
+  private async featuredResolver(
+    rows: ModerationItem[],
+    albums: { releaseTracks: { track: TrackRow }[] }[],
+    tracks: TrackRow[],
+    revs: { payload: unknown; track: TrackRow }[],
+  ) {
+    const all = [
+      ...albums.flatMap((a) => a.releaseTracks.map((rt) => rt.track)),
+      ...tracks,
+      ...revs.map((r) => r.track),
+    ];
+    const proposed = [...new Set(revs.flatMap((r) => proposedFeatured(r.payload) ?? []))];
+    const ids = [
+      ...new Set([
+        ...proposed,
+        ...all.flatMap((t) =>
+          t.artists.filter((a) => a.role === 'featured').map((a) => a.artistId),
+        ),
+      ]),
+    ];
+    const userIds = rows.map((r) => r.submittedById).filter((x): x is string => Boolean(x));
+    const labelIds = rows.map((r) => r.labelId).filter((x): x is string => Boolean(x));
+    const [members, links, extra] = ids.length
+      ? await Promise.all([
+          this.prisma.artistMember.findMany({
+            where: { artistId: { in: ids }, userId: { in: userIds } },
+            select: { artistId: true, userId: true },
+          }),
+          this.prisma.labelArtist.findMany({
+            where: { artistId: { in: ids }, labelId: { in: labelIds }, status: 'active' },
+            select: { artistId: true, labelId: true },
+          }),
+          this.prisma.artist.findMany({
+            where: { id: { in: proposed }, deletedAt: null },
+            select: { id: true, name: true, verifiedAt: true },
+          }),
+        ])
+      : [[], [], []];
+    const own = new Set([
+      ...members.map((m) => `${m.userId}:${m.artistId}`),
+      ...links.map((l) => `${l.labelId}:${l.artistId}`),
+    ]);
+    const extraById = new Map(extra.map((a) => [a.id, a]));
+    return (r: ModerationItem, t: TrackRow, next?: string[] | null) => {
+      const list = next
+        ? next.map((id) => ({ id, a: extraById.get(id) }))
+        : t.artists
+            .filter((x) => x.role === 'featured')
+            .map((x) => ({ id: x.artistId, a: x.artist }));
+      return list.map(({ id, a }) => ({
+        id,
+        name: a?.name ?? '—',
+        verified: Boolean(a?.verifiedAt),
+        managed: own.has(`${r.submittedById}:${id}`) || own.has(`${r.labelId}:${id}`),
+      }));
+    };
   }
 
   private trackLite(t: TrackRow) {
@@ -780,20 +887,28 @@ export class ModerationService {
       resultStatus = await this.decideRevision(item, d, user.id, reasonId, note);
     } else if (item.targetType === 'video') {
       resultStatus = await this.prisma.$transaction(async (tx) => {
+        // Jonli klipning yangi fayli: klip holati o'zgarmaydi. "O'zgartirish so'rash" ham faylni rad etadi (eskisi
+        // qoladi, izoh yuboruvchiga boradi) — tahrir uchun qoralama yo'q, yangi fayl qayta yuklanadi.
+        if (replacementAssetOf(item))
+          return this.videoFiles.decide(tx, item, d === 'approve', () =>
+            this.resolve(tx, item, user.id, d === 'approve' ? d : 'reject', reasonId, note),
+          );
+        await lockVideo(tx, item.targetId);
         const v = await tx.video.findFirst({ where: { id: item.targetId, deletedAt: null } });
         if (!v) throw Errors.notFound('Video topilmadi');
         const now = new Date();
-        const status: ContentStatus =
-          d === 'approve'
-            ? v.releaseAt && v.releaseAt > now
-              ? 'scheduled'
-              : 'published'
-            : d === 'reject'
-              ? 'rejected'
-              : 'draft';
+        let status: ContentStatus = d === 'reject' ? 'rejected' : 'draft';
+        if (d === 'approve') {
+          // Fayl hali tayyorlanmoqda — `scheduled`: tayyor bo'lgach (va premyera vaqti kelgach) worker e'lon qiladi.
+          status = await statusOnPublish(tx, v);
+          if (v.releaseAt && v.releaseAt > now) status = 'scheduled';
+        }
         await tx.video.update({
           where: { id: v.id },
-          data: { status, ...(d === 'approve' ? { publishedAt: v.publishedAt ?? now } : {}) },
+          data: {
+            status,
+            ...(status === 'published' ? { publishedAt: v.publishedAt ?? now } : {}),
+          },
         });
         await this.resolve(tx, item, user.id, d, reasonId, note);
         return status;
@@ -1029,6 +1144,7 @@ export class ModerationService {
       if (!rev || rev.status !== 'pending_review')
         throw Errors.conflict('REVISION_NOT_PENDING', "Reviziya ko'rib chiqishda emas");
       let diff: Record<string, { from: unknown; to: unknown }> = {};
+      let featured: string[] = [];
       if (d === 'approve') {
         const payload = (rev.payload ?? {}) as Record<string, unknown>;
         const fields = isTrack ? TRACK_REVISION_FIELDS : ALBUM_REVISION_FIELDS;
@@ -1047,6 +1163,15 @@ export class ModerationService {
         }
         if (isTrack) await tx.track.update({ where: { id: rev.entityId }, data });
         else await tx.album.update({ where: { id: rev.entityId }, data });
+        const nextFeatured = isTrack ? proposedFeatured(payload) : null;
+        if (nextFeatured) {
+          // Yuborilganda tekshirilgan; bu yerda faqat o'chirilgan artist to'xtatiladi.
+          const ch = await replaceFeaturedArtists(tx, rev.entityId, nextFeatured, async () => true);
+          if (ch) {
+            diff.featuredArtists = { from: ch.from, to: ch.to };
+            featured = ch.touched;
+          }
+        }
         const upd = { status: 'applied' as const, appliedAt: new Date() };
         if (isTrack) await tx.trackRevision.update({ where: { id: rev.id }, data: upd });
         else await tx.albumRevision.update({ where: { id: rev.id }, data: upd });
@@ -1057,7 +1182,7 @@ export class ModerationService {
         diff = {};
       }
       await this.resolve(tx, item, moderatorId, d, reasonId, note);
-      return { entityId: rev.entityId, diff };
+      return { entityId: rev.entityId, diff, featured };
     });
     if (d === 'approve' && Object.keys(changes.diff).length) {
       await this.audit.recordChange({
@@ -1073,6 +1198,14 @@ export class ModerationService {
         entityIds: [changes.entityId],
         reason: 'revision',
       });
+      // Qo'shilgan/olingan ishtirokchilarning sahifasi ("Ishtirok") ham yangilanadi.
+      if (changes.featured.length)
+        await this.jobs.searchIndex({
+          op: 'upsert',
+          entityType: 'artist',
+          entityIds: changes.featured,
+          reason: 'revision',
+        });
     }
     return d === 'approve' ? 'applied' : d === 'reject' ? 'rejected' : 'changes_requested';
   }

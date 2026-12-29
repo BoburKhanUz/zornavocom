@@ -73,7 +73,7 @@ export default function LoginScreen() {
         router.replace('/captcha');
         break;
       default:
-        setError(loginErrorMessage(t, res));
+        setError(loginErrorMessage(t, res, { telegramBot }));
     }
   };
 
