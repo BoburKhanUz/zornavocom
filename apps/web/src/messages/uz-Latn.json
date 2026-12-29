@@ -404,6 +404,8 @@
     "normalizeHint": "Barcha qoʻshiqlar bir xil balandlikda yangraydi",
     "gapless": "Pauzasiz ijro",
     "gaplessHint": "Keyingi qoʻshiq oldindan yuklanadi va oraliqsiz boshlanadi",
+    "autoplay": "Avtomatik davom ettirish",
+    "autoplayHint": "Albom yoki pleylist tugagach, oʻxshash qoʻshiqlar oʻzi davom etadi",
     "crossfade": "Silliq oʻtish (crossfade)",
     "crossfadeHint": "Qoʻshiq tugashidan oldin keyingisi asta-sekin qoʻshiladi",
     "off": "Oʻchiq",

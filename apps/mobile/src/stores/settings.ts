@@ -25,6 +25,8 @@ export interface SettingsState {
   eqPreset: EqPresetId;
   /** Tugmalar bosilganda yengil tebranish (faqat iOS/Android). */
   hapticsEnabled: boolean;
+  /** Navbat tugagach to'lqin avtomatik davom etadi. */
+  autoplay: boolean;
   setLocale(l: Locale): void;
   setHideExplicit(v: boolean): void;
   setAudioQuality(q: QualityPreference): void;
@@ -33,6 +35,7 @@ export interface SettingsState {
   setCrossfade(sec: number): void;
   setEqPreset(p: EqPresetId): void;
   setHapticsEnabled(v: boolean): void;
+  setAutoplay(v: boolean): void;
 }
 
 export const SETTINGS_STORE_VERSION = 3;
@@ -68,6 +71,7 @@ export const useSettings = create<SettingsState>()(
       crossfadeSec: 0,
       eqPreset: 'flat',
       hapticsEnabled: true,
+      autoplay: true,
       setLocale: (locale) => set({ locale }),
       setHideExplicit: (hideExplicit) => set({ hideExplicit }),
       setAudioQuality: (audioQuality) => set({ audioQuality }),
@@ -76,6 +80,7 @@ export const useSettings = create<SettingsState>()(
       setCrossfade: (sec) => set({ crossfadeSec: clampCrossfadeSec(sec) }),
       setEqPreset: (eqPreset) => set({ eqPreset: isEqPresetId(eqPreset) ? eqPreset : 'flat' }),
       setHapticsEnabled: (hapticsEnabled) => set({ hapticsEnabled }),
+      setAutoplay: (autoplay) => set({ autoplay }),
     }),
     {
       name: 'zornavo.settings.v1',

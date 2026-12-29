@@ -137,6 +137,8 @@ const uzLatn = {
     listener: 'Tinglovchi',
     normalize: 'Ovoz balandligini tenglashtirish',
     normalizeHint: 'Baland qoʻshiqlar boshqalari bilan bir xil yangraydi',
+    autoplay: 'Avtomatik davom ettirish',
+    autoplayHint: 'Albom yoki pleylist tugagach, oʻxshash qoʻshiqlar oʻzi davom etadi',
     haptics: 'Vibratsiya',
     hapticsHint: 'Tugmalar bosilganda yengil tebranish',
     qualityLocked: 'Premium obunada',

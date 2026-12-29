@@ -39,6 +39,8 @@ export function AudioSection() {
     setNormalize,
     eq,
     setEq,
+    autoplay,
+    setAutoplay,
   } = useSettings();
   const ent = useQuery({
     queryKey: qk.entitlements,
@@ -89,6 +91,12 @@ export function AudioSection() {
       </div>
 
       <Section title={t('sound')}>
+        <Switch
+          checked={autoplay}
+          onChange={setAutoplay}
+          label={t('autoplay')}
+          hint={t('autoplayHint')}
+        />
         <Switch
           checked={normalize}
           onChange={setNormalize}

@@ -16,11 +16,14 @@ interface SettingsState {
   normalize: boolean;
   /** Ekvalayzer preseti. */
   eq: EqPreset;
+  /** Navbat tugagach to'lqin avtomatik davom etadi. */
+  autoplay: boolean;
   setHideExplicit(v: boolean): void;
   setCrossfade(sec: number): void;
   setGapless(v: boolean): void;
   setNormalize(v: boolean): void;
   setEq(p: EqPreset): void;
+  setAutoplay(v: boolean): void;
   setAudioQuality(q: AudioQuality): void;
   toggleSidebar(): void;
   addRecentSearch(q: string): void;
@@ -40,10 +43,12 @@ export const useSettings = create<SettingsState>()(
       gapless: true,
       normalize: true,
       eq: 'flat',
+      autoplay: true,
       setCrossfade: (sec) => set({ crossfadeSec: clampCrossfade(sec) }),
       setGapless: (gapless) => set({ gapless }),
       setNormalize: (normalize) => set({ normalize }),
       setEq: (eq) => set({ eq }),
+      setAutoplay: (autoplay) => set({ autoplay }),
       setHideExplicit: (hideExplicit) => set({ hideExplicit }),
       setAudioQuality: (audioQuality) => set({ audioQuality }),
       toggleSidebar: () => set((s) => ({ sidebarCollapsed: !s.sidebarCollapsed })),

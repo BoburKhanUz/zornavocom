@@ -136,6 +136,8 @@ const en: LocaleResource = {
     listener: 'Listener',
     normalize: 'Normalize volume',
     normalizeHint: 'Loud songs play at the same level as the rest',
+    autoplay: 'Autoplay',
+    autoplayHint: 'When an album or playlist ends, similar songs keep playing',
     haptics: 'Vibration',
     hapticsHint: 'Gentle haptic feedback when you tap buttons',
     qualityLocked: 'With Premium',

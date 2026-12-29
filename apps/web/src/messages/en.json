@@ -404,6 +404,8 @@
     "normalizeHint": "Play all songs at a similar loudness",
     "gapless": "Gapless playback",
     "gaplessHint": "The next song is preloaded and starts without a gap",
+    "autoplay": "Autoplay",
+    "autoplayHint": "When an album or playlist ends, similar songs keep playing",
     "crossfade": "Crossfade",
     "crossfadeHint": "Blend the end of a song into the next one",
     "off": "Off",

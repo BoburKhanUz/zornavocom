@@ -134,6 +134,8 @@ const uzCyrl: LocaleResource = {
     listener: 'Тингловчи',
     normalize: "Овоз баландлигини тенглаштириш",
     normalizeHint: "Баланд қўшиқлар бошқалари билан бир хил янграйди",
+    autoplay: "Автоматик давом эттириш",
+    autoplayHint: "Альбом ёки плейлист тугагач, ўхшаш қўшиқлар ўзи давом этади",
     haptics: "Вибрация",
     hapticsHint: "Тугмалар босилганда енгил тебраниш",
     qualityLocked: "Premium обунада",

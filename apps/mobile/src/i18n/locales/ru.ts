@@ -141,6 +141,8 @@ const ru: LocaleResource = {
     listener: 'Слушатель',
     normalize: 'Выравнивание громкости',
     normalizeHint: 'Громкие треки звучат наравне с остальными',
+    autoplay: 'Автопродолжение',
+    autoplayHint: 'Когда альбом или плейлист закончится, заиграют похожие треки',
     haptics: 'Вибрация',
     hapticsHint: 'Лёгкая вибрация при нажатии кнопок',
     qualityLocked: 'С Premium',

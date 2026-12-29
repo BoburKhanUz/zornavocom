@@ -2,7 +2,9 @@ import {
   collectionPlayIntent,
   nextRepeatMode,
   shuffleContextOf,
+  withHandover,
   type PlaySource,
+  type QueueHandover,
   type TrackSummary,
 } from '@zornavo/shared';
 import { createStore, type StoreApi } from 'zustand/vanilla';
@@ -40,11 +42,16 @@ export interface PlayerState {
   /** Statistika manbasi (`POST /plays` `source`) va kontekst (albom/pleylist/artist id). */
   playSource: PlaySource | null;
   contextId: string | null;
+  /** Navbat oxiriga qo'shilgan to'lqin: birinchi treki boshlanganda kontekst almashadi. */
+  handover: QueueHandover<PlayContext> | null;
   /** Oxirgi trek almashuvi qanday bo'lgan (tinglash hodisasi `skipped` belgisi uchun). */
   lastTransition: TrackTransition | null;
   /** Oxirgi rad etilgan skip (limit tugagan): UI xabar ko'rsatadi. */
   skipDenied: { at: number; retryAfterSec: number | null } | null;
 }
+
+/** Ijro konteksti: ko'rsatiladigan manba va statistika manbasi. */
+export type PlayContext = Pick<PlayerState, 'source' | 'playSource' | 'contextId'>;
 
 export interface PlayQueueOptions {
   shuffle?: boolean;
@@ -119,6 +126,8 @@ export interface PlayerActions {
   addToQueue(track: TrackSummary & { url: string }): Promise<void>;
   playNext(track: TrackSummary & { url: string }): Promise<void>;
   removeFromQueue(index: number): Promise<void>;
+  /** Oxiriga qo'shilgan elementlar (`keys`) boshlanganda kontekst almashadi (`null` — bekor). */
+  setHandover(h: QueueHandover<PlayContext> | null): void;
   moveInQueue(from: number, to: number): Promise<void>;
   setSleepTimer(minutes: number | 'end' | null): void;
   setSkipLimit(limit: number | null): void;
@@ -178,6 +187,7 @@ export const initialPlayerState: PlayerState = {
   source: null,
   playSource: null,
   contextId: null,
+  handover: null,
   lastTransition: null,
   skipDenied: null,
 };
@@ -225,7 +235,10 @@ export function createPlayerStore(deps: PlayerStoreDeps): PlayerStore {
   /** `playQueue` avlodi: sekin `prepare` (offline shifr ochish) tugaguncha yangi navbat tanlangan bo'lsa, eskisi bekor. */
   let playGen = 0;
 
-  return createStore<PlayerState & PlayerActions>()((set, get) => {
+  return createStore<PlayerState & PlayerActions>()((rawSet, get) => {
+    // Navbat/indeks o'zgarganda kutilayotgan kontekst almashuvi (avtomatik davom ettirish) shu yerda qo'llanadi.
+    const set = (p: Partial<PlayerState> | ((s: PlayerState) => Partial<PlayerState>)): void =>
+      rawSet((s) => withHandover<PlayContext, PlayerState>(s, typeof p === 'function' ? p(s) : p));
     const recordSkip = () => {
       const t = now();
       set({ skipLog: [...get().skipLog.filter((x) => t - x < HOUR), t] });
@@ -605,6 +618,10 @@ export function createPlayerStore(deps: PlayerStoreDeps): PlayerStore {
         q.splice(index + 1, 0, item);
         set({ queue: q });
         await engine.add([toEngineTrack(item)], index + 1 < queue.length ? index + 1 : undefined);
+      },
+
+      setHandover(handover) {
+        set({ handover });
       },
 
       async removeFromQueue(i) {
