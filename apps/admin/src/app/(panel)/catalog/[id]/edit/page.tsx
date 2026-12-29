@@ -228,6 +228,7 @@ function EditRelease({ release }: { release: ReleaseDetail }) {
                         }
                         onMove={(d) => setTracks((l) => moveItem(l, i, d))}
                         errors={trackError(x)}
+                        mainArtistId={release.primaryArtist.id}
                         isrcRequired={!!was.tracks.find((o) => o.id === x.id)?.isrc}
                       >
                         <p className="flex min-w-0 items-center gap-2 text-sm text-fg-muted">

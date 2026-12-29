@@ -1,7 +1,7 @@
 'use client';
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Bell, EyeOff, Film, Plus, Send, Upload, Youtube } from 'lucide-react';
+import { Bell, EyeOff, Film, Pencil, Plus, Send, Upload, Youtube } from 'lucide-react';
 import { VIDEO_TYPES } from '@zornavo/shared';
 import {
   Badge,
@@ -25,13 +25,13 @@ import {
   formatCompact,
   formatDate,
   toast,
-  useStepUp,
 } from '@zornavo/panel-ui';
 import { useT } from '@/lib/i18n';
 import { gapsApi, type AdminRingtone, type AdminVideo, type PickOption } from '@/lib/api-ext/gaps';
 import { errorText } from '@/lib/api-ext/error-text';
 import { useSession } from '@/components/session';
 import { EntityPicker } from '@/components/entity-picker';
+import { FilePreview } from '@/components/release-form';
 import { clock, parseClock } from '@/lib/media-time';
 
 const YT = /^https:\/\/(www\.|m\.)?(youtube\.com|youtu\.be)\//i;
@@ -61,12 +61,10 @@ function VideosTab() {
   const { t, locale } = useT();
   const { can } = useSession();
   const qc = useQueryClient();
-  const stepUp = useStepUp();
   const q = useQuery({ queryKey: ['admin-videos'], queryFn: () => gapsApi().videos() });
-  const [creating, setCreating] = useState(false);
+  const [editing, setEditing] = useState<AdminVideo | 'new' | null>(null);
   const write = can('catalog.write');
   const setStatus = async (v: AdminVideo, status: 'published' | 'taken_down') => {
-    if (!(await stepUp('catalog.write'))) return;
     try {
       await gapsApi().patchVideo(v.id, { status });
       toast.success(status === 'published' ? t('xGaps.media.published') : t('xGaps.media.hidden'));
@@ -89,7 +87,7 @@ function VideosTab() {
         initialSort={{ id: 'created', dir: 'desc' }}
         toolbar={
           write && (
-            <Button onClick={() => setCreating(true)}>
+            <Button onClick={() => setEditing('new')}>
               <Plus /> {t('xGaps.media.addVideo')}
             </Button>
           )
@@ -112,12 +110,15 @@ function VideosTab() {
             primary: true,
             sortValue: (v) => v.title,
             cell: (v) => (
-              <span className="flex flex-col">
-                <span className="font-medium text-fg">
-                  {v.title}
-                  {v.explicit && <Badge className="ml-2 px-1 py-0 text-[10px]">E</Badge>}
+              <span className="flex items-center gap-3">
+                <Thumb url={v.thumbnailUrl} className="h-10 w-[4.5rem]" />
+                <span className="flex min-w-0 flex-col">
+                  <span className="font-medium text-fg">
+                    {v.title}
+                    {v.explicit && <Badge className="ml-2 px-1 py-0 text-[10px]">E</Badge>}
+                  </span>
+                  <span className="text-xs text-fg-subtle">{v.artist}</span>
                 </span>
-                <span className="text-xs text-fg-subtle">{v.artist}</span>
               </span>
             ),
           },
@@ -170,60 +171,103 @@ function VideosTab() {
           },
         ]}
         rowActions={(v) =>
-          write &&
-          (v.status === 'published' ? (
-            <Button
-              size="sm"
-              variant="danger-ghost"
-              onClick={() => void setStatus(v, 'taken_down')}
-            >
-              <EyeOff /> {t('xGaps.media.hide')}
-            </Button>
-          ) : (
-            <Button size="sm" variant="secondary" onClick={() => void setStatus(v, 'published')}>
-              <Send /> {t('xGaps.media.publish')}
-            </Button>
-          ))
+          write && (
+            <>
+              <Button
+                size="sm"
+                variant="ghost"
+                aria-label={`${t('common.edit')}: ${v.title}`}
+                onClick={() => setEditing(v)}
+              >
+                <Pencil /> {t('common.edit')}
+              </Button>
+              {v.status === 'published' ? (
+                <Button
+                  size="sm"
+                  variant="danger-ghost"
+                  onClick={() => void setStatus(v, 'taken_down')}
+                >
+                  <EyeOff /> {t('xGaps.media.hide')}
+                </Button>
+              ) : (
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  onClick={() => void setStatus(v, 'published')}
+                >
+                  <Send /> {t('xGaps.media.publish')}
+                </Button>
+              )}
+            </>
+          )
         }
       />
-      <CreateVideoDialog open={creating} onClose={() => setCreating(false)} />
+      {editing && (
+        <VideoDialog
+          key={editing === 'new' ? 'new' : editing.id}
+          video={editing === 'new' ? null : editing}
+          onClose={() => setEditing(null)}
+        />
+      )}
     </>
   );
 }
 
-function CreateVideoDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
+/** Kichik muqova (roʻyxat va tahrirlash oynasi uchun); rasm boʻlmasa — belgi. */
+function Thumb({ url, className }: { url: string | null; className: string }) {
+  return url ? (
+    <img
+      src={url}
+      alt=""
+      loading="lazy"
+      className={`${className} shrink-0 rounded-md border border-line object-cover`}
+    />
+  ) : (
+    <span
+      className={`${className} grid shrink-0 place-items-center rounded-md border border-line text-fg-subtle`}
+    >
+      <Film className="size-4" />
+    </span>
+  );
+}
+
+/** Qoʻshish va tahrirlash bitta oynada (`video` berilsa — tahrirlash). */
+function VideoDialog({ video, onClose }: { video: AdminVideo | null; onClose: () => void }) {
   const { t } = useT();
   const qc = useQueryClient();
-  const stepUp = useStepUp();
-  const empty = {
-    title: '',
-    type: 'music_video',
-    artist: null as PickOption | null,
-    track: null as PickOption | null,
-    source: 'youtube' as 'youtube' | 'upload',
-    youtubeUrl: '',
-    explicit: false,
+  const oldUrl = video?.youtubeVideoId
+    ? `https://www.youtube.com/watch?v=${video.youtubeVideoId}`
+    : '';
+  const [f, setF] = useState({
+    title: video?.title ?? '',
+    type: video?.type ?? 'music_video',
+    artist: (video?.artistId
+      ? { id: video.artistId, name: video.artist }
+      : null) as PickOption | null,
+    track: (video?.trackId
+      ? { id: video.trackId, name: video.trackTitle ?? '—' }
+      : null) as PickOption | null,
+    source: (video?.source === 'upload' ? 'upload' : 'youtube') as 'youtube' | 'upload',
+    youtubeUrl: oldUrl,
+    explicit: video?.explicit ?? false,
     publish: false,
-  };
-  const [f, setF] = useState(empty);
+  });
   const [file, setFile] = useState<File | null>(null);
   const [thumb, setThumb] = useState<File | null>(null);
   const [progress, setProgress] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
   const ytOk = f.source !== 'youtube' || YT.test(f.youtubeUrl.trim());
+  // Leybl nomidagi videoda sanʼatkor boʻlmaydi — maydon koʻrsatilmaydi.
+  const labelOwned = !!video && !video.artistId;
   const valid =
     f.title.trim().length > 0 &&
-    !!f.artist &&
-    (f.source === 'youtube' ? ytOk && !!f.youtubeUrl.trim() : !!file);
+    (!!f.artist || labelOwned) &&
+    (f.source === 'youtube' ? ytOk && !!f.youtubeUrl.trim() : !!file || !!video);
   const close = () => {
-    setF(empty);
-    setFile(null);
-    setThumb(null);
-    setProgress(null);
     onClose();
   };
   const submit = async () => {
-    if (!valid || !f.artist || !(await stepUp('catalog.write'))) return;
+    if (!valid) return;
     setBusy(true);
     try {
       let originalAssetId: string | undefined;
@@ -233,6 +277,23 @@ function CreateVideoDialog({ open, onClose }: { open: boolean; onClose: () => vo
         originalAssetId = await gapsApi().uploadMedia('video', file, (p) => setProgress(p));
       }
       if (thumb) thumbnailAssetId = await gapsApi().uploadMedia('cover', thumb);
+      if (video) {
+        const url = f.youtubeUrl.trim();
+        await gapsApi().patchVideo(video.id, {
+          title: f.title.trim(),
+          type: f.type,
+          explicit: f.explicit,
+          trackId: f.track?.id ?? null,
+          ...(f.artist && f.artist.id !== video.artistId ? { artistId: f.artist.id } : {}),
+          ...(f.source === 'youtube' && url !== oldUrl ? { youtubeUrl: url } : {}),
+          ...(thumbnailAssetId ? { thumbnailAssetId } : {}),
+        });
+        toast.success(t('common.updated'));
+        await qc.invalidateQueries({ queryKey: ['admin-videos'] });
+        close();
+        return;
+      }
+      if (!f.artist) return;
       await gapsApi().createVideo({
         title: f.title.trim(),
         type: f.type,
@@ -254,10 +315,10 @@ function CreateVideoDialog({ open, onClose }: { open: boolean; onClose: () => vo
     }
   };
   return (
-    <Dialog open={open} onOpenChange={(o) => !o && !busy && close()}>
+    <Dialog open onOpenChange={(o) => !o && !busy && close()}>
       <DialogContent
         className="sm:max-w-xl"
-        title={t('xGaps.media.addVideo')}
+        title={t(video ? 'xGaps.media.editVideo' : 'xGaps.media.addVideo')}
         closeLabel={t('common.close')}
         footer={
           <>
@@ -265,7 +326,13 @@ function CreateVideoDialog({ open, onClose }: { open: boolean; onClose: () => vo
               {t('common.cancel')}
             </Button>
             <Button disabled={!valid} loading={busy} onClick={() => void submit()}>
-              <Plus /> {t('common.create')}
+              {video ? (
+                t('common.save')
+              ) : (
+                <>
+                  <Plus /> {t('common.create')}
+                </>
+              )}
             </Button>
           </>
         }
@@ -286,15 +353,17 @@ function CreateVideoDialog({ open, onClose }: { open: boolean; onClose: () => vo
                 options={VIDEO_TYPES.map((v) => ({ value: v, label: t(`xGaps.media.types.${v}`) }))}
               />
             </Field>
-            <Field label={t('cols.artist')}>
-              <EntityPicker
-                kind="artist"
-                value={f.artist}
-                onChange={(artist) => setF({ ...f, artist })}
-                search={(q) => gapsApi().searchArtists(q)}
-                placeholder={t('xGaps.common.searchArtist')}
-              />
-            </Field>
+            {!labelOwned && (
+              <Field label={t('cols.artist')}>
+                <EntityPicker
+                  kind="artist"
+                  value={f.artist}
+                  onChange={(artist) => setF({ ...f, artist })}
+                  search={(q) => gapsApi().searchArtists(q)}
+                  placeholder={t('xGaps.common.searchArtist')}
+                />
+              </Field>
+            )}
           </div>
           <Field label={t('xGaps.media.track')} optionalLabel={t('common.optional')}>
             <EntityPicker
@@ -305,15 +374,17 @@ function CreateVideoDialog({ open, onClose }: { open: boolean; onClose: () => vo
               placeholder={t('xGaps.common.searchTrack')}
             />
           </Field>
-          <Segmented
-            label={t('xGaps.media.source')}
-            value={f.source}
-            onChange={(v) => setF({ ...f, source: v as 'youtube' | 'upload' })}
-            options={[
-              { value: 'youtube', label: 'YouTube' },
-              { value: 'upload', label: t('xGaps.media.uploadFile') },
-            ]}
-          />
+          {!video && (
+            <Segmented
+              label={t('xGaps.media.source')}
+              value={f.source}
+              onChange={(v) => setF({ ...f, source: v as 'youtube' | 'upload' })}
+              options={[
+                { value: 'youtube', label: 'YouTube' },
+                { value: 'upload', label: t('xGaps.media.uploadFile') },
+              ]}
+            />
+          )}
           {f.source === 'youtube' ? (
             <Field
               label={t('xGaps.media.youtubeUrl')}
@@ -326,6 +397,8 @@ function CreateVideoDialog({ open, onClose }: { open: boolean; onClose: () => vo
                 onChange={(e) => setF({ ...f, youtubeUrl: e.target.value })}
               />
             </Field>
+          ) : video ? (
+            <Callout tone="info">{t('xGaps.media.fileFixed')}</Callout>
           ) : (
             <Field label={t('xGaps.media.videoFile')} hint={t('xGaps.media.videoHint')}>
               <label className="flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border border-dashed border-line-strong px-3 text-sm text-fg-muted hover:border-accent/50">
@@ -340,18 +413,31 @@ function CreateVideoDialog({ open, onClose }: { open: boolean; onClose: () => vo
               </label>
             </Field>
           )}
-          <Field label={t('xGaps.media.thumbnail')} optionalLabel={t('common.optional')}>
-            <label className="flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border border-dashed border-line-strong px-3 text-sm text-fg-muted hover:border-accent/50">
-              <Upload className="size-4" />{' '}
-              <span className="truncate">{thumb?.name ?? t('xGaps.common.chooseFile')}</span>
-              <input
-                type="file"
-                className="sr-only"
-                accept="image/jpeg,image/png,image/webp"
-                onChange={(e) => setThumb(e.target.files?.[0] ?? null)}
+          <div>
+            {thumb ? (
+              <FilePreview
+                file={thumb}
+                label={t('xGaps.media.thumbnail')}
+                width={640}
+                height={360}
+                className="mb-2 aspect-video w-48 rounded-md border border-line"
               />
-            </label>
-          </Field>
+            ) : (
+              video && <Thumb url={video.thumbnailUrl} className="mb-2 aspect-video w-48" />
+            )}
+            <Field label={t('xGaps.media.thumbnail')} optionalLabel={t('common.optional')}>
+              <label className="flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border border-dashed border-line-strong px-3 text-sm text-fg-muted hover:border-accent/50">
+                <Upload className="size-4" />{' '}
+                <span className="truncate">{thumb?.name ?? t('xGaps.common.chooseFile')}</span>
+                <input
+                  type="file"
+                  className="sr-only"
+                  accept="image/jpeg,image/png,image/webp"
+                  onChange={(e) => setThumb(e.target.files?.[0] ?? null)}
+                />
+              </label>
+            </Field>
+          </div>
           {progress !== null && <Progress value={progress} label={t('xGaps.common.uploading')} />}
           <div className="flex flex-wrap gap-x-6 gap-y-2">
             <label className="flex items-center gap-2 text-sm text-fg-muted">
@@ -362,14 +448,16 @@ function CreateVideoDialog({ open, onClose }: { open: boolean; onClose: () => vo
               />{' '}
               {t('xGaps.media.explicit')}
             </label>
-            <label className="flex items-center gap-2 text-sm text-fg-muted">
-              <Checkbox
-                checked={f.publish}
-                onCheckedChange={(v) => setF({ ...f, publish: v === true })}
-                aria-label={t('xGaps.media.publishNow')}
-              />{' '}
-              {t('xGaps.media.publishNow')}
-            </label>
+            {!video && (
+              <label className="flex items-center gap-2 text-sm text-fg-muted">
+                <Checkbox
+                  checked={f.publish}
+                  onCheckedChange={(v) => setF({ ...f, publish: v === true })}
+                  aria-label={t('xGaps.media.publishNow')}
+                />{' '}
+                {t('xGaps.media.publishNow')}
+              </label>
+            )}
           </div>
         </div>
       </DialogContent>
@@ -381,10 +469,10 @@ function RingtonesTab() {
   const { t, locale } = useT();
   const { can } = useSession();
   const qc = useQueryClient();
-  const stepUp = useStepUp();
   const q = useQuery({ queryKey: ['admin-ringtones'], queryFn: () => gapsApi().ringtones() });
   const write = can('catalog.write');
   const [open, setOpen] = useState(false);
+  const [editing, setEditing] = useState<AdminRingtone | null>(null);
   const empty = {
     title: '',
     track: null as PickOption | null,
@@ -394,12 +482,26 @@ function RingtonesTab() {
   };
   const [f, setF] = useState(empty);
   const [busy, setBusy] = useState(false);
+  const openForm = (r: AdminRingtone | null) => {
+    setEditing(r);
+    setF(
+      r
+        ? {
+            title: r.title,
+            track: { id: r.trackId ?? '', name: r.trackTitle ?? r.artist },
+            start: clock(r.startMs),
+            duration: String(Math.round(r.durationMs / 1000)),
+            publish: false,
+          }
+        : empty,
+    );
+    setOpen(true);
+  };
   const startMs = parseClock(f.start);
   const durSec = Number(f.duration);
   const durOk = Number.isInteger(durSec) && durSec >= 5 && durSec <= 40;
   const valid = f.title.trim().length > 0 && !!f.track && startMs !== null && durOk;
   const setStatus = async (r: AdminRingtone, status: 'published' | 'taken_down') => {
-    if (!(await stepUp('catalog.write'))) return;
     try {
       await gapsApi().patchRingtone(r.id, { status });
       toast.success(status === 'published' ? t('xGaps.media.published') : t('xGaps.media.hidden'));
@@ -409,17 +511,13 @@ function RingtonesTab() {
     }
   };
   const submit = async () => {
-    if (!valid || !f.track || startMs === null || !(await stepUp('catalog.write'))) return;
+    if (!valid || !f.track || startMs === null) return;
     setBusy(true);
     try {
-      await gapsApi().createRingtone({
-        title: f.title.trim(),
-        trackId: f.track.id,
-        startMs,
-        durationMs: durSec * 1000,
-        publish: f.publish,
-      });
-      toast.success(t('common.created'));
+      const cut = { title: f.title.trim(), startMs, durationMs: durSec * 1000 };
+      if (editing) await gapsApi().patchRingtone(editing.id, cut);
+      else await gapsApi().createRingtone({ ...cut, trackId: f.track.id, publish: f.publish });
+      toast.success(t(editing ? 'common.updated' : 'common.created'));
       setOpen(false);
       setF(empty);
       await qc.invalidateQueries({ queryKey: ['admin-ringtones'] });
@@ -442,7 +540,7 @@ function RingtonesTab() {
         storageKey="admin-ringtones"
         toolbar={
           write && (
-            <Button onClick={() => setOpen(true)}>
+            <Button onClick={() => openForm(null)}>
               <Plus /> {t('xGaps.media.addRingtone')}
             </Button>
           )
@@ -484,25 +582,40 @@ function RingtonesTab() {
           },
         ]}
         rowActions={(r) =>
-          write &&
-          (r.status === 'published' ? (
-            <Button
-              size="sm"
-              variant="danger-ghost"
-              onClick={() => void setStatus(r, 'taken_down')}
-            >
-              <EyeOff /> {t('xGaps.media.hide')}
-            </Button>
-          ) : (
-            <Button size="sm" variant="secondary" onClick={() => void setStatus(r, 'published')}>
-              <Send /> {t('xGaps.media.publish')}
-            </Button>
-          ))
+          write && (
+            <>
+              <Button
+                size="sm"
+                variant="ghost"
+                aria-label={`${t('common.edit')}: ${r.title}`}
+                onClick={() => openForm(r)}
+              >
+                <Pencil /> {t('common.edit')}
+              </Button>
+              {r.status === 'published' ? (
+                <Button
+                  size="sm"
+                  variant="danger-ghost"
+                  onClick={() => void setStatus(r, 'taken_down')}
+                >
+                  <EyeOff /> {t('xGaps.media.hide')}
+                </Button>
+              ) : (
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  onClick={() => void setStatus(r, 'published')}
+                >
+                  <Send /> {t('xGaps.media.publish')}
+                </Button>
+              )}
+            </>
+          )
         }
       />
       <Dialog open={open} onOpenChange={(o) => !o && !busy && setOpen(false)}>
         <DialogContent
-          title={t('xGaps.media.addRingtone')}
+          title={t(editing ? 'xGaps.media.editRingtone' : 'xGaps.media.addRingtone')}
           closeLabel={t('common.close')}
           footer={
             <>
@@ -510,7 +623,7 @@ function RingtonesTab() {
                 {t('common.cancel')}
               </Button>
               <Button disabled={!valid} loading={busy} onClick={() => void submit()}>
-                <Bell /> {t('common.create')}
+                {!editing && <Bell />} {t(editing ? 'common.save' : 'common.create')}
               </Button>
             </>
           }
@@ -524,13 +637,17 @@ function RingtonesTab() {
               />
             </Field>
             <Field label={t('xGaps.media.track')}>
-              <EntityPicker
-                kind="track"
-                value={f.track}
-                onChange={(track) => setF({ ...f, track })}
-                search={(q) => gapsApi().searchTracks(q)}
-                placeholder={t('xGaps.common.searchTrack')}
-              />
+              {editing ? (
+                <Input value={f.track?.name ?? ''} disabled />
+              ) : (
+                <EntityPicker
+                  kind="track"
+                  value={f.track}
+                  onChange={(track) => setF({ ...f, track })}
+                  search={(q) => gapsApi().searchTracks(q)}
+                  placeholder={t('xGaps.common.searchTrack')}
+                />
+              )}
             </Field>
             <div className="grid grid-cols-2 gap-4">
               <Field
@@ -558,15 +675,19 @@ function RingtonesTab() {
                 />
               </Field>
             </div>
-            <Callout tone="info">{t('xGaps.media.ringtoneNote')}</Callout>
-            <label className="flex items-center gap-2 text-sm text-fg-muted">
-              <Checkbox
-                checked={f.publish}
-                onCheckedChange={(v) => setF({ ...f, publish: v === true })}
-                aria-label={t('xGaps.media.publishNow')}
-              />{' '}
-              {t('xGaps.media.publishNow')}
-            </label>
+            <Callout tone="info">
+              {t(editing ? 'xGaps.media.recutNote' : 'xGaps.media.ringtoneNote')}
+            </Callout>
+            {!editing && (
+              <label className="flex items-center gap-2 text-sm text-fg-muted">
+                <Checkbox
+                  checked={f.publish}
+                  onCheckedChange={(v) => setF({ ...f, publish: v === true })}
+                  aria-label={t('xGaps.media.publishNow')}
+                />{' '}
+                {t('xGaps.media.publishNow')}
+              </label>
+            )}
           </div>
         </DialogContent>
       </Dialog>

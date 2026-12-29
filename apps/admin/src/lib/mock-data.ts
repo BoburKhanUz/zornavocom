@@ -291,6 +291,7 @@ export interface CatalogArtist {
   followers: number;
   status: 'published' | 'taken_down';
   autoApprove: boolean;
+  /** Sahifa egasi (hisob nomi); biriktirilmagan boʻlsa null. */ account: string | null;
 }
 export const catalogArtists: CatalogArtist[] = ARTISTS.map((name, i) => ({
   id: id('art', i + 1),
@@ -306,6 +307,7 @@ export const catalogArtists: CatalogArtist[] = ARTISTS.map((name, i) => ({
   followers: int(500, 300000),
   status: i === 13 ? 'taken_down' : 'published',
   autoApprove: i < 4,
+  account: i < 5 ? name : null,
 }));
 export interface CatalogAlbum {
   id: string;

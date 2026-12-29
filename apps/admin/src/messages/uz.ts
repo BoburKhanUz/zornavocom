@@ -8,6 +8,7 @@ import { bootstrapUz, payoutRequestsUz } from './ext/payout-requests';
 import { oqimUz } from './ext/oqim';
 import { presaleUz } from './ext/presale';
 import { shareUz } from './ext/share';
+import { artistUz } from './ext/artist';
 import { importTableUz } from './ext/import-table';
 import { aiUz } from './ext/ai';
 import { appPromoUz } from './ext/app-promo';
@@ -349,9 +350,9 @@ export const uz = {
   },
   catalog: {
     title: 'Katalog',
-    subtitle: 'Sanʼatkorlar, albomlar, treklar va janrlar',
+    subtitle: 'Reliz — chiqarilgan singl yoki albom, trek — uning ichidagi qoʻshiq',
     tabArtists: 'Sanʼatkorlar',
-    tabAlbums: 'Albomlar',
+    tabAlbums: 'Relizlar',
     tabTracks: 'Treklar',
     tabGenres: 'Janrlar',
     addGenre: 'Janr qoʻshish',
@@ -1043,6 +1044,7 @@ export const uz = {
   xPresale: presaleUz,
   xUpload: uploadUz,
   xShare: shareUz,
+  xArtist: artistUz,
   xTable: importTableUz,
   xAi: aiUz,
   xAppPromo: appPromoUz,

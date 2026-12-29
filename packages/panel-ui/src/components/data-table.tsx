@@ -501,7 +501,9 @@ export function DataTable<T>({
                       ))}
                       {rowActions && (
                         <td className="border-b border-line px-2 py-1.5 text-right">
-                          {rowActions(row)}
+                          <div className="flex items-center justify-end gap-1 whitespace-nowrap">
+                            {rowActions(row)}
+                          </div>
                         </td>
                       )}
                     </tr>

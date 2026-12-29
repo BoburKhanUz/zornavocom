@@ -73,8 +73,10 @@ export class OutboxDispatcher {
 
   /** Kesmasi (audio_ringtone) yo'q ringtonlar, manba audio tayyor bo'lsa. */
   private async ringtones(): Promise<number> {
-    const rows = await this.prisma.$queryRaw<{ id: string }[]>(Prisma.sql`
-      SELECT r.id FROM ringtones r
+    const rows = await this.prisma.$queryRaw<
+      { id: string; start_ms: number | null; duration_ms: number }[]
+    >(Prisma.sql`
+      SELECT r.id, r.start_ms, r.duration_ms FROM ringtones r
       LEFT JOIN media_assets ra ON ra.id = r.audio_asset_id
       LEFT JOIN tracks t ON t.id = r.track_id
       LEFT JOIN media_assets ta ON ta.id = t.audio_asset_id
@@ -86,7 +88,11 @@ export class OutboxDispatcher {
       ORDER BY r.created_at LIMIT ${LIMIT}`);
     await this.queues.addBulk(
       JOBS.generateRingtone,
-      rows.map((r) => ({ data: { ringtoneId: r.id } })),
+      // jobId'da bo'lak ham bor: admin bo'lakni o'zgartirsa, tugagan eski vazifa yangisini to'sib qo'ymaydi.
+      rows.map((r) => ({
+        data: { ringtoneId: r.id },
+        opts: { jobId: `ringtone-${r.id}-${r.start_ms ?? 0}-${r.duration_ms}` },
+      })),
     );
     return rows.length;
   }

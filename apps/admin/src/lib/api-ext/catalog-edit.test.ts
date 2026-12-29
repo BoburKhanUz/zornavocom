@@ -68,10 +68,14 @@ describe('releasePatch', () => {
     now.info.date = '';
     now.tracks.reverse();
     now.tracks[1]!.composer = '';
+    now.tracks[0]!.featured = [{ id: 'f1', name: 'Rayhon' }];
     expect(releasePatch(was, now, 'c1')).toEqual({
       title: 'Yoz',
       coverUploadId: 'c1',
-      tracks: [{ id: 'b' }, { id: 'a', composer: '' }],
+      tracks: [
+        { id: 'b', featuredArtistIds: ['f1'] },
+        { id: 'a', composer: '' },
+      ],
     });
   });
 });

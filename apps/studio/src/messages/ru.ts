@@ -282,7 +282,7 @@ export const ru: DeepStrings<StudioMessages> = {
       celebration: 'Праздник/той',
     },
     isrc: 'ISRC',
-    isrcHint: 'Если нет — оставьте пустым, мы присвоим сами',
+    isrcHint: 'Если кода нет, оставьте пустым',
     noTracks: 'Загрузите хотя бы один трек',
     trackN: 'Трек {n}',
     removeTrack: 'Удалить трек',

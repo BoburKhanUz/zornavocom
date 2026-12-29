@@ -292,7 +292,7 @@ export const uz = {
       celebration: 'Bayram/Toʻy',
     },
     isrc: 'ISRC',
-    isrcHint: 'Yoʻq boʻlsa boʻsh qoldiring — oʻzimiz beramiz',
+    isrcHint: 'Kodi boʻlmasa, boʻsh qoldiring',
     noTracks: 'Kamida bitta trek yuklang',
     trackN: '{n}-trek',
     removeTrack: 'Trekni olib tashlash',

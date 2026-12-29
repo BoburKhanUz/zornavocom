@@ -17,6 +17,8 @@ export function EntityPicker({
   search,
   placeholder,
   className,
+  exclude,
+  label,
 }: {
   kind: 'artist' | 'track' | 'album' | 'label';
   value: PickOption | null;
@@ -24,6 +26,10 @@ export function EntityPicker({
   search: (q: string) => Promise<PickOption[]>;
   placeholder?: string;
   className?: string;
+  /** Roʻyxatda koʻrsatilmaydiganlar (allaqachon tanlangan). */
+  exclude?: string[];
+  /** Ekran oʻquvchi uchun nom (yonida yorligʻi boʻlmasa). */
+  label?: string;
 }) {
   const { t } = useT();
   const listId = useId();
@@ -40,7 +46,7 @@ export function EntityPicker({
     queryFn: () => search(q),
     enabled: open && !value,
   });
-  const opts = res.data ?? [];
+  const opts = (res.data ?? []).filter((o) => !exclude?.includes(o.id));
   if (value) {
     return (
       <div
@@ -82,6 +88,7 @@ export function EntityPicker({
         aria-expanded={open}
         aria-controls={listId}
         aria-autocomplete="list"
+        aria-label={label}
         className="pl-9"
         value={text}
         placeholder={placeholder}

@@ -8,6 +8,7 @@ import { bootstrapEn, payoutRequestsEn } from './ext/payout-requests';
 import { oqimEn } from './ext/oqim';
 import { presaleEn } from './ext/presale';
 import { shareEn } from './ext/share';
+import { artistEn } from './ext/artist';
 import { importTableEn } from './ext/import-table';
 import { aiEn } from './ext/ai';
 import { appPromoEn } from './ext/app-promo';
@@ -357,7 +358,7 @@ export const en: DeepStrings<AdminMessages> = {
     title: 'Catalog',
     subtitle: 'Artists, albums, tracks and genres',
     tabArtists: 'Artists',
-    tabAlbums: 'Albums',
+    tabAlbums: 'Releases',
     tabTracks: 'Tracks',
     tabGenres: 'Genres',
     addGenre: 'Add genre',
@@ -1049,6 +1050,7 @@ export const en: DeepStrings<AdminMessages> = {
   xPresale: presaleEn,
   xUpload: uploadEn,
   xShare: shareEn,
+  xArtist: artistEn,
   xTable: importTableEn,
   xAi: aiEn,
   xAppPromo: appPromoEn,

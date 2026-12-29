@@ -51,6 +51,7 @@ export function formFromRelease(r: ReleaseDetail): ReleaseForm {
       lyricist: names(t, 'lyricist'),
       explicit: t.explicit,
       ai: t.ai ?? false,
+      featured: t.featuredArtists ?? [],
     })),
   };
 }
@@ -81,6 +82,8 @@ export function releasePatch(
     if (plainIsrc(t.isrc) !== plainIsrc(o.isrc)) d.isrc = plainIsrc(t.isrc);
     for (const k of ['composer', 'lyricist'] as const) if (t[k].trim() !== o[k]) d[k] = t[k].trim();
     for (const k of ['explicit', 'ai'] as const) if (t[k] !== o[k]) d[k] = t[k];
+    const ids = t.featured.map((a) => a.id);
+    if (ids.join() !== o.featured.map((a) => a.id).join()) d.featuredArtistIds = ids;
     return d;
   });
   const moved = now.tracks.some((t, i) => t.id !== was.tracks[i]?.id);

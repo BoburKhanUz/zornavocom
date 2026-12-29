@@ -553,7 +553,7 @@ export const uzCyrl: DeepStrings<StudioMessages> = {
       "celebration": "Байрам/Тўй"
     },
     "isrc": "ISRC",
-    "isrcHint": "Йўқ бўлса бўш қолдиринг — ўзимиз берамиз",
+    "isrcHint": "Коди бўлмаса, бўш қолдиринг",
     "noTracks": "Камида битта трек юкланг",
     "trackN": "{n}-трек",
     "removeTrack": "Трекни олиб ташлаш",

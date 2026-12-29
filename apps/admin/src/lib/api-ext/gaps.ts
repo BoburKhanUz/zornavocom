@@ -60,7 +60,23 @@ export interface AdminVideo {
   createdAt: string;
   trackId: string | null;
   artist: string;
+  artistId: string | null;
+  trackTitle: string | null;
+  thumbnailUrl: string | null;
 }
+export interface VideoPatch {
+  title?: string;
+  type?: string;
+  artistId?: string;
+  trackId?: string | null;
+  explicit?: boolean;
+  youtubeUrl?: string;
+  thumbnailAssetId?: string | null;
+  status?: string;
+}
+export type RingtonePatch = Partial<
+  Pick<AdminRingtone, 'title' | 'status' | 'startMs' | 'durationMs'>
+>;
 export interface VideoCreate {
   title: string;
   type: string;
@@ -79,8 +95,10 @@ export interface AdminRingtone {
   startMs: number;
   durationMs: number;
   downloadCount: number;
-  trackId: string;
+  trackId: string | null;
   artist: string;
+  trackTitle: string | null;
+  trackDurationMs: number | null;
 }
 export interface RingtoneCreate {
   title: string;
@@ -217,14 +235,11 @@ const real = () => {
     videos: (q?: string) =>
       c.get<AdminVideo[]>('/admin/catalog/videos', { query: { q, limit: 100 } }),
     createVideo: (b: VideoCreate) => c.post<AdminVideo>('/admin/catalog/videos', b),
-    patchVideo: (
-      id: string,
-      b: Partial<Pick<AdminVideo, 'title' | 'explicit' | 'status' | 'trackId'>>,
-    ) => c.patch(`/admin/catalog/videos/${enc(id)}`, b),
+    patchVideo: (id: string, b: VideoPatch) => c.patch(`/admin/catalog/videos/${enc(id)}`, b),
     ringtones: (q?: string) =>
       c.get<AdminRingtone[]>('/admin/catalog/ringtones', { query: { q, limit: 100 } }),
     createRingtone: (b: RingtoneCreate) => c.post<AdminRingtone>('/admin/catalog/ringtones', b),
-    patchRingtone: (id: string, b: Partial<Pick<AdminRingtone, 'title' | 'status'>>) =>
+    patchRingtone: (id: string, b: RingtonePatch) =>
       c.patch(`/admin/catalog/ringtones/${enc(id)}`, b),
     searchArtists: async (q: string): Promise<PickOption[]> =>
       (

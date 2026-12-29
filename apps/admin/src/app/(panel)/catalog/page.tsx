@@ -316,7 +316,7 @@ export default function CatalogPage() {
               {
                 id: 'type',
                 header: t('cols.type'),
-                cell: (a) => <Badge>{a.type.toUpperCase()}</Badge>,
+                cell: (a) => <Badge>{t(`xUpload.types.${a.type}`)}</Badge>,
                 hideOnMobile: true,
               },
               {
@@ -409,7 +409,7 @@ export default function CatalogPage() {
               {
                 id: 'isrc',
                 header: 'ISRC',
-                cell: (a) => <span className="font-mono text-xs">{a.isrc}</span>,
+                cell: (a) => <span className="font-mono text-xs">{a.isrc || '—'}</span>,
                 hideOnMobile: true,
               },
               {
@@ -443,6 +443,7 @@ export default function CatalogPage() {
                     size="icon-sm"
                     variant="ghost"
                     aria-label={`${t('xOqim.tags')}: ${a.title}`}
+                    title={t('xOqim.tags')}
                     onClick={() => setTagsFor({ id: a.id, title: a.title })}
                   >
                     <Tags />
@@ -467,8 +468,10 @@ export default function CatalogPage() {
                   </Button>
                   {a.status === 'published' ? (
                     <Button
-                      size="sm"
+                      size="icon-sm"
                       variant="ghost"
+                      aria-label={`${t('catalog.takeDown')}: ${a.title}`}
+                      title={t('catalog.takeDown')}
                       onClick={() =>
                         updTrack(
                           a.id,
@@ -481,17 +484,19 @@ export default function CatalogPage() {
                         )
                       }
                     >
-                      <EyeOff /> {t('catalog.takeDown')}
+                      <EyeOff />
                     </Button>
                   ) : (
                     <Button
-                      size="sm"
+                      size="icon-sm"
                       variant="ghost"
+                      aria-label={`${t('catalog.restore')}: ${a.title}`}
+                      title={t('catalog.restore')}
                       onClick={() =>
                         updTrack(a.id, { status: 'published' }, { message: t('common.updated') })
                       }
                     >
-                      <RotateCcw /> {t('catalog.restore')}
+                      <RotateCcw />
                     </Button>
                   )}
                 </>

@@ -5,7 +5,7 @@ export const uploadUz = {
   edit: {
     title: 'Relizni tahrirlash',
     subtitle: 'Saqlangan oʻzgarish saytda va ilovada bir daqiqa ichida koʻrinadi.',
-    back: 'Albomlar roʻyxati',
+    back: 'Relizlar roʻyxati',
     artistHint: 'Sanʼatkorni bu yerda almashtirib boʻlmaydi: daromad shu sanʼatkorga hisoblanadi.',
     tracksHint: 'Audio faylning oʻzi almashtirilmaydi. Boshqa yozuv boʻlsa, yangi reliz qoʻshing.',
     dateOut: 'Reliz chiqqan. Bugungi yoki oʻtgan sanani tanlash mumkin.',
@@ -63,7 +63,7 @@ export const uploadUz = {
   tracks: 'Qoʻshiqlar',
   tracksHint: 'WAV, FLAC yoki MP3. Bir nechta faylni birdan tanlash mumkin.',
   trackTitle: 'Qoʻshiq nomi',
-  isrcHint: 'Boʻsh qoldirilsa, avtomatik beriladi',
+  isrcHint: 'Kodi boʻlmasa, boʻsh qoldiring',
   composer: 'Bastakor',
   lyricist: 'Matn muallifi',
   explicit: '18+ soʻzlar bor',
@@ -109,7 +109,7 @@ export const uploadRu: DeepStrings<typeof uploadUz> = {
   edit: {
     title: 'Изменить релиз',
     subtitle: 'Изменения появятся на сайте и в приложении в течение минуты.',
-    back: 'Список альбомов',
+    back: 'Список релизов',
     artistHint: 'Сменить артиста здесь нельзя: доход начисляется этому артисту.',
     tracksHint: 'Сам аудиофайл не заменяется. Для другой записи добавьте новый релиз.',
     dateOut: 'Релиз уже вышел. Можно выбрать сегодняшнюю или прошедшую дату.',
@@ -165,7 +165,7 @@ export const uploadRu: DeepStrings<typeof uploadUz> = {
   tracks: 'Песни',
   tracksHint: 'WAV, FLAC или MP3. Можно выбрать несколько файлов сразу.',
   trackTitle: 'Название песни',
-  isrcHint: 'Если не указать, присвоится автоматически',
+  isrcHint: 'Если кода нет, оставьте пустым',
   composer: 'Композитор',
   lyricist: 'Автор текста',
   explicit: 'Есть лексика 18+',
@@ -210,7 +210,7 @@ export const uploadEn: DeepStrings<typeof uploadUz> = {
   edit: {
     title: 'Edit release',
     subtitle: 'Saved changes appear on the site and in the app within a minute.',
-    back: 'All albums',
+    back: 'All releases',
     artistHint: 'The artist can’t be changed here: revenue is credited to this artist.',
     tracksHint:
       'The audio file itself can’t be replaced. For another recording, add a new release.',
@@ -267,7 +267,7 @@ export const uploadEn: DeepStrings<typeof uploadUz> = {
   tracks: 'Songs',
   tracksHint: 'WAV, FLAC or MP3. You can select several files at once.',
   trackTitle: 'Song title',
-  isrcHint: 'Assigned automatically if left empty',
+  isrcHint: 'Leave empty if there is no code',
   composer: 'Composer',
   lyricist: 'Lyricist',
   explicit: 'Contains 18+ language',

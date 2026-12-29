@@ -1,6 +1,18 @@
 'use client';
-import { useState } from 'react';
-import { BadgeCheck, Building2, Check, FileSearch, FileText, Mic2, X, Zap } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import Link from 'next/link';
+import {
+  BadgeCheck,
+  Building2,
+  Check,
+  FileSearch,
+  FileText,
+  Link2,
+  Mic2,
+  Pencil,
+  X,
+  Zap,
+} from 'lucide-react';
 import {
   Badge,
   Button,
@@ -24,12 +36,24 @@ import { ApplicationReviewSheet, type ReviewApplication } from './application-re
 import { LabelArtistsCard } from './label-artists';
 import { PlatformShareCell, PlatformShareDialog, type ShareHolder } from './platform-share';
 import { useSession } from '@/components/session';
+import { ArtistAccountDialog, type LinkTarget } from '@/components/artist-account';
 
 export default function ArtistsPage() {
   const { t, locale } = useT();
   const [review, setReview] = useState<ReviewApplication | null>(null);
   const { can } = useSession();
   const [share, setShare] = useState<ShareHolder | null>(null);
+  const [link, setLink] = useState<LinkTarget | null>(null);
+  const [tab, setTab] = useState('applications');
+  // Tahrirlash sahifasidan qaytganda o'sha bo'lim ochiladi
+  useEffect(() => {
+    const v = new URLSearchParams(window.location.search).get('tab');
+    if (v && ['applications', 'artists', 'labels', 'claims'].includes(v)) setTab(v);
+  }, []);
+  const pickTab = (v: string) => {
+    setTab(v);
+    window.history.replaceState(null, '', `?tab=${v}`);
+  };
   const updClaim = useUpdateRow('claims');
   const updArtist = useUpdateRow('catalogArtists');
   const undo = t('common.undo');
@@ -47,7 +71,7 @@ export default function ArtistsPage() {
   return (
     <>
       <PageHeader title={t('artists.title')} description={t('artists.subtitle')} />
-      <Tabs defaultValue="applications">
+      <Tabs value={tab} onValueChange={pickTab}>
         <TabsList>
           <TabsTrigger value="applications">{t('artists.tabApplications')}</TabsTrigger>
           <TabsTrigger value="artists">{t('artists.tabArtists')}</TabsTrigger>
@@ -148,7 +172,13 @@ export default function ArtistsPage() {
                 sortValue: (a) => a.name,
                 cell: (a) => (
                   <span className="flex items-center gap-1.5 font-medium text-fg">
-                    {a.name}
+                    {can('catalog.write') ? (
+                      <Link href={`/artists/${a.id}/edit`} className="hover:underline">
+                        {a.name}
+                      </Link>
+                    ) : (
+                      a.name
+                    )}
                     {a.verified && (
                       <BadgeCheck
                         className="size-4 text-accent"
@@ -158,6 +188,26 @@ export default function ArtistsPage() {
                     {a.ai && <Badge className="px-1 py-0 text-[10px]">AI</Badge>}
                   </span>
                 ),
+              },
+              {
+                id: 'account',
+                header: t('xArtist.account'),
+                sortValue: (a) => a.account ?? '',
+                cell: (a) =>
+                  a.account ? (
+                    <span className="text-fg">{a.account}</span>
+                  ) : can('partners.manage') ? (
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      aria-label={t('xArtist.linkFor', { name: a.name })}
+                      onClick={() => setLink({ id: a.id, name: a.name })}
+                    >
+                      <Link2 /> {t('xArtist.link')}
+                    </Button>
+                  ) : (
+                    '—'
+                  ),
               },
               {
                 id: 'label',
@@ -235,6 +285,19 @@ export default function ArtistsPage() {
                 ),
               },
             ]}
+            rowActions={(a) =>
+              can('catalog.write') && (
+                <Button size="icon-sm" variant="ghost" asChild>
+                  <Link
+                    href={`/artists/${a.id}/edit`}
+                    aria-label={`${t('common.edit')}: ${a.name}`}
+                    title={t('common.edit')}
+                  >
+                    <Pencil />
+                  </Link>
+                </Button>
+              )
+            }
           />
         </TabsContent>
         <TabsContent value="labels">
@@ -367,6 +430,7 @@ export default function ArtistsPage() {
           />
         </TabsContent>
       </Tabs>
+      <ArtistAccountDialog artist={link} onClose={() => setLink(null)} />
       <PlatformShareDialog holder={share} onClose={() => setShare(null)} />
     </>
   );

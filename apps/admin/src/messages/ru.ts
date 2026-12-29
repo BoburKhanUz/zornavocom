@@ -8,6 +8,7 @@ import { bootstrapRu, payoutRequestsRu } from './ext/payout-requests';
 import { oqimRu } from './ext/oqim';
 import { presaleRu } from './ext/presale';
 import { shareRu } from './ext/share';
+import { artistRu } from './ext/artist';
 import { importTableRu } from './ext/import-table';
 import { aiRu } from './ext/ai';
 import { appPromoRu } from './ext/app-promo';
@@ -358,7 +359,7 @@ export const ru: DeepStrings<AdminMessages> = {
     title: 'Каталог',
     subtitle: 'Артисты, альбомы, треки и жанры',
     tabArtists: 'Артисты',
-    tabAlbums: 'Альбомы',
+    tabAlbums: 'Релизы',
     tabTracks: 'Треки',
     tabGenres: 'Жанры',
     addGenre: 'Добавить жанр',
@@ -1050,6 +1051,7 @@ export const ru: DeepStrings<AdminMessages> = {
   xPresale: presaleRu,
   xUpload: uploadRu,
   xShare: shareRu,
+  xArtist: artistRu,
   xTable: importTableRu,
   xAi: aiRu,
   xAppPromo: appPromoRu,

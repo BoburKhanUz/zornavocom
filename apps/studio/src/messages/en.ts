@@ -278,7 +278,7 @@ export const en: DeepStrings<StudioMessages> = {
       celebration: 'Celebration',
     },
     isrc: 'ISRC',
-    isrcHint: "Leave empty if you don't have one — we'll assign it",
+    isrcHint: 'Leave empty if there is no code',
     noTracks: 'Upload at least one track',
     trackN: 'Track {n}',
     removeTrack: 'Remove track',

@@ -317,9 +317,18 @@ export const videoPatchSchema = z
     explicit: z.boolean(),
     status: z.enum(['published', 'taken_down']),
     trackId: uuid.nullable(),
+    type: z.enum(VIDEO_TYPES),
+    artistId: uuid,
+    /** Faqat YouTube manbali video uchun. */
+    youtubeUrl: z.string().max(300),
+    thumbnailAssetId: uuid.nullable(),
   })
   .partial()
-  .strict();
+  .strict()
+  .refine((v) => v.youtubeUrl === undefined || parseYoutubeId(v.youtubeUrl) !== null, {
+    message: "YouTube havolasi noto'g'ri",
+    path: ['youtubeUrl'],
+  });
 
 export const ringtoneCreateSchema = z.object({
   title: z.string().trim().min(1).max(255),
@@ -329,7 +338,13 @@ export const ringtoneCreateSchema = z.object({
   publish: z.boolean().default(false),
 });
 export const ringtonePatchSchema = z
-  .object({ title: z.string().trim().min(1).max(255), status: z.enum(['published', 'taken_down']) })
+  .object({
+    title: z.string().trim().min(1).max(255),
+    status: z.enum(['published', 'taken_down']),
+    /** Bo'lak o'zgarsa, fayl qaytadan kesiladi. */
+    startMs: z.number().int().min(0).max(3_600_000),
+    durationMs: z.number().int().min(5_000).max(40_000),
+  })
   .partial()
   .strict();
 

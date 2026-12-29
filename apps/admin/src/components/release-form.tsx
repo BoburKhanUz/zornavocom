@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { ArrowDown, ArrowUp, ImageIcon } from 'lucide-react';
+import { ArrowDown, ArrowUp, ImageIcon, X } from 'lucide-react';
 import {
   COVER_MIN_SIZE,
   RELEASE_LANGUAGES,
@@ -27,7 +27,9 @@ import {
 import { useT } from '@/lib/i18n';
 import { getApi } from '@/lib/api';
 import { errorText } from '@/lib/api-ext/error-text';
+import { gapsApi, type PickOption } from '@/lib/api-ext/gaps';
 import { releaseUploadApi } from '@/lib/api-ext/release-upload';
+import { EntityPicker } from './entity-picker';
 
 /** "Qo'shiq qo'shish" va "Relizni tahrirlash" sahifalarining umumiy qismlari: ko'rinish va qoidalar bir xil. */
 
@@ -48,6 +50,8 @@ export interface TrackInfo {
   lyricist: string;
   explicit: boolean;
   ai: boolean;
+  /** Ishtirokchi (feat.) sanʼatkorlar. */
+  featured: PickOption[];
 }
 
 /** Kompyuterda: chapda maydonlar, o'ngda muqova va saqlash (doim ko'rinib turadi). Telefonda — bitta ustun. */
@@ -92,7 +96,8 @@ export interface CoverState {
   progress: number;
 }
 
-export function useCoverUpload() {
+/** Rasm yuklash: muqova (kvadrat, kamida {@link COVER_MIN_SIZE}), sanʼatkorning profil va banner rasmi. */
+export function useCoverUpload(kind: 'cover' | 'avatar' | 'banner' = 'cover') {
   const { t } = useT();
   const [cover, setCover] = useState<CoverState | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -102,7 +107,11 @@ export function useCoverUpload() {
   const upload = async (file: File) => {
     setError(null);
     const { width, height } = await readImageSize(file).catch(() => ({ width: 0, height: 0 }));
-    if (width !== height || width < COVER_MIN_SIZE) {
+    if (!width) {
+      setError(t('xArtist.imageBad'));
+      return;
+    }
+    if (kind === 'cover' && (width !== height || width < COVER_MIN_SIZE)) {
       setError(t('xUpload.errors.coverSize', { size: COVER_MIN_SIZE, w: width, h: height }));
       return;
     }
@@ -119,7 +128,7 @@ export function useCoverUpload() {
       setCover((c) => (c?.file === file ? { ...c, ...p } : c));
     try {
       const uploadId = await releaseUploadApi().upload(
-        'cover',
+        kind,
         file,
         (progress) => patch({ progress }),
         ctl.signal,
@@ -140,14 +149,18 @@ export function useCoverUpload() {
 }
 
 /** Tanlangan fayl kichraytirilib canvas'ga chiziladi: fayldan havola yasalib sahifaga qo'yilmaydi. */
-function FilePreview({
+export function FilePreview({
   file,
   label,
   className,
+  width = 640,
+  height = 640,
 }: {
   file: File;
   label: string;
   className?: string;
+  width?: number;
+  height?: number;
 }) {
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
@@ -157,7 +170,16 @@ function FilePreview({
         const g = live ? ref.current?.getContext('2d') : null;
         if (g) {
           g.imageSmoothingQuality = 'high';
-          g.drawImage(img, 0, 0, g.canvas.width, g.canvas.height);
+          // Saytdagidek: ramkani to'ldiradi, ortig'i chetdan kesiladi
+          const { width: w, height: h } = g.canvas;
+          const k = Math.max(w / img.width, h / img.height);
+          g.drawImage(
+            img,
+            (w - img.width * k) / 2,
+            (h - img.height * k) / 2,
+            img.width * k,
+            img.height * k,
+          );
         }
         img.close();
       })
@@ -169,8 +191,8 @@ function FilePreview({
   return (
     <canvas
       ref={ref}
-      width={640}
-      height={640}
+      width={width}
+      height={height}
       role="img"
       aria-label={label}
       className={className}
@@ -317,6 +339,9 @@ export function ReleaseInfoCard({
   );
 }
 
+/** API chegarasi (`adminReleaseUpdateSchema`). */
+const FEATURED_MAX = 10;
+
 /** Bitta qo'shiq maydonlari va tartib tugmalari. `children` — fayl qatori. */
 export function TrackFields({
   index,
@@ -326,6 +351,7 @@ export function TrackFields({
   onMove,
   errors,
   isrcRequired,
+  mainArtistId,
   children,
 }: {
   index: number;
@@ -336,6 +362,8 @@ export function TrackFields({
   errors: { title?: string; isrc?: string };
   /** ISRC allaqachon berilgan: o'chirib bo'lmaydi. */
   isrcRequired?: boolean;
+  /** Asosiy sanʼatkor ishtirokchi qilib tanlanmaydi. */
+  mainArtistId?: string;
   children?: ReactNode;
 }) {
   const { t } = useT();
@@ -374,6 +402,51 @@ export function TrackFields({
             onChange={(e) => onChange({ isrc: e.target.value.toUpperCase() })}
           />
         </Field>
+        <div className="flex flex-col gap-1.5 sm:col-span-2">
+          <span className="text-sm font-medium text-fg">
+            {t('xArtist.featured')}{' '}
+            <span className="font-normal text-fg-subtle">({t('xUpload.optional')})</span>
+          </span>
+          {value.featured.length > 0 && (
+            <ul className="flex flex-wrap gap-2">
+              {value.featured.map((a) => (
+                <li
+                  key={a.id}
+                  className="flex min-h-9 min-w-0 max-w-full items-center gap-1 rounded-lg border border-line-strong bg-bg pl-3 text-sm text-fg"
+                >
+                  <span className="truncate">{a.name}</span>
+                  <button
+                    type="button"
+                    className="inline-flex size-9 shrink-0 items-center justify-center text-fg-subtle hover:text-fg"
+                    aria-label={t('xArtist.featuredRemove', { name: a.name })}
+                    onClick={() =>
+                      onChange({ featured: value.featured.filter((x) => x.id !== a.id) })
+                    }
+                  >
+                    <X className="size-4" />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+          {value.featured.length < FEATURED_MAX && (
+            <EntityPicker
+              // Tanlangach maydon tozalanadi va keyingisini yozish mumkin
+              key={value.featured.length}
+              kind="artist"
+              value={null}
+              onChange={(a) => a && onChange({ featured: [...value.featured, a] })}
+              search={gapsApi().searchArtists}
+              exclude={[
+                ...(mainArtistId ? [mainArtistId] : []),
+                ...value.featured.map((a) => a.id),
+              ]}
+              placeholder={t('xArtist.featuredAdd')}
+              label={`${t('xArtist.featured')}: ${value.title || index + 1}`}
+            />
+          )}
+          <span className="text-xs text-fg-subtle">{t('xArtist.featuredHint')}</span>
+        </div>
         {text('composer')}
         {text('lyricist')}
       </div>

@@ -105,12 +105,17 @@ export const gapsUz = {
   },
   media: {
     title: 'Video va ringtonlar',
-    subtitle: 'Klip, jonli ijro va ringtonlarni qoʻshish, nashr qilish va yashirish',
+    subtitle: 'Klip, jonli ijro va ringtonlarni qoʻshish, tahrirlash va yashirish',
     videos: 'Videolar',
     ringtones: 'Ringtonlar',
     published: 'Nashr qilindi',
     hidden: 'Yashirildi',
     addVideo: 'Video qoʻshish',
+    editVideo: 'Videoni tahrirlash',
+    editRingtone: 'Ringtonni tahrirlash',
+    fileFixed:
+      'Video faylning oʻzi almashtirilmaydi. Boshqa fayl kerak boʻlsa, yangi video qoʻshing va buni yashiring.',
+    recutNote: 'Boshlanishi yoki davomiyligi oʻzgarsa, fayl bir necha daqiqada qaytadan kesiladi.',
     status: { published: 'Nashr qilingan', draft: 'Qoralama', taken_down: 'Yashirilgan' },
     types: {
       music_video: 'Klip',
@@ -458,6 +463,12 @@ export const gapsRu: DeepStrings<typeof gapsUz> = {
     published: 'Опубликовано',
     hidden: 'Скрыто',
     addVideo: 'Добавить видео',
+    editVideo: 'Изменить видео',
+    editRingtone: 'Изменить рингтон',
+    fileFixed:
+      'Сам видеофайл заменить нельзя. Если нужен другой файл, добавьте новое видео, а это скройте.',
+    recutNote:
+      'Если изменить начало или длительность, файл будет заново нарезан в течение нескольких минут.',
     status: { published: 'Опубликовано', draft: 'Черновик', taken_down: 'Скрыто' },
     types: {
       music_video: 'Клип',
@@ -810,6 +821,11 @@ export const gapsEn: DeepStrings<typeof gapsUz> = {
     published: 'Published',
     hidden: 'Hidden',
     addVideo: 'Add video',
+    editVideo: 'Edit video',
+    editRingtone: 'Edit ringtone',
+    fileFixed:
+      'The video file itself cannot be replaced. If you need another file, add a new video and hide this one.',
+    recutNote: 'If you change the start or length, the file is cut again within a few minutes.',
     status: { published: 'Published', draft: 'Draft', taken_down: 'Hidden' },
     types: {
       music_video: 'Music video',
