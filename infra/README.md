@@ -296,7 +296,7 @@ push main ─> CI (build/test/infra) ─> Deploy workflow:
    build (matritsa: api, worker, web, studio, admin, pg) ─> GHCR :<sha> ─> non-root tekshiruvi ─> Trivy (CRITICAL = to'xtash)
    ─> staging (vars.STAGING_ENABLED) ─> production (Environment "Required reviewers" tasdig'i)
         rsync infra/ ─> docker login (job tokeni) ─> deploy.sh production deploy <sha>
-            render sirlar ─> pull ─> postgres/pgbouncer ─> prisma migrate deploy ─> up -d ─> healthcheck'lar
+            render sirlar ─> pull ─> postgres/pgbouncer ─> prisma migrate deploy ─> navbatma-navbat almashtirish ─> healthcheck'lar
             ─(xato)─> oldingi tag'ga avtomatik rollback + Telegram
         ─> tashqi tekshiruv https://api.zornavo.com/health ─(xato)─> deploy.sh rollback
 ```
@@ -316,6 +316,30 @@ alias dc='docker compose --project-directory /opt/zornavo/infra/prod \
   -f docker-compose.yml -f compose.db.yml -f compose.monitoring.yml'
 dc ps; dc logs -f api; dc exec backup backup-now.sh
 ```
+
+### Uzilishsiz deploy
+
+`compose up -d` konteynerni avval to'xtatib, keyin yangisini ko'taradi; `web`, `studio`, `admin` (kichik serverda `api` ham)
+bitta nusxada bo'lgani uchun sayt ~20–30 s xato berardi. Endi `deploy.sh` (`deploy`, `rollback`, `up`) `api` → `web` →
+`studio` → `admin` ni bittadan almashtiradi (`roll_service`):
+
+1. marshrutlar eski konteynerga mahkamlanadi: vaqtinchalik `runtime/traefik/dynamic/zz-roll-<servis>.yml` (konteyner
+   yorliqlaridagi router'larning aynan nusxasi, ustuvorligi yuqori);
+2. eskisining yonida yangisi ishga tushadi, healthy bo'lishi kutiladi (`HEALTH_TIMEOUT`). Bo'lmasa u o'chiriladi, eskisi
+   ishlayveradi va odatdagi rollback xabari keladi;
+3. marshrutlar yangisiga o'tadi, eskisi `ROLL_DRAIN_SEC` (5 s) kutib, SIGTERM bilan to'xtaydi (`ROLL_STOP_SEC`, 30 s).
+
+Bilish kerak:
+
+- Deploy har servisga ~20–30 s uzayadi. Bir vaqtda faqat bitta ortiqcha konteyner bo'ladi. Bo'sh xotira yangi nusxaning
+  chegarasi + `ROLL_MEMORY_RESERVE_MB` (256) dan kam bo'lsa, o'sha servis eski usulda (qisqa uzilish bilan) almashadi —
+  logda "bo'sh xotira yetarli emas". Butunlay o'chirish: `ROLLING_DEPLOY=false ./deploy.sh production up`.
+- Eski va yangi API ~1–2 daqiqa birga ishlaydi (web esa yangi API bilan) — "expand → contract" qoidasi shuning uchun ham shart.
+- Worker, Redis, Meilisearch, Traefik o'zgargan bo'lsa avvalgidek qayta yaratiladi; Traefik yoki Redis'niki qisqa uzilish.
+- `PG_IMAGE_TAG` berilmagan bo'lsa: yangi tegdagi `zornavo-pg` image'i ishlab turgani bilan aynan bir xil bo'lsa postgres
+  qayta yaratilmaydi (eski teg `image-tag.env` da qoladi). O'zgargan bo'lsa qayta yaratiladi — API ~10–30 s bazasiz qoladi.
+- Deploy o'ldirilsa (`kill -9`, reboot) `zz-roll-*.yml` qolishi mumkin — keyingi `deploy.sh ... up|deploy|render` tozalaydi.
+- Sinov (haqiqiy Traefik + soxta ilovalar, yuklama ostida): `infra/ci/rolling-deploy.test.sh` — faqat toza Docker'da.
 
 **Migratsiyalar qaytarilmaydi.** Rollback faqat image'larni qaytaradi, shuning uchun migratsiyalar
 "expand → contract" tartibida yoziladi: avval yangi ustun/jadval qo'shiladi (eski kod ham ishlaydi), eski ustun keyingi

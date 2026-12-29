@@ -457,7 +457,7 @@ dc ps
 
 **Birinchi deploydan keyin (bir marta):**
 
-- PostgreSQL image tegini qotiring — aks holda `postgres` har deployda qayta yaratiladi (qisqa uzilish):
+- PostgreSQL image tegini qotiring — aks holda image yangilanganda (taxminan haftada bir) `postgres` qayta yaratiladi (qisqa uzilish):
   `cat /opt/zornavo/state/production/image-tag.env` → `infra/prod/secrets.sh edit production` → `PG_IMAGE_TAG=<o'sha sha>`
   → commit → deploy. Keyin faqat `infra/backup` o'zgarganda yangilanadi (`docs/runbooks/deploy-rollback.md`).
 - Backup va tiklashni tekshiring (R2 kalitlari noto'g'ri bo'lsa WAL arxivlanmaydi va `pg_wal` diskni to'ldiradi):

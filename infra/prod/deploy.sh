@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Serverdagi deploy skripti (GitHub Actions SSH orqali chaqiradi; qo'lda ham ishlatsa bo'ladi).
 #
-#   deploy.sh <env> deploy <image-tag>   yangi versiya: pull -> migrate -> up -> health -> (xato bo'lsa rollback)
+#   deploy.sh <env> deploy <image-tag>   yangi versiya: pull -> migrate -> navbatma-navbat almashtirish (uzilishsiz)
+#                                        -> health -> (xato bo'lsa rollback)
 #   deploy.sh <env> rollback             oldingi muvaffaqiyatli versiyaga qaytish
 #   deploy.sh <env> render               faqat sirlarni /run/zornavo/<env>/ ga chiqarish (reboot'dan keyin)
 #   deploy.sh <env> up                   joriy versiyani qayta ko'tarish (render + up -d)
@@ -26,7 +27,7 @@ ENV_NAME="${1:-}"
 ACTION="${2:-}"
 TAG_ARG="${3:-}"
 
-case "$ENV_NAME" in production|staging) ;; *) sed -n '2,21p' "$0"; exit 1 ;; esac
+case "$ENV_NAME" in production|staging) ;; *) sed -n '2,22p' "$0"; exit 1 ;; esac
 
 ROLE="${ZORNAVO_ROLE:-all}"
 STATE_DIR="${ZORNAVO_STATE_DIR:-/opt/zornavo/state}/${ENV_NAME}"
@@ -234,13 +235,18 @@ render() {
   log "sirlar tayyor: ${RUN_DIR}"
 }
 
+# Traefik dynamic/ papkasini kuzatib turadi: fayllar o'chirilib qayta yozilsa, orada u middleware'larsiz konfiguratsiyani
+# o'qib, router'larni ~2 soniyaga o'chirib qo'yardi (404). Shu sabab fayllar chetda yig'iladi va faqat o'zgargani,
+# bittadan, atomik (mv) almashtiriladi.
 render_traefik() {
-  local mode dyn="${RUNTIME_DIR}/traefik/dynamic"
+  local mode live="${RUNTIME_DIR}/traefik/dynamic" dyn="${RUNTIME_DIR}/traefik/.dynamic.new"
+  mkdir -p "$live"
+  rm -rf "$dyn"
   mkdir -p "$dyn"
-  find "$dyn" -maxdepth 1 -name '*.yml' ! -name 'zz-allowlist.yml' -delete
   if [[ "$(edge_mode)" == "caddy" ]]; then
     render_traefik_edge "$dyn"
     render_allowlist
+    publish_traefik_dynamic "$dyn" "$live"
     return 0
   fi
   mode="$(env_get TLS_MODE)"
@@ -253,6 +259,24 @@ render_traefik() {
   ca="$(aop_ca_file)"
   sed -i "s|/etc/traefik/certs/origin-pull-ca.pem|/etc/traefik/certs/${ca}|" "${dyn}/tls.yml"
   render_allowlist
+  publish_traefik_dynamic "$dyn" "$live"
+}
+
+publish_traefik_dynamic() {
+  local src="$1" live="$2" f name
+  for f in "$src"/*.yml; do
+    name="$(basename "$f")"
+    cmp -s "$f" "${live}/${name}" && continue
+    cp "$f" "${live}/.${name}.tmp"
+    chmod 0644 "${live}/.${name}.tmp"
+    mv -f "${live}/.${name}.tmp" "${live}/${name}"
+  done
+  # Endi kerak bo'lmaganlari (rejim almashgan yoki uzilib qolgan deploydan qolgan zz-roll-*.yml).
+  for f in "$live"/*.yml; do
+    name="$(basename "$f")"
+    [[ "$name" == "zz-allowlist.yml" || -e "${src}/${name}" ]] || rm -f "$f"
+  done
+  rm -rf "$src"
 }
 
 # EDGE rejimi (ZORNAVO_EDGE=caddy): TLS Caddy'da. Cloudflare-only, AOP (mTLS), sertifikat rejimi va
@@ -398,17 +422,41 @@ check_tls_files() {
 current_tag() { sed -n 's/^IMAGE_TAG=//p' "$TAG_FILE" 2>/dev/null || true; }
 previous_tag() { cat "${STATE_DIR}/previous-tag" 2>/dev/null || true; }
 
+# Ikkinchi argument — ishlab turgan zornavo-pg tegi (keep_pg_tag), bo'sh bo'lsa postgres ham IMAGE_TAG'dan olinadi.
 set_tag() {
-  local tag="$1"
+  local tag="$1" pg="${2:-}"
   [[ "$tag" =~ ^[A-Za-z0-9._-]{1,128}$ ]] || die "noto'g'ri image tag: ${tag}"
-  printf 'IMAGE_TAG=%s\n' "$tag" >"${TAG_FILE}.tmp"
+  {
+    printf 'IMAGE_TAG=%s\n' "$tag"
+    [[ -z "$pg" ]] || printf 'PG_IMAGE_TAG=%s\n' "$pg"
+  } >"${TAG_FILE}.tmp"
   mv -f "${TAG_FILE}.tmp" "$TAG_FILE"
+}
+
+kept_pg_tag() { sed -n 's/^PG_IMAGE_TAG=//p' "$TAG_FILE" 2>/dev/null || true; }
+
+# PG_IMAGE_TAG sirlarda berilmagan bo'lsa, har deployda faqat teg nomi o'zgargani uchun ham compose postgres'ni qayta
+# yaratardi (API shu vaqtda bazasiz qolardi). Yangi teg ostidagi image aynan ishlab turgani bilan bir xil bo'lsa
+# (CI o'zgarmagan image'ni qayta yig'maydi), eski teg qoldiriladi va postgres/backup'ga tegilmaydi.
+keep_pg_tag() {
+  local tag="$1" id ref running wanted registry
+  [[ "$ROLE" != "app" && -z "$(env_get PG_IMAGE_TAG)" ]] || { set_tag "$tag"; return 0; }
+  set_tag "$tag"
+  id="$(dc ps -q postgres 2>/dev/null | head -n 1)"
+  [[ -n "$id" ]] || return 0
+  registry="$(env_get IMAGE_REGISTRY)"
+  read -r running ref < <(docker inspect --format '{{.Image}} {{.Config.Image}}' "$id")
+  wanted="$(docker image inspect --format '{{.Id}}' "${registry%/}/zornavo-pg:${tag}" 2>/dev/null || true)"
+  [[ -n "$wanted" && "$wanted" == "$running" && "$ref" == "${registry%/}/zornavo-pg:"* ]] || return 0
+  [[ "${ref##*:}" == "$tag" ]] && return 0
+  log "postgres image'i o'zgarmagan — konteyner qayta yaratilmaydi (zornavo-pg:${ref##*:})"
+  set_tag "$tag" "${ref##*:}"
 }
 
 # Muvaffaqiyatsiz deploydan keyin teg faylini avvalgi holatga qaytarish (birinchi deployda — o'chirish, aks holda
 # `status` va reboot'dagi `up` hech qachon ishga tushmagan versiyani ko'rsatardi/ko'tarardi).
 restore_tag() {
-  if [[ -n "$1" ]]; then set_tag "$1"; else rm -f "$TAG_FILE"; fi
+  if [[ -n "$1" ]]; then set_tag "$1" "${2:-}"; else rm -f "$TAG_FILE"; fi
 }
 
 notify() {
@@ -468,23 +516,268 @@ ensure_traefik_ip() {
   [[ "$(traefik_edge_ip)" == "$want" ]] || die "traefik ${want} manzilini olmadi (edge tarmog'ini tekshiring)"
 }
 
+# --- Uzilishsiz almashtirish (infra/README.md -> "Uzilishsiz deploy") ----------------------------------------
+# `compose up -d` konteynerni avval to'xtatib, keyin yangisini ishga tushiradi: bitta nusxada ishlaydigan servis yangi
+# konteyner "healthy" bo'lguncha (Traefik "starting" konteynerga yo'naltirmaydi) 404/502 beradi. Shu sabab HTTP
+# servislar bittadan, avval yangisi ko'tarilib almashtiriladi:
+#   1) marshrutlar eski konteyner(lar)ga mahkamlanadi (Traefik file provider: dynamic/zz-roll-<servis>.yml);
+#   2) eskisining yonida yangisi ishga tushadi va healthy bo'lishi kutiladi. Bo'lmasa — o'chiriladi, eskisi ishlayveradi;
+#   3) marshrutlar yangisiga o'tkaziladi, eskisidagi boshlangan so'rovlar tugaydi, keyin SIGTERM.
+# Mahkamlash nima uchun kerak: Traefik konteynerni faqat u o'lgandan keyin ro'yxatdan chiqaradi, API esa SIGTERM'dan
+# keyin Redis/bazani HTTP serverdan oldin yopadi — orada kelgan so'rovlar yo'qolardi. Bundan tashqari eski va yangi
+# konteyner yorliqlari farq qilsa Traefik ikkalasining router'ini ham o'chirib qo'yadi.
+# O'chirish: ROLLING_DEPLOY=false (muhit o'zgaruvchisi) — avvalgi `up -d`.
+ROLLING_SERVICES=(api web studio admin)
+ROLL_DRAIN_SEC="${ROLL_DRAIN_SEC:-5}"
+ROLL_STOP_SEC="${ROLL_STOP_SEC:-30}"
+# Yangi nusxaning xotira chegarasi ustiga serverda qolishi shart bo'lgan bo'sh xotira.
+ROLL_MEMORY_RESERVE_MB="${ROLL_MEMORY_RESERVE_MB:-256}"
+
+project_name() {
+  local p
+  p="$(env_get COMPOSE_PROJECT_NAME)"
+  printf '%s' "${p:-zornavo}"
+}
+
+svc_containers() {
+  docker ps -aq --no-trunc --filter "label=com.docker.compose.project=$(project_name)" \
+    --filter "label=com.docker.compose.service=$1" --filter "label=com.docker.compose.oneoff=False"
+}
+
+container_healthy() {
+  local state
+  state="$(docker inspect --format '{{.State.Running}} {{if .State.Health}}{{.State.Health.Status}}{{else}}healthy{{end}}' "$1" 2>/dev/null)"
+  [[ "$state" == "true healthy" ]]
+}
+
+wait_container() {
+  local id="$1" restarts deadline=$(( $(date +%s) + HEALTH_TIMEOUT ))
+  while ! container_healthy "$id"; do
+    restarts="$(docker inspect --format '{{.RestartCount}}' "$id" 2>/dev/null)" || return 1
+    (( restarts < 3 )) || { log "konteyner qayta-qayta yiqilyapti"; return 1; }
+    (( $(date +%s) < deadline )) || { log "konteyner ${HEALTH_TIMEOUT} s ichida healthy bo'lmadi"; return 1; }
+    sleep 1
+  done
+}
+
+available_mb() { awk '/^MemAvailable:/ {print int($2 / 1024)}' "${MEMINFO_FILE:-/proc/meminfo}"; }
+
+traefik_id() { docker ps -q --filter "label=com.docker.compose.project=$(project_name)" --filter "label=com.docker.compose.service=traefik" | head -n 1; }
+
+# Traefik nechta konfiguratsiyani qo'llagani (metrics entrypoint, faqat konteyner ichidan).
+traefik_reloads() {
+  local id
+  id="$(traefik_id)"
+  [[ -n "$id" ]] || return 1
+  docker exec "$id" wget -qO- http://127.0.0.1:8899/metrics 2>/dev/null \
+    | awk '/^traefik_config_reloads_total/ {n = $2; found = 1} END {if (!found) exit 1; printf "%d", n}'
+}
+
+# $1 — o'zgarishdan oldingi hisob. Traefik o'zgarishlarni 2 soniyalik oynaga yig'adi: birinchi yangilanish boshqa
+# hodisaniki bo'lishi mumkin, shuning uchun undan keyin ham shu oynadan uzoqroq kutiladi.
+wait_traefik_reload() {
+  local before="$1" now i
+  for ((i = 0; i < 15; i++)); do
+    now="$(traefik_reloads)" || return 1
+    if (( now > before )); then sleep 3; return 0; fi
+    sleep 1
+  done
+  return 1
+}
+
+roll_file() { printf '%s/traefik/dynamic/zz-roll-%s.yml' "$RUNTIME_DIR" "$1"; }
+unpin_routes() { rm -f "$(roll_file "$1")"; }
+unpin_all() { rm -f "${RUNTIME_DIR}"/traefik/dynamic/zz-roll-*.yml; }
+
+# Konteyner yorliqlaridagi router'larning aynan nusxasi (o'sha rule va middleware'lar), faqat ustuvorligi yuqori va
+# manzili — berilgan konteynerlar. Notanish yorliq bo'lsa taxmin qilinmaydi (masalan himoya middleware'i tushib qolmasin).
+render_roll_file() {
+  local svc="$1" key value name field port="" id ip net
+  local -A rule=() entry=() mw=() prio=()
+  shift
+  while IFS='=' read -r key value; do
+    case "$key" in
+      traefik.http.routers.*)
+        key="${key#traefik.http.routers.}"
+        name="${key%%.*}"
+        field="${key#*.}"
+        [[ "$name" =~ ^[A-Za-z0-9_-]+$ ]] || return 1
+        case "$field" in
+          rule) rule["$name"]="$value" ;;
+          entrypoints) entry["$name"]="$value" ;;
+          middlewares) mw["$name"]="$value" ;;
+          priority) prio["$name"]="$value" ;;
+          service) [[ "$value" == "$svc" ]] || return 1 ;;
+          *) return 1 ;;
+        esac ;;
+      traefik.http.services."${svc}".loadbalancer.server.port) port="$value" ;;
+      traefik.http.services."${svc}".loadbalancer.healthcheck.*) ;;
+      traefik.enable | "") ;;
+      traefik.*) return 1 ;;
+    esac
+  done < <(docker inspect --format '{{range $k, $v := .Config.Labels}}{{$k}}={{$v}}{{"\n"}}{{end}}' "$1")
+  [[ "$port" =~ ^[0-9]+$ ]] && (( ${#rule[@]} > 0 )) || return 1
+
+  printf "# deploy.sh yaratadi va almashtirish tugagach o'chiradi (roll_service). Qo'lda o'zgartirmang.\nhttp:\n  routers:\n"
+  for name in "${!rule[@]}"; do
+    [[ -n "${entry[$name]:-}" ]] || return 1
+    printf "    roll-%s:\n      rule: '%s'\n      service: roll-%s\n      priority: %d\n      entryPoints: [%s]\n" \
+      "$name" "${rule[$name]//\'/\'\'}" "$svc" "$(( ${prio[$name]:-${#rule[$name]}} + 100000 ))" "${entry[$name]}"
+    if [[ -n "${mw[$name]:-}" ]]; then
+      printf '      middlewares:\n'
+      while read -r value; do
+        [[ "$value" =~ ^[A-Za-z0-9_-]+@file$ ]] || return 1
+        printf '        - %s\n' "$value"
+      done < <(tr -d ' ' <<<"${mw[$name]}" | tr ',' '\n')
+    fi
+  done
+  printf '  services:\n    roll-%s:\n      loadBalancer:\n        servers:\n' "$svc"
+  # Manzil aynan `edge` tarmog'idan (nom emas): API X-Forwarded-For'ga faqat Traefik'ning shu tarmoqdagi IP'sidan ishonadi.
+  net="$(project_name)_edge"
+  for id in "$@"; do
+    ip="$(docker inspect --format "{{with index .NetworkSettings.Networks \"${net}\"}}{{.IPAddress}}{{end}}" "$id")"
+    [[ -n "$ip" ]] || return 1
+    printf '          - url: "http://%s:%s"\n' "$ip" "$port"
+  done
+}
+
+pin_routes() {
+  local svc="$1" file tmp before
+  file="$(roll_file "$svc")"
+  tmp="$(dirname "$file")/.roll-${svc}.tmp"
+  before="$(traefik_reloads)" || return 1
+  render_roll_file "$@" >"$tmp" || { rm -f "$tmp"; return 1; }
+  cmp -s "$tmp" "$file" && { rm -f "$tmp"; return 0; }
+  chmod 0644 "$tmp"
+  mv -f "$tmp" "$file"
+  wait_traefik_reload "$before"
+}
+
+# Bitta servisni almashtiradi. 0 — almashtirildi yoki bu yo'l kerak emas/mumkin emas (qolganini keyingi `up -d` qiladi),
+# 1 — yangi versiya ishga tushmadi, eskisi ishlab turibdi.
+roll_service() {
+  local svc="$1" cfg hash image want limit free id new victim before pinned=true
+  local -a stale=() current=()
+  cfg="$(dc config "$svc")" || return 1
+  hash="$(dc config --hash "$svc" | awk -v s="$svc" '$1 == s {print $2}')"
+  image="$(awk -v s="  ${svc}:" '/^  [^ ]/ {in_svc = ($0 == s)} in_svc && /^    image: / {print $2; exit}' <<<"$cfg")"
+  want="$(awk -v s="  ${svc}:" '/^  [^ ]/ {in_svc = ($0 == s)} in_svc && /^      replicas: / {gsub(/"/, "", $2); print $2; exit}' <<<"$cfg")"
+  want="${want:-1}"
+  [[ -n "$hash" && -n "$image" && "$want" =~ ^[1-9][0-9]*$ ]] || return 0
+  image="$(docker image inspect --format '{{.Id}}' "$image" 2>/dev/null)" || return 0
+
+  while read -r id; do
+    [[ -n "$id" ]] || continue
+    if [[ "$(docker inspect --format '{{index .Config.Labels "com.docker.compose.config-hash"}} {{.Image}}' "$id")" != "${hash} ${image}" ]]; then
+      if container_healthy "$id"; then stale+=("$id"); fi
+    elif container_healthy "$id"; then
+      current+=("$id")
+    fi
+  done < <(svc_containers "$svc")
+  # Almashtiradigan (ishlab turgan eski) konteyner yo'q: birinchi o'rnatish, o'zgarishsiz qayta deploy yoki servis o'chiq.
+  (( ${#stale[@]} > 0 )) || return 0
+
+  if (( ${#current[@]} < want )); then
+    limit="$(docker inspect --format '{{.HostConfig.Memory}}' "${stale[0]}")"
+    limit=$(( limit > 0 ? limit / 1048576 : 512 ))
+    free="$(available_mb)"
+    if (( free < limit + ROLL_MEMORY_RESERVE_MB )); then
+      log "${svc}: bo'sh xotira yetarli emas (${free} MB < ${limit} + ${ROLL_MEMORY_RESERVE_MB} MB) — odatdagi almashtirish, qisqa uzilish bo'ladi"
+      return 0
+    fi
+  fi
+
+  # Uzilib qolgan deploydan qolgan yarim nusxalar yangi nusxa hisobini buzmasin.
+  while read -r id; do
+    [[ -n "$id" && " ${stale[*]} ${current[*]} " != *" ${id} "* ]] && docker rm -f "$id" >/dev/null
+  done < <(svc_containers "$svc")
+
+  log "${svc}: almashtirilmoqda (eski: ${#stale[@]}, yangi: ${#current[@]}/${want})"
+  if ! pin_routes "$svc" "${stale[@]}"; then
+    pinned=false
+    unpin_routes "$svc"
+    log "OGOHLANTIRISH: ${svc}: Traefik marshrutini mahkamlab bo'lmadi — ayrim so'rovlar uzilishi mumkin"
+  fi
+  while (( ${#stale[@]} > 0 )); do
+    if (( ${#current[@]} < want )); then
+      new=""
+      if dc up -d --no-deps --no-recreate --scale "${svc}=$(( ${#stale[@]} + ${#current[@]} + 1 ))" "$svc"; then
+        while read -r id; do
+          [[ -n "$id" && " ${stale[*]} ${current[*]} " != *" ${id} "* ]] && new="$id"
+        done < <(svc_containers "$svc")
+      fi
+      if [[ -z "$new" ]] || ! wait_container "$new"; then
+        log "${svc}: yangi versiya ishga tushmadi — o'chiriladi, eskisi ishlayapti"
+        if [[ -n "$new" ]]; then
+          docker logs --tail 80 "$new" >&2 || true
+          docker rm -f "$new" >/dev/null || true
+        fi
+        unpin_routes "$svc"
+        return 1
+      fi
+      current+=("$new")
+    fi
+    victim="${stale[0]}"
+    stale=("${stale[@]:1}")
+    if "$pinned" && ! pin_routes "$svc" "${current[@]}" "${stale[@]}"; then
+      pinned=false
+      unpin_routes "$svc"
+      log "OGOHLANTIRISH: ${svc}: Traefik marshrutini yangi versiyaga o'tkazib bo'lmadi — ayrim so'rovlar uzilishi mumkin"
+    fi
+    sleep "$ROLL_DRAIN_SEC"
+    before="$(traefik_reloads)" || before=""
+    docker stop -t "$ROLL_STOP_SEC" "$victim" >/dev/null || true
+    docker rm -f "$victim" >/dev/null || return 1
+  done
+  # Traefik'ning docker provider'i eski konteynerni ro'yxatdan chiqargach vaqtinchalik marshrut olib tashlanadi.
+  if "$pinned" && [[ -n "$before" ]]; then wait_traefik_reload "$before" || true; fi
+  unpin_routes "$svc"
+  log "${svc}: almashtirildi"
+}
+
+roll_services() {
+  local svc name running=false
+  local -a deps=()
+  [[ "${ROLLING_DEPLOY:-true}" == "true" ]] || { log "ROLLING_DEPLOY=false — odatdagi almashtirish"; return 0; }
+  for svc in "${ROLLING_SERVICES[@]}"; do
+    [[ -z "$(svc_containers "$svc")" ]] || running=true
+  done
+  "$running" || return 0
+  trap unpin_all EXIT
+  # Yangi versiya tayanadigan servislar (redis, meilisearch, traefik ...) undan oldin yangilanadi. Worker — oxirida.
+  while read -r name; do
+    [[ " ${ROLLING_SERVICES[*]} worker " == *" ${name} "* ]] || deps+=("$name")
+  done < <(dc config --services)
+  (( ${#deps[@]} == 0 )) || dc up -d "${deps[@]}" || return 1
+  for svc in "${ROLLING_SERVICES[@]}"; do
+    roll_service "$svc" || return 1
+  done
+}
+# ----------------------------------------------------------------------------------------------------------
+
+# Muvaffaqiyatsiz bo'lsa 1 qaytaradi (deploy() rollback qiladi). `if` ichida chaqirilganda `set -e` ishlamaydi —
+# shuning uchun har bir qadam aniq tekshiriladi.
 do_up() {
   check_edge_network
   if [[ "$ROLE" == "all" || "$ROLE" == "db" ]]; then
     # DB qatlami avval (postgres -> pgbouncer), keyin ilovalar
-    dc up -d --remove-orphans postgres pgbouncer
+    dc up -d --remove-orphans postgres pgbouncer || return 1
   fi
-  dc up -d --remove-orphans
+  if [[ "$ROLE" != "db" ]]; then
+    roll_services || return 1
+  fi
+  dc up -d --remove-orphans || return 1
   [[ "$ROLE" == "db" ]] || ensure_traefik_ip
   clamav_cleanup
 }
 
 deploy() {
-  local new_tag="$1" old_tag
+  local new_tag="$1" old_tag old_pg
   [[ -n "$new_tag" ]] || die "image tag kerak"
   render
   check_edge_network
   old_tag="$(current_tag)"
+  old_pg="$(kept_pg_tag)"
   log "deploy: ${old_tag:-<none>} -> ${new_tag} (edge: $(edge_mode), preset: $(preset))"
   set_tag "$new_tag"
 
@@ -493,26 +786,27 @@ deploy() {
   [[ "$ROLE" == "db" ]] || pull_profiles=(--profile migrate)
   if ! dc "${pull_profiles[@]}" pull --quiet; then
     log "pull muvaffaqiyatsiz — eski versiya qoladi"
-    restore_tag "$old_tag"
+    restore_tag "$old_tag" "$old_pg"
     notify "❌ Deploy ${new_tag}: image pull xato, eski versiya (${old_tag}) qoldi"
     exit 1
   fi
+
+  keep_pg_tag "$new_tag"
 
   if [[ "$ROLE" != "app" ]]; then
     # --wait: migratsiya postgres (birinchi ishga tushishda initdb + rollar) va pgbouncer haqiqatan tayyor
     # bo'lgandan keyin boshlanadi.
     dc up -d --wait --wait-timeout "$HEALTH_TIMEOUT" postgres pgbouncer \
       || { dc logs --no-color --tail 40 pgbouncer >&2 || true # sababi deploy logida ko'rinsin (postgres logi emas: SQL'da parol bo'lishi mumkin)
-           restore_tag "$old_tag"; notify "❌ Deploy ${new_tag}: postgres/pgbouncer sog'lom emas"; die "postgres/pgbouncer sog'lom emas"; }
+           restore_tag "$old_tag" "$old_pg"; notify "❌ Deploy ${new_tag}: postgres/pgbouncer sog'lom emas"; die "postgres/pgbouncer sog'lom emas"; }
   fi
   if ! migrate; then
-    restore_tag "$old_tag"
+    restore_tag "$old_tag" "$old_pg"
     notify "❌ Deploy ${new_tag}: migratsiya xato, eski versiya (${old_tag}) qoldi. Baza holatini tekshiring!"
     die "migratsiya xato"
   fi
 
-  do_up
-  if wait_healthy; then
+  if do_up && wait_healthy; then
     [[ -n "$old_tag" && "$old_tag" != "$new_tag" ]] && printf '%s\n' "$old_tag" >"${STATE_DIR}/previous-tag"
     printf '%s %s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$new_tag" >>"${STATE_DIR}/history.log"
     prune_old_images
@@ -525,9 +819,8 @@ deploy() {
   dc ps >&2 || true
   dc logs --tail 80 api >&2 || true
   if [[ -n "$old_tag" ]]; then
-    set_tag "$old_tag"
-    do_up
-    wait_healthy || log "rollback'dan keyin ham sog'lom emas!"
+    set_tag "$old_tag" "$old_pg"
+    { do_up && wait_healthy; } || log "rollback'dan keyin ham sog'lom emas!"
     notify "⚠️ Deploy ${new_tag} health check'dan o'tmadi — ${old_tag} ga qaytarildi. Eslatma: migratsiyalar qaytarilmaydi (expand/contract)."
   else
     notify "❌ Deploy ${new_tag} health check'dan o'tmadi; qaytariladigan oldingi versiya yo'q."
@@ -539,7 +832,7 @@ deploy() {
 # Server boshqa loyiha bilan umumiy: FAQAT ${IMAGE_REGISTRY}/zornavo-* repolari ko'riladi. `docker system prune`,
 # global `docker image prune -a` va `docker builder prune` ATAYIN ishlatilmaydi (boshqa loyihaning image/kesh'i).
 # Saqlanadi: history.log'dagi oxirgi IMAGE_KEEP ta turli teg (joriy + oldingilar, rollback uchun), previous-tag,
-# PG_IMAGE_TAG. IMAGE_KEEP=0 — tozalash o'chiq. Konteyner ishlatayotgan image `docker image rm` (-f siz) bilan
+# PG_IMAGE_TAG (sirlardagi yoki keep_pg_tag qoldirgani). IMAGE_KEEP=0 — tozalash o'chiq. Konteyner ishlatayotgan image `docker image rm` (-f siz) bilan
 # o'chmaydi — xato e'tiborsiz qoldiriladi.
 ZORNAVO_IMAGE_REPOS=(zornavo-api zornavo-api-migrate zornavo-worker zornavo-web zornavo-studio zornavo-admin zornavo-pg)
 
@@ -558,7 +851,7 @@ prune_old_images() {
   while read -r tag; do
     [[ -n "$tag" ]] && protect["$tag"]=1
   done < <(awk '{print $2}' "${STATE_DIR}/history.log" | tac | awk 'NF && !seen[$0]++' | head -n "$keep")
-  for tag in "$(current_tag)" "$(previous_tag)" "$(env_get PG_IMAGE_TAG)"; do
+  for tag in "$(current_tag)" "$(previous_tag)" "$(env_get PG_IMAGE_TAG)" "$(kept_pg_tag)"; do
     [[ -n "$tag" ]] && protect["$tag"]=1
   done
 
@@ -628,9 +921,8 @@ rollback() {
   log "rollback -> ${prev}"
   local cur
   cur="$(current_tag)"
-  set_tag "$prev"
-  do_up
-  wait_healthy || die "rollback'dan keyin sog'lom emas"
+  keep_pg_tag "$prev"
+  { do_up && wait_healthy; } || die "rollback'dan keyin sog'lom emas"
   [[ -n "$cur" ]] && printf '%s\n' "$cur" >"${STATE_DIR}/previous-tag"
   notify "↩️ Qo'lda rollback: ${cur} -> ${prev}"
 }
@@ -652,5 +944,5 @@ case "$ACTION" in
     [[ -f "$ENV_FILE" ]] || die "sirlar ochilmagan (${ENV_FILE} yo'q): avval '$0 ${ENV_NAME} render'"
     (( $# > 2 )) || die "foydalanish: $0 ${ENV_NAME} compose <docker compose argumentlari>"
     dc "${@:3}" ;;
-  *) sed -n '2,21p' "$0"; exit 1 ;;
+  *) sed -n '2,22p' "$0"; exit 1 ;;
 esac

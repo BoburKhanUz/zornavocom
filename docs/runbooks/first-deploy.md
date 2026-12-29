@@ -78,7 +78,7 @@ ssh-keygen -t ed25519 -f zornavo-deploy -C github-actions-deploy -N ""
 
 - [ ] Actions → Deploy → Run workflow → `production` (yoki `ssh deploy@<IP> /opt/zornavo/infra/prod/deploy.sh production deploy <sha>`)
 - [ ] `./deploy.sh production status` — hamma `healthy`; `curl -s https://api.zornavo.com/health` → `{"status":"ok"}`
-- [ ] Sirlarda `PG_IMAGE_TAG=<shu sha>` (postgres har deployda qayta yaratilmasligi uchun — [deploy-rollback.md](deploy-rollback.md))
+- [ ] Sirlarda `PG_IMAGE_TAG=<shu sha>` (postgres image'i yangilanganda o'zi qayta yaratilmasligi uchun — [deploy-rollback.md](deploy-rollback.md))
 - [ ] Bir martalik: `dc exec postgres psql -U postgres -d zornavo -c "GRANT pg_read_all_data TO zornavo_backup"`
   (yangi klasterda init skript buni o'zi qiladi — tekshirish uchun `\du zornavo_backup`)
 - [ ] Backup: `dc exec backup backup-now.sh` → `dc exec backup verify-restore.sh primary` → `dc exec backup logical-dump.sh`
