@@ -9,7 +9,7 @@ export function isChunkLoadError(error: unknown): boolean {
   if (!(error instanceof Error)) return false;
   return (
     error.name === 'ChunkLoadError' ||
-    /Loading (CSS )?chunk .+ failed|dynamically imported module|Importing a module script failed/i.test(
+    /Loading (CSS )?chunk \S+ failed|dynamically imported module|Importing a module script failed/i.test(
       error.message,
     )
   );
