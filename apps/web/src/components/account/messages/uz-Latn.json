@@ -215,7 +215,6 @@
     "title": "Foydalanuvchi nomi",
     "label": "Foydalanuvchi nomi",
     "hint": "Lotin harflari, raqamlar, nuqta va pastki chiziq; 3–30 belgi.",
-    "placeholder": "masalan, {name}",
     "checking": "Tekshirilmoqda…",
     "available": "Bu nom boʻsh",
     "taken": "Bu nom band",

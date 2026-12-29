@@ -215,7 +215,6 @@
     "title": "Username",
     "label": "Username",
     "hint": "Latin letters, digits, dots and underscores; 3–30 characters.",
-    "placeholder": "e.g. {name}",
     "checking": "Checking…",
     "available": "This username is available",
     "taken": "This username is taken",

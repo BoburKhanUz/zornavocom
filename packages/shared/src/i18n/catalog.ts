@@ -2,7 +2,6 @@
  * Tarjima lug'atlarini tekshirish (har bir ilova testlarida ishlatiladi):
  *  - har bir til uz-Latn bilan aynan bir xil kalitlar to'plamiga ega;
  *  - bo'sh qiymatlar yo'q;
- *  - placeholder/ICU parametrlari barcha tillarda bir xil ({name}, {count, plural, …}, i18next {{name}});
  *  - uz-Cyrl qiymatlarida lotin yozuvidagi o'zbekcha so'zlar qolmagan (brend/texnik so'zlardan tashqari).
  */
 import { TRANSLIT_PROTECTED } from './translit';

@@ -139,7 +139,7 @@ export function UsernameCard() {
         autoCapitalize="none"
         autoCorrect={false}
         autoComplete="username"
-        placeholder="aziza.music"
+        placeholder="username"
         error={error}
         testID="username-input"
       />
