@@ -100,8 +100,10 @@ export const UPLOAD_RULES: Record<
   },
 };
 
-/** Muqova talabi: kamida 3000x3000, kvadrat. */
-export const COVER_MIN_SIZE = 3000;
+/** Muqova talabi: kvadrat, kamida 1000x1000 (saytda va ilovada ko'pi bilan 640 px nusxa ko'rsatiladi). */
+export const COVER_MIN_SIZE = 1000;
+/** Tavsiya: boshqa xizmatlar ham shu o'lchamni qabul qiladi. */
+export const COVER_RECOMMENDED_SIZE = 3000;
 
 export const presignUploadRequestSchema = z.object({
   kind: z.enum(UPLOAD_KINDS),

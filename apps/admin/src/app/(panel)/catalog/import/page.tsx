@@ -328,7 +328,7 @@ export default function ImportPage() {
     }
   };
 
-  /** Muqova o'lchami serverga yuklashdan oldin tekshiriladi (kvadrat, ≥ 3000). */
+  /** Muqova o'lchami serverga yuklashdan oldin tekshiriladi (kvadrat, ≥ COVER_MIN_SIZE). */
   const checkCovers = async (
     rep: ImportReport,
     rows: ReturnType<typeof importRows>,

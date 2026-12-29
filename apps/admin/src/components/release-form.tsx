@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { ArrowDown, ArrowUp, ImageIcon, Users } from 'lucide-react';
 import {
   COVER_MIN_SIZE,
+  COVER_RECOMMENDED_SIZE,
   RELEASE_LANGUAGES,
   RELEASE_TYPES,
   type ReleaseType,
@@ -220,7 +221,7 @@ export function CoverCard({
     <Card>
       <CardHeader
         title={t('xUpload.cover')}
-        description={t('xUpload.coverHint', { size: COVER_MIN_SIZE })}
+        description={t('xUpload.coverHint', { size: COVER_MIN_SIZE, best: COVER_RECOMMENDED_SIZE })}
       />
       <CardBody className="flex flex-col gap-3">
         {cover ? (

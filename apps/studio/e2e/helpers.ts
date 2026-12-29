@@ -118,7 +118,7 @@ export function totp(secretBase32: string, at = Date.now()): string {
   return String(n % 1_000_000).padStart(6, '0');
 }
 
-/** Kvadrat PNG (bir rang) — muqova talabi uchun (≥3000×3000). */
+/** Kvadrat PNG (bir rang) — muqova talabi uchun (≥ COVER_MIN_SIZE). */
 export function writePng(path: string, size: number) {
   const crcTable = Array.from({ length: 256 }, (_, n) => {
     let c = n;
