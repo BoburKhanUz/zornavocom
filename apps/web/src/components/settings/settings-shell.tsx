@@ -88,8 +88,8 @@ function SideNav() {
   const groups = visibleGroups(Boolean(user));
   const current = pathname === '/settings' ? groups[0]?.[0]?.href : pathname;
   return (
-    <nav aria-label={t('title')} className="sticky top-20 hidden self-start lg:block">
-      <p className="mb-4 px-3 text-xl font-extrabold tracking-tight">{t('title')}</p>
+    <nav aria-label={t('title')} className="sticky top-[4.5rem] hidden self-start lg:block">
+      <p className="mb-6 px-3 text-xl font-extrabold leading-9 tracking-tight">{t('title')}</p>
       {groups.map((g, i) => (
         <ul key={i} className={cn(i > 0 && 'mt-3 border-t border-white/[0.06] pt-3')}>
           {g.map(({ id, href, icon: Icon }) => {
@@ -130,10 +130,10 @@ function SideNav() {
   );
 }
 
-/** Sozlamalar sahifalari qobig'i: kompyuterda ikki ustun, telefonda — bitta. */
+/** Sozlamalar sahifalari qobig'i: kompyuterda boshqa sahifalardek chapdan boshlanadigan ikki ustun, telefonda — bitta. */
 export function SettingsShell({ children }: { children: ReactNode }) {
   return (
-    <div className="mx-auto max-w-5xl px-4 pb-12 pt-2 md:px-6 lg:grid lg:grid-cols-[13.5rem_minmax(0,1fr)] lg:gap-10 lg:px-8">
+    <div className="max-w-6xl px-4 pb-12 pt-2 md:px-6 lg:grid lg:grid-cols-[13.5rem_minmax(0,1fr)] lg:gap-10 lg:px-8">
       <SideNav />
       <div className="mx-auto w-full min-w-0 max-w-2xl lg:mx-0 lg:max-w-none">{children}</div>
     </div>
