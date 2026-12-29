@@ -55,12 +55,20 @@ const animations = (v) =>
 const alive = () => sh(ADB, ['get-state']).stdout.trim() === 'device';
 /**
  * Yiqilgan emulyatorni qayta yoqadi (CI `MOBILE_QA_AVD` bilan beradi; ilova qurilma xotirasida o'rnatilgan holicha qoladi).
- * Dasturiy grafikali emulyator planshet o'lchamida ba'zan o'zi yiqiladi — o'tkazib yuborilgan sinovlar shu tufayli bajariladi.
  */
 function revive() {
   if (alive()) return true;
   if (!process.env.MOBILE_QA_AVD || !SDK) return false;
   console.log('Emulyator yiqildi — qayta yoqilyapti');
+  return boot();
+}
+/** Emulyator hozir qaysi ekran o'lchamida yoqilgan: null — AVD'ning o'zi (telefon), aks holda planshet ("768x1024"). */
+let nativeSize = null;
+/**
+ * Emulyatorni `nativeSize` o'lchamida noldan yoqadi. Planshet uchun kerak: ishlab turgan telefon ekranini `wm size` bilan
+ * planshetga o'zgartirish dasturiy grafikali emulyatorni jim o'chirib qo'yadi (ilovaga bog'liq emas).
+ */
+function boot() {
   // Yordamchi jarayonlar ham o'ldiriladi va AVD qulflari olinadi: aks holda "Running multiple emulators with the same AVD".
   sh('pkill', ['-9', '-f', 'qemu-system']);
   sh('pkill', ['-9', '-f', path.join(SDK, 'emulator') + '/']);
@@ -75,7 +83,7 @@ function revive() {
   spawn(
     path.join(SDK, 'emulator/emulator'),
     // prettier-ignore
-    ['-avd', process.env.MOBILE_QA_AVD, '-no-window', '-no-audio', '-no-boot-anim', '-gpu', 'swiftshader_indirect', '-no-snapshot'],
+    ['-avd', process.env.MOBILE_QA_AVD, '-no-window', '-no-audio', '-no-boot-anim', '-gpu', 'swiftshader_indirect', '-no-snapshot', ...(nativeSize ? ['-skin', nativeSize] : [])],
     { detached: true, stdio: ['ignore', log, log] },
   ).unref();
   for (let i = 0; i < 60; i++) {
@@ -87,9 +95,22 @@ function revive() {
   }
   return false;
 }
+/** Kerak bo'lsa emulyatorni boshqa asl o'lchamda qayta yoqadi (faqat CI: `MOBILE_QA_AVD`). */
+function switchNativeSize(size) {
+  if (size === nativeSize || !process.env.MOBILE_QA_AVD || !SDK) return true;
+  // Oldingi `wm size/density` foydalanuvchi ma'lumotida saqlanadi — yangi ekranga ta'sir qilmasin.
+  sh(ADB, ['shell', 'wm', 'size', 'reset']);
+  sh(ADB, ['shell', 'wm', 'density', 'reset']);
+  sh(ADB, ['shell', 'sync']);
+  sh('sleep', ['3']);
+  nativeSize = size;
+  console.log(`Emulyator ${size ?? 'telefon'} ekranida yoqilyapti`);
+  return boot();
+}
 /** O'lchamni qo'yadi va emulyator tirikligini tekshiradi. */
 function setProfile(p, fontScale = '1.0') {
-  sh(ADB, ['shell', 'wm', 'size', p.avd.size]);
+  if (!switchNativeSize(p.tablet ? p.avd.size : null)) return false;
+  sh(ADB, ['shell', 'wm', 'size', nativeSize ? 'reset' : p.avd.size]);
   sh(ADB, ['shell', 'wm', 'density', String(p.avd.density)]);
   sh(ADB, ['shell', 'settings', 'put', 'system', 'font_scale', fontScale]);
   sh('sleep', ['4']);
@@ -197,7 +218,7 @@ else {
   const android = matrix.profiles.filter((p) => p.avd && (want ? want.includes(p.id) : true));
   try {
     animations('0');
-    // Planshet oxirida: katta ekran bufferi emulyatorni yiqitsa, telefon natijalari yo'qolmasin.
+    // Planshet oxirida: u uchun emulyator boshqa ekran o'lchamida qayta yoqiladi.
     for (const p of [...android].sort((a, b) => Number(!!a.tablet) - Number(!!b.tablet))) {
       const tags = p.id === 'android-412x915' ? null : 'layout';
       results.push(runProfile(p, p.id, tags));
@@ -211,7 +232,7 @@ else {
     if (small && !want)
       for (const tag of ['uz-Latn-UZ', 'ru-RU']) {
         const name = `${small.id}-${tag.split('-')[0]}`;
-        const why = revive() ? setLocale(tag) : 'emulyator uzildi';
+        const why = switchNativeSize(null) && revive() ? setLocale(tag) : 'emulyator uzildi';
         animations('0');
         if (why) results.push({ ...lost(name), reason: why });
         else results.push(setProfile(small) ? run(name, null) : lost(name));

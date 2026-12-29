@@ -23,6 +23,7 @@ on:
     branches: ['claude/**']
     paths:
       - .github/workflows/android-apk.yml
+      - apps/mobile/scripts/mobile-qa/maestro.js
 
 permissions:
   contents: read
