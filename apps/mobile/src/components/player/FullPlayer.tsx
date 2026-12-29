@@ -28,6 +28,7 @@ import { AiBadge } from '@/components/ui/AiBadge';
 import { ExplicitBadge } from '@/components/ui/ExplicitBadge';
 import { HeartButton } from '@/components/ui/HeartButton';
 import { DislikeButton } from '@/oqim/OqimActions';
+import { useCurrentWave } from '@/oqim/waveRuntime';
 import { IconButton } from '@/components/ui/IconButton';
 import { Marquee } from '@/components/ui/Marquee';
 import { PlayPauseButton } from '@/components/ui/PlayPauseButton';
@@ -48,6 +49,7 @@ import { DownloadButton } from './DownloadButton';
 import { LyricsButton } from './LyricsButton';
 import { WaveFromTrackCard } from './WaveFromTrackCard';
 import { useFlag } from '@/features/listener/clientConfig';
+import { playerSource } from './playerSource';
 import { SeekBar } from './SeekBar';
 import { useTrackLike } from './useTrackLike';
 import { openPremiumUpsell } from '@/stores/freeTier';
@@ -76,6 +78,8 @@ export function FullPlayer() {
   const repeat = usePlayer((s) => s.repeat);
   const sleepOn = usePlayer((s) => s.sleepTimerEndsAt !== null || s.sleepAtTrackEnd);
   const source = usePlayer((s) => s.source);
+  const playSource = usePlayer((s) => s.playSource);
+  const wave = useCurrentWave();
   const { togglePlay, previous, toggleShuffle, cycleRepeat } = usePlayer((s) => s);
   const { liked, toggle } = useTrackLike(track);
   const detail = useTrack(expanded ? track?.id : undefined);
@@ -157,6 +161,12 @@ export function FullPlayer() {
     router.push(href);
   };
 
+  const from = playerSource({
+    waveSeed: wave?.seed ?? null,
+    playSource,
+    source,
+    trackTitle: track.title,
+  });
   // 320 pt kenglikda matnli trekda oltita tugma sig'maydi — ulashish trek menyusida ("⋯") ham bor.
   const shareFits = !hasLyrics || width >= 352;
   const cover = <CoverCarousel size={coverSize} width={landscape ? coverSize + 48 : width} />;
@@ -201,11 +211,13 @@ export function FullPlayer() {
                 size={28}
               />
               <View style={styles.headerCenter}>
-                <Text variant="overline" color={ON_TINT} numberOfLines={1}>
-                  {t('player.playingFrom')}
-                </Text>
+                {from.kind ? (
+                  <Text variant="caption" color={ON_TINT} numberOfLines={1} testID="player-source">
+                    {t(from.kind)}
+                  </Text>
+                ) : null}
                 <Text variant="label" numberOfLines={1}>
-                  {source ?? t('player.nowPlaying')}
+                  {from.title ?? t('player.nowPlaying')}
                 </Text>
               </View>
               <IconButton
