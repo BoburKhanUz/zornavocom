@@ -20,6 +20,8 @@ export async function createApp(opts: { logger?: boolean } = {}): Promise<NestFa
     ? parseCidrs(env.TRUSTED_PROXY_CIDRS)
     : undefined;
   const adapter = new FastifyAdapter({
+    // To'xtash paytida ochiq ulanishdan kelgan oxirgi so'rovlar 503 emas, javob oladi (Redis/baza hali ochiq — main.ts).
+    return503OnClosing: false,
     // CIDR ro'yxati berilsa X-Forwarded-For faqat shu proksilardan kelgan hop'lar uchun hisobga olinadi.
     trustProxy: env.TRUST_PROXY
       ? env.TRUSTED_PROXY_CIDRS.length
@@ -101,7 +103,6 @@ export async function createApp(opts: { logger?: boolean } = {}): Promise<NestFa
   });
 
   app.useGlobalFilters(new AllExceptionsFilter(env.NODE_ENV !== 'production'));
-  app.enableShutdownHooks();
 
   // Productionda Swagger faqat aniq ruxsat bilan (env sxemasi ham tekshiradi).
   const swaggerOn =

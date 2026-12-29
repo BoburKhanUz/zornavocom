@@ -25,6 +25,7 @@ export * from './components/menu';
 export * from './components/badge';
 export * from './components/card';
 export * from './components/states';
+export * from './components/page-error';
 export * from './components/kpi';
 export * from './components/otp-input';
 export * from './components/stepper';
