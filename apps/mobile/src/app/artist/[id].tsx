@@ -67,17 +67,7 @@ export default function ArtistScreen() {
       return;
     }
     haptics.light();
-    toggleFollow(a.id)
-      .then((on) =>
-        toast({
-          message: on
-            ? t('toast.followed', { name: a.name })
-            : t('toast.unfollowed', { name: a.name }),
-          actionLabel: t('common.undo'),
-          onAction: () => void toggleFollow(a.id),
-        }),
-      )
-      .catch(() => toast({ message: t('errors.generic'), tone: 'error' }));
+    toggleFollow(a.id).catch(() => toast({ message: t('errors.generic'), tone: 'error' }));
   };
 
   const visible = showAll ? tracks : tracks.slice(0, 5);

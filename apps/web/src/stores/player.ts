@@ -2,7 +2,9 @@ import {
   collectionPlayIntent,
   nextRepeatMode,
   shuffleContextOf,
+  withHandover,
   type PlaySource,
+  type QueueHandover,
   type TrackSummary,
 } from '@zornavo/shared';
 import { createStore, type StoreApi } from 'zustand/vanilla';
@@ -29,6 +31,8 @@ export interface PlayerState {
   source: PlaySource;
   /** ijro qayerdan boshlangan (albom/pleylist/artist id) — kartadagi tugma holati uchun */
   contextId: string | null;
+  /** Navbat oxiriga qo'shilgan to'lqin: birinchi treki boshlanganda kontekst almashadi. */
+  handover: QueueHandover<PlayContext> | null;
   isPlaying: boolean;
   isBuffering: boolean;
   position: number;
@@ -44,6 +48,9 @@ export interface PlayerState {
   sleepAtTrackEnd: boolean;
   lastTransition: TrackTransition | null;
 }
+
+/** Ijro konteksti: statistika manbasi va manba id'si. */
+export type PlayContext = Pick<PlayerState, 'source' | 'contextId'>;
 
 /** Uyqu taymeri: daqiqalar, `'track'` — trek oxirida, `null` — bekor qilish. */
 export type SleepTimerValue = number | 'track' | null;
@@ -70,6 +77,8 @@ export interface PlayerActions {
   addToQueue(track: TrackSummary): void;
   playNext(track: TrackSummary): void;
   removeAt(index: number): void;
+  /** Oxiriga qo'shilgan elementlar (`keys`) boshlanganda kontekst almashadi (`null` — bekor). */
+  setHandover(h: QueueHandover<PlayContext> | null): void;
   move(from: number, to: number): void;
   jumpTo(index: number): Promise<void>;
   clearUpcoming(): void;
@@ -148,6 +157,7 @@ export const initialPlayerState: PlayerState = {
   index: -1,
   source: 'other',
   contextId: null,
+  handover: null,
   isPlaying: false,
   isBuffering: false,
   position: 0,
@@ -168,7 +178,10 @@ export function createPlayerStore(
 ): StoreApi<PlayerStore> {
   const random = deps.random ?? Math.random;
 
-  return createStore<PlayerStore>()((set, get) => {
+  return createStore<PlayerStore>()((rawSet, get) => {
+    // Navbat/indeks o'zgarganda kutilayotgan kontekst almashuvi (avtomatik davom ettirish) shu yerda qo'llanadi.
+    const set = (p: Partial<PlayerState> | ((s: PlayerState) => Partial<PlayerState>)): void =>
+      rawSet((s) => withHandover<PlayContext, PlayerState>(s, typeof p === 'function' ? p(s) : p));
     const current = () => get().queue[get().index]?.track;
     const prefs = () => deps.audioPrefs?.() ?? { crossfadeSec: 0, gapless: false };
 
@@ -314,7 +327,8 @@ export function createPlayerStore(
       const item = get().queue[index];
       if (!item) return;
       deps.cancelAd?.();
-      const before = { index: get().index, position: get().position, duration: get().duration };
+      const { position, duration, source, contextId, handover } = get();
+      const before = { index: get().index, position, duration, source, contextId, handover };
       set({
         index,
         position: 0,
@@ -567,6 +581,10 @@ export function createPlayerStore(
             index: s.index < 0 ? 0 : s.index,
           };
         });
+      },
+
+      setHandover(handover) {
+        set({ handover });
       },
 
       removeAt(i) {

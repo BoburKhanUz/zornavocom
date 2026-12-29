@@ -59,13 +59,10 @@ export function PlaybackSettings() {
   const setUser = useAuth((s) => s.setUser);
   const changeExplicit = (v: boolean) => {
     setHideExplicit(v);
-    if (!user) return toast({ message: t('saved') });
+    if (!user) return;
     void api
       .updateMe({ hideExplicit: v })
-      .then((u) => {
-        setUser(u);
-        toast({ message: t('saved') });
-      })
+      .then(setUser)
       .catch(() => {
         setHideExplicit(!v);
         toast({ message: t('saveFailed'), tone: 'error' });

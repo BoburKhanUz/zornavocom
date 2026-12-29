@@ -6,7 +6,7 @@ import { useAuth } from '@/stores/auth';
 import { useLibrary } from '@/stores/library';
 import { toast } from '@/stores/toast';
 
-/** Layk: optimistik yangilanish, xatoda qaytarish va "Bekor qilish" bilan toast. */
+/** Layk: optimistik yangilanish, xatoda qaytarish. Natija yurakchada ko'rinadi — alohida xabar yo'q. */
 export function useTrackLike(track: TrackSummary | null) {
   const { t } = useTranslation();
   const liked = useLibrary((s) => (track ? s.likedIds.includes(track.id) : false));
@@ -20,20 +20,7 @@ export function useTrackLike(track: TrackSummary | null) {
       router.push('/login');
       return;
     }
-    toggleLike(track)
-      .then((nowLiked) =>
-        toast({
-          message: nowLiked ? t('toast.liked') : t('toast.unliked'),
-          tone: 'success',
-          actionLabel: t('common.undo'),
-          onAction: () =>
-            void useLibrary
-              .getState()
-              .toggleLike(track)
-              .catch(() => undefined),
-        }),
-      )
-      .catch(() => toast({ message: t('errors.generic'), tone: 'error' }));
+    toggleLike(track).catch(() => toast({ message: t('errors.generic'), tone: 'error' }));
   }, [track, status, toggleLike, t]);
 
   return { liked, toggle };

@@ -152,7 +152,7 @@ describe("to'lqin — yagona marshrut (startWave)", () => {
     });
   });
 
-  it('xabarlar: bepul dvigatel — taklif + "Premium olish" (/premium); oqim — "To\'lqin boshlandi"', async () => {
+  it('xabarlar: bepul dvigatel — taklif + "Premium olish" (/premium); oqim — xabarsiz', async () => {
     const t = (k: string, v?: { title: string }) => (v ? `${k}:${v.title}` : k);
     const goPremium = vi.fn();
     social.startRadio.mockResolvedValue({
@@ -170,14 +170,15 @@ describe("to'lqin — yagona marshrut (startWave)", () => {
       message: 'waveUpsell',
       action: { label: 'getPremium', onClick: goPremium },
     });
-    // listener.oqim o'chiq — bepul dvigatel, taklifsiz.
+    // listener.oqim o'chiq — bepul dvigatel, taklifsiz. Boshlangani pleyerda ko'rinadi — xabar chiqmaydi.
+    toast.mockClear();
     await w.startWaveWithToast(
       { type: 'album', id: 'b1', title: 'Albom' },
       { authed: true, canPlay: false, canTune: false, upsell: false },
       t,
       goPremium,
     );
-    expect(toast).toHaveBeenLastCalledWith({ message: 'fromTrackStarted:Albom' });
+    expect(toast).not.toHaveBeenCalled();
     oqim.start.mockResolvedValue(oqimBatch('o3', { type: 'artist', id: 'a1', title: 'A' }));
     await w.startWaveWithToast(
       { type: 'artist', id: 'a1', title: 'A' },
@@ -185,7 +186,7 @@ describe("to'lqin — yagona marshrut (startWave)", () => {
       t,
       goPremium,
     );
-    expect(toast).toHaveBeenLastCalledWith({ message: 'fromTrackStarted:A' });
+    expect(toast).not.toHaveBeenCalled();
     expect(goPremium).not.toHaveBeenCalled();
   });
 });

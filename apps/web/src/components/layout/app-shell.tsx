@@ -8,6 +8,7 @@ import { GuestGateScreen, useGuestGate } from '@/components/auth/guest-gate';
 import { MiniPlayer, PlayerBar } from '@/components/player/player-bar';
 import { PlayerController } from '@/components/player/player-controller';
 import { RadioController } from '@/components/social/radio';
+import { AutoplayController } from '@/components/oqim/autoplay';
 import { OqimController } from '@/components/oqim/oqim-controller';
 import { AppPromo } from '@/components/listener/app-promo';
 import { CookieNotice } from '@/components/legal/cookie-notice';
@@ -78,6 +79,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       <RouteFocus />
       <RadioController />
       <OqimController />
+      <AutoplayController />
       <PlayReporter />
       <FreeTierSync />
     </MotionConfig>

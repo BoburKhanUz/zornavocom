@@ -23,11 +23,9 @@ export function useOqimReject(): (kind: 'dislike' | 'less_like_this') => void {
       });
       return;
     }
-    void rejectCurrent(kind)
-      .then(() => toast({ message: kind === 'dislike' ? t('dislikedToast') : t('lessToast') }))
-      .catch((e) => {
-        if (e instanceof ApiError && e.code === 'PREMIUM_REQUIRED') router.push('/premium');
-      });
+    void rejectCurrent(kind).catch((e) => {
+      if (e instanceof ApiError && e.code === 'PREMIUM_REQUIRED') router.push('/premium');
+    });
   };
 }
 

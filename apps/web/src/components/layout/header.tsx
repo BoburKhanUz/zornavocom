@@ -14,7 +14,6 @@ import { usernamePath } from '@zornavo/shared';
 import { LogoMark, Wordmark } from '@/components/ui/logo';
 import { cn } from '@/lib/utils/cn';
 import { useAuth } from '@/stores/auth';
-import { toast } from '@/stores/toast';
 import { useUi } from '@/stores/ui';
 
 function useScrollY() {
@@ -105,7 +104,6 @@ function AccountMenu() {
             onClick={async () => {
               setOpen(false);
               await logout();
-              toast({ message: ts('loggedOut') });
               router.refresh();
             }}
             className="flex h-10 w-full items-center gap-3 rounded-lg px-3 text-sm hover:bg-white/8"

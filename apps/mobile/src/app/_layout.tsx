@@ -46,6 +46,7 @@ import { useSettings } from '@/stores/settings';
 import { toast } from '@/stores/toast';
 import { colors } from '@/theme';
 import { RadioAutoTopUp } from '@/social/radioRuntime';
+import { Autoplay } from '@/oqim/autoplayRuntime';
 import { OqimAutoTopUp } from '@/oqim/runtime';
 import { PremiumUpsellSheet } from '@/components/premium/PremiumUpsellSheet';
 import { orientationPolicy } from '@/lib/orientation';
@@ -244,6 +245,7 @@ export default function RootLayout() {
               <PremiumUpsellSheet />
               <RadioAutoTopUp />
               <OqimAutoTopUp />
+              <Autoplay />
               <GuestAccessGate />
               <AppUpdateGate ready={!intro} />
               {splash}

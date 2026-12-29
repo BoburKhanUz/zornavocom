@@ -36,7 +36,8 @@ import { playTracks } from '@/features/playback';
 import { LegalBanner } from '@/features/legal/LegalBanner';
 import { useVisibleTracks } from '@/features/useVisibleTracks';
 import { api } from '@/api';
-import { darken, getCoverColor } from '@/lib/coverColor';
+import { darken } from '@/lib/coverColor';
+import { useCoverPalette } from '@/lib/coverPalette';
 import { useAuth } from '@/stores/auth';
 import { useLibrary } from '@/stores/library';
 import { colors, radius } from '@/theme';
@@ -75,7 +76,7 @@ function Logo() {
 function PremiereHero({ premiere }: { premiere: NonNullable<Home['premiere']> }) {
   const { t } = useTranslation();
   const [busy, setBusy] = useState(false);
-  const base = getCoverColor(premiere.album.coverUrl);
+  const base = useCoverPalette(premiere.album.coverUrl).color;
   // Premyera albomining faol "Erta tinglash" sotuvi bo'lsa — karta o'sha sahifaga olib boradi (aks holda albomga).
   const presale = usePresaleFor({ albumId: premiere.album.id });
   const href = presale ? presaleHref(presale.id) : `/album/${premiere.album.id}`;

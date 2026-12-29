@@ -264,6 +264,22 @@ export default function ProfileScreen() {
             onPress={() => router.push('/audio-effects')}
           />
           <SettingRow
+            icon="infinite-outline"
+            label={t('profile.autoplay')}
+            hint={t('profile.autoplayHint')}
+            right={
+              <Switch
+                value={settings.autoplay}
+                onValueChange={settings.setAutoplay}
+                trackColor={{ true: colors.accent, false: '#3f3f46' }}
+                thumbColor={colors.text}
+                {...({ activeThumbColor: colors.text } as object)}
+                accessibilityLabel={t('profile.autoplay')}
+                testID="settings-autoplay"
+              />
+            }
+          />
+          <SettingRow
             icon="volume-medium-outline"
             label={t('profile.normalize')}
             hint={t('profile.normalizeHint')}

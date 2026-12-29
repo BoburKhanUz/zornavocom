@@ -68,6 +68,10 @@ function currentMix(): OfflineMix {
 export const nextRound = (tracks: TrackSummary[], currentId: string): TrackSummary[] =>
   tracks[0]?.id === currentId ? [...tracks.slice(1), tracks[0]] : tracks;
 
+/** Hozirgi qo'shiqdan keyin qo'yiladigan yuklamalar. */
+export const offlineRound = (currentId: string): TrackSummary[] =>
+  nextRound(currentMix().tracks, currentId);
+
 let looping = false;
 /** Internetsiz to'lqin ham tugamaydi: oxirgi qo'shiqda yuklamalar qayta aralashtirilib davomiga qo'shiladi. */
 export async function topUpOfflineMix(): Promise<void> {
@@ -78,7 +82,7 @@ export async function topUpOfflineMix(): Promise<void> {
   looping = true;
   try {
     // Litsenziyasi tugaganlar qo'shilmaydi (`pickOfflineMix`).
-    for (const item of await resolveUrls(nextRound(currentMix().tracks, cur.id)))
+    for (const item of await resolveUrls(offlineRound(cur.id)))
       await playerStore.getState().addToQueue(item);
   } finally {
     looping = false;

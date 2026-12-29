@@ -17,7 +17,7 @@ import { Icon } from '@/components/ui/Icon';
 import { PressableScale } from '@/components/ui/PressableScale';
 import { Text } from '@/components/ui/Text';
 import { useDownloads } from '@/lib/offline/downloads';
-import { getCoverColor } from '@/lib/coverColor';
+import { useCoverPalette } from '@/lib/coverPalette';
 import { haptics } from '@/lib/haptics';
 import { usePlayer, playerStore } from '@/player';
 import { useAuth } from '@/stores/auth';
@@ -69,6 +69,7 @@ export function OqimHero({ header }: { header?: ReactNode }) {
   const active = waving || (offline && mixing);
   const playing = usePlayer((s) => s.status === 'playing') && active;
   const track = usePlayer((s) => (active ? (s.queue[s.index] ?? null) : null));
+  const cover = useCoverPalette(track?.coverUrl);
   const [sheet, setSheet] = useState(false);
   const [noMatch, setNoMatch] = useState(false);
   const loading = access.loading && !offline;
@@ -155,7 +156,7 @@ export function OqimHero({ header }: { header?: ReactNode }) {
     <View style={styles.hero} testID="oqim-hero">
       <OqimSky
         skyKey={skyKey}
-        cover={track ? getCoverColor(track.coverUrl) : null}
+        cover={track ? cover.color : null}
         playing={playing}
         paused={active && !playing}
         centerY={contentY + centerY}

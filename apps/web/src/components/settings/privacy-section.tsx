@@ -33,7 +33,6 @@ export function PrivacySection() {
       .updateMe({ showSupporterBadges: v })
       .then((u) => {
         setUser(u);
-        toast({ message: t('saved') });
       })
       .catch(() => toast({ message: t('saveFailed'), tone: 'error' }))
       .finally(() => setPending(null));

@@ -1,7 +1,7 @@
 /**
  * Muqovadan asosiy rang. Mock SVG muqovalarda birinchi gradient rangini o'qiymiz; boshqa
- * havolalar uchun URL xeshidan barqaror rang tanlanadi. Real API `dominantColor` maydonini
- * qaytarganda (worker muqovani qayta ishlaganda hisoblaydi) shu funksiya o'rniga o'sha ishlatiladi.
+ * havolalar uchun: rasmdan olingan rang (`useCoverPalette` hisoblagan bo'lsa), aks holda URL xeshidan barqaror
+ * vaqtinchalik rang.
  */
 const PALETTE = [
   '#1d4ed8',
@@ -14,11 +14,13 @@ const PALETTE = [
   '#4338ca',
 ];
 
-/** Oldindan ma'lum ranglar (faqat mock rejimidagi rasmli muqovalar ro'yxatdan o'tkazadi). */
+/** Ma'lum ranglar: haqiqiy muqovadan olingan (`lib/coverPalette.ts`) yoki mock rejimida ro'yxatdan o'tkazilgan. */
 const known = new Map<string, string>();
 export function registerCoverColor(url: string, hex: string): void {
   if (/^#[0-9a-fA-F]{6}$/.test(hex)) known.set(url, hex);
 }
+
+export const hasCoverColor = (url: string): boolean => known.has(url);
 
 export function getCoverColor(url: string | null | undefined): string {
   if (!url) return '#27272a';

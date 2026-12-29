@@ -71,7 +71,6 @@ function ProfileForm({ user }: { user: UserMe }) {
       const saved = await profileApi.setAvatar(assetId);
       setPreview(r.file.uri);
       useAuth.setState({ user: saved });
-      toast({ message: t('profile.avatarSaved'), tone: 'success' });
       if (!saved.avatarUrl)
         void waitForImage(api.me.get, (u) => u.avatarUrl).then((me) => {
           // Kutish davomida hisobdan chiqilgan yoki almashgan bo'lsa tegilmaydi.
@@ -88,7 +87,6 @@ function ProfileForm({ user }: { user: UserMe }) {
     try {
       setPreview(null);
       useAuth.setState({ user: await profileApi.setAvatar(null) });
-      toast({ message: t('profile.avatarRemoved') });
     } catch (e) {
       toast({ message: errorText(e), tone: 'error' });
     }

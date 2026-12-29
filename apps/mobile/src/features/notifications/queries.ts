@@ -113,7 +113,6 @@ export function useNotificationActions() {
       if (!target.read && !target.readAt)
         qc.setQueryData<number>(NOTIF_KEYS.unread, (c) => Math.max(0, (c ?? 1) - 1));
     },
-    onSuccess: () => toast({ message: t('inbox.deleted'), tone: 'success' }),
     onError,
   });
   return { markRead, markAllRead, remove };

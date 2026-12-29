@@ -1,6 +1,6 @@
 import type { TrackSummary } from '@zornavo/shared';
 import { useQuery } from '@tanstack/react-query';
-import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { api } from '@/api';
 import { isApiError } from '@/api/errors';
@@ -21,10 +21,12 @@ export function DownloadButton({
   track,
   color,
   onRequirePremium,
+  style,
 }: {
   track: TrackSummary;
   color: string;
   onRequirePremium: () => void;
+  style?: StyleProp<ViewStyle>;
 }) {
   const { t } = useTranslation();
   const authed = useAuth((s) => s.status === 'authed');
@@ -66,23 +68,13 @@ export function DownloadButton({
     useDownloads
       .getState()
       .toggle(track.id)
-      .then(
-        (r) =>
-          toast({
-            message:
-              r === 'downloaded'
-                ? t('downloads.done', { title: track.title })
-                : t('downloads.removed'),
-            tone: 'success',
-          }),
-        (e: unknown) => {
-          if (isApiError(e) && e.code === 'PREMIUM_REQUIRED') return onRequirePremium();
-          toast({
-            message: (isApiError(e) ? apiErrorText(e.code) : null) ?? t('downloads.failed'),
-            tone: 'error',
-          });
-        },
-      );
+      .catch((e: unknown) => {
+        if (isApiError(e) && e.code === 'PREMIUM_REQUIRED') return onRequirePremium();
+        toast({
+          message: (isApiError(e) ? apiErrorText(e.code) : null) ?? t('downloads.failed'),
+          tone: 'error',
+        });
+      });
   };
 
   return (
@@ -92,7 +84,7 @@ export function DownloadButton({
       accessibilityLabel={label}
       accessibilityState={{ busy: state === 'downloading', checked: state === 'downloaded' }}
       scaleTo={0.88}
-      style={styles.btn}
+      style={[styles.btn, style]}
       testID="player-download"
     >
       {state === 'downloading' ? (

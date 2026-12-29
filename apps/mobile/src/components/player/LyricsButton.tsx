@@ -1,3 +1,4 @@
+import type { StyleProp, ViewStyle } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { IconButton } from '@/components/ui/IconButton';
 
@@ -6,10 +7,12 @@ export function LyricsButton({
   visible,
   color,
   onPress,
+  style,
 }: {
   visible: boolean;
   color: string;
   onPress: () => void;
+  style?: StyleProp<ViewStyle>;
 }) {
   const { t } = useTranslation();
   if (!visible) return null;
@@ -21,6 +24,7 @@ export function LyricsButton({
       size={22}
       onPress={onPress}
       testID="player-lyrics"
+      style={style}
     />
   );
 }

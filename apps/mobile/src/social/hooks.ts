@@ -84,27 +84,22 @@ export const useUserPlaylists = (id: string) =>
 export const useSharedPlaylist = (token: string) =>
   useQuery({ queryKey: sk.sharedPlaylist(token), queryFn: () => socialApi.sharedPlaylist(token) });
 
-/** Umumiy "yoqish/o'chirish" mutatsiyasi: xatoda toast, muvaffaqiyatda tegishli kesh yangilanadi. */
+/** Umumiy "yoqish/o'chirish" mutatsiyasi: xatoda xabar, muvaffaqiyatda (natija tugmada ko'rinadi) faqat tegishli kesh yangilanadi. */
 function useToggle(
   fn: (on: boolean) => Promise<ToggleResult>,
   invalidate: readonly (readonly string[])[],
-  messages?: { on: string; off: string },
 ) {
   return useMutation({
     mutationFn: fn,
-    onSuccess: (_r, on) => {
+    onSuccess: () => {
       for (const key of invalidate) void queryClient.invalidateQueries({ queryKey: key });
-      if (messages) toast({ message: socialT(on ? messages.on : messages.off), tone: 'success' });
     },
     onError: () => toast({ message: socialT('actionFailed'), tone: 'error' }),
   });
 }
 
 export const useSaveAlbum = (albumId: string) =>
-  useToggle((on) => socialApi.saveAlbum(albumId, on), [['social', 'saved-albums']], {
-    on: 'albumSaved',
-    off: 'albumRemoved',
-  });
+  useToggle((on) => socialApi.saveAlbum(albumId, on), [['social', 'saved-albums']]);
 export const useFollowPlaylist = (playlistId: string) =>
   useToggle(
     (on) => socialApi.followPlaylist(playlistId, on),
@@ -112,7 +107,6 @@ export const useFollowPlaylist = (playlistId: string) =>
       ['social', 'followed-playlists'],
       ['social', 'mood'],
     ],
-    { on: 'playlistFollowed', off: 'playlistUnfollowed' },
   );
 export const useFollowUser = (userId: string) =>
   useToggle(

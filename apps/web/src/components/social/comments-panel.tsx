@@ -92,7 +92,7 @@ function Composer({
       }),
     onSuccess: (c) => {
       setBody('');
-      toast({ message: c.status === 'pending' ? t('commentPending') : t('commentPosted') });
+      if (c.status === 'pending') toast({ message: t('commentPending') });
       const rootId = c.rootId ?? parent?.id;
       if (rootId) {
         void qc.invalidateQueries({ queryKey: sk.replies(rootId) });
@@ -310,7 +310,6 @@ function CommentItem({
             x.id === comment.rootId ? { ...x, replyCount: Math.max(0, x.replyCount - 1) } : x,
           ),
         );
-      toast({ message: t('commentDeleted') });
     },
     onError: () => toast({ message: t('actionFailed'), tone: 'error' }),
   });

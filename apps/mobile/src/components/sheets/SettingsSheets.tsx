@@ -20,13 +20,9 @@ export function SleepTimerSheet({ onClose }: { onClose: () => void }) {
   const setSleepTimer = usePlayer((s) => s.setSleepTimer);
   const endsAt = usePlayer((s) => s.sleepTimerEndsAt);
   const atEnd = usePlayer((s) => s.sleepAtTrackEnd);
-  const choose = (v: number | 'end' | null, label: string) => {
+  const choose = (v: number | 'end' | null) => {
     setSleepTimer(v);
     onClose();
-    toast({
-      message: v === null ? t('profile.sleepCancelled') : t('profile.sleepSet', { label }),
-      tone: 'success',
-    });
   };
   return (
     <View>
@@ -40,24 +36,26 @@ export function SleepTimerSheet({ onClose }: { onClose: () => void }) {
           })}
         </Text>
       ) : null}
-      {SLEEP_OPTIONS.map((m) => {
-        const label = t('common.minutes', { count: m });
-        return (
-          <SheetRow key={m} icon="time-outline" label={label} onPress={() => choose(m, label)} />
-        );
-      })}
+      {SLEEP_OPTIONS.map((m) => (
+        <SheetRow
+          key={m}
+          icon="time-outline"
+          label={t('common.minutes', { count: m })}
+          onPress={() => choose(m)}
+        />
+      ))}
       <SheetRow
         icon="musical-note-outline"
         label={t('profile.sleepEndOfTrack')}
         selected={atEnd}
-        onPress={() => choose('end', t('profile.sleepEndOfTrack'))}
+        onPress={() => choose('end')}
       />
       {endsAt || atEnd ? (
         <SheetRow
           icon="close-circle-outline"
           destructive
           label={t('profile.sleepOff')}
-          onPress={() => choose(null, '')}
+          onPress={() => choose(null)}
         />
       ) : null}
     </View>

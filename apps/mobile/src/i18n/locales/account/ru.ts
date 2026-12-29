@@ -24,8 +24,6 @@ const accountRu: AccountStrings = {
     apply: 'Применить',
     uploading: 'Загрузка…',
     saved: 'Профиль сохранён',
-    avatarSaved: 'Фото обновлено',
-    avatarRemoved: 'Фото удалено',
     save: 'Сохранить',
     cancel: 'Отмена',
   },

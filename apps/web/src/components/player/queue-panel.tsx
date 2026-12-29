@@ -29,7 +29,6 @@ import { cn } from '@/lib/utils/cn';
 import { formatDuration } from '@/lib/utils/format';
 import type { QueueItem } from '@/stores/player';
 import { getPlayerStore, usePlayer } from '@/stores/player-instance';
-import { toast } from '@/stores/toast';
 import { useUi } from '@/stores/ui';
 
 function QueueRow({
@@ -119,7 +118,6 @@ function QueueRow({
 /** Navbat ro'yxati: sudrab tartiblash (sichqoncha, teginish, klaviatura: Space + strelkalar). */
 export function QueueList({ className }: { className?: string }) {
   const t = useTranslations('queue');
-  const tt = useTranslations('toast');
   const queue = usePlayer((s) => s.queue);
   const index = usePlayer((s) => s.index);
   const sensors = useSensors(
@@ -165,7 +163,6 @@ export function QueueList({ className }: { className?: string }) {
               type="button"
               onClick={() => {
                 getPlayerStore().getState().clearUpcoming();
-                toast({ message: tt('queueCleared') });
               }}
               className="rounded-full px-2 py-1 text-xs font-semibold text-fg-2 hover:text-fg"
             >

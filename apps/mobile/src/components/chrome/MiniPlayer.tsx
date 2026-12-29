@@ -20,7 +20,8 @@ import { PressableScale } from '@/components/ui/PressableScale';
 import { Text } from '@/components/ui/Text';
 import { useTrackLike } from '@/components/player/useTrackLike';
 import { skipNext } from '@/features/playback';
-import { darken, getCoverColor } from '@/lib/coverColor';
+import { darken } from '@/lib/coverColor';
+import { useCoverPalette } from '@/lib/coverPalette';
 import { joinArtists } from '@/lib/format';
 import { playerStore, useCurrentTrack, usePlayer } from '@/player';
 import { usePlayerUi } from '@/stores/playerUi';
@@ -32,6 +33,7 @@ const SWIPE_THRESHOLD = 70;
 export function MiniPlayer() {
   const { t } = useTranslation();
   const track = useCurrentTrack();
+  const cover = useCoverPalette(track?.coverUrl);
   const status = usePlayer((s) => s.status);
   const progress = usePlayer((s) => (s.duration > 0 ? Math.min(1, s.position / s.duration) : 0));
   const togglePlay = usePlayer((s) => s.togglePlay);
@@ -44,7 +46,7 @@ export function MiniPlayer() {
   const change = (dir: 1 | -1) => {
     haptics.tap();
     if (dir === 1) void skipNext();
-    else void playerStore.getState().previous();
+    else void playerStore.getState().previous({ skipRestart: true });
   };
 
   const pan = usePanGesture({
@@ -80,7 +82,7 @@ export function MiniPlayer() {
   }));
 
   if (!track) return null;
-  const bg = darken(getCoverColor(track.coverUrl), 0.55);
+  const bg = darken(cover.color, 0.55);
 
   return (
     <View style={styles.wrap}>

@@ -1,10 +1,12 @@
 import { router } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 import { IconButton } from '@/components/ui/IconButton';
+import { useFlag } from '@/features/listener/clientConfig';
 import { haptics } from '@/lib/haptics';
 import { usePlayer } from '@/player';
+import { useAuth } from '@/stores/auth';
 import { toast } from '@/stores/toast';
-import { colors } from '@/theme';
+import { HIT } from '@/theme';
 import { useOqimAccess } from './access';
 import { isOqimState } from './core';
 import { oqimT, useOqimT } from './i18n';
@@ -29,45 +31,30 @@ export function runOqimReject(
     kind === 'dislike' && trackId
       ? oqim.dislikeTrack(trackId).then(() => true)
       : oqim.rejectCurrent(kind);
-  void job.then(
-    () =>
-      toast({
-        message: oqimT(kind === 'dislike' ? 'dislikedToast' : 'lessToast'),
-        tone: 'success',
-      }),
-    () => toast({ message: oqimT('startError'), tone: 'error' }),
-  );
+  void job.catch(() => toast({ message: oqimT('startError'), tone: 'error' }));
 }
 
-/** To'liq pleyer: oqim treki ijroda — "Yoqmadi" va "Bu oqimda kamroq". */
-export function OqimActions({ color = colors.text }: { color?: string }) {
+/**
+ * To'liq pleyer: "Yoqmadi" (yurakning qarama-qarshi tomonida). To'lqinda — trek almashadi, oddiy navbatda — trek boshqa
+ * tavsiya qilinmaydi. "Bu oqimda kamroq" — trek menyusida ("⋯").
+ */
+export function DislikeButton({ trackId }: { trackId: string }) {
   const t = useOqimT();
-  const active = usePlayer((s) => isOqimState(s) && s.index >= 0);
+  const on = useFlag('listener.oqim');
+  const authed = useAuth((s) => s.status === 'authed');
+  const inWave = usePlayer((s) => isOqimState(s) && s.index >= 0);
   const { canTune } = useOqimAccess();
-  if (!active) return null;
+  // Joy saqlanadi: ijro tugmasi doim o'rtada turadi.
+  if (!on || !authed) return <View style={styles.empty} />;
   return (
-    <View
-      style={styles.row}
-      accessibilityRole="toolbar"
-      accessibilityLabel={t('actionsLabel')}
-      testID="oqim-actions"
-    >
-      <IconButton
-        icon="thumbs-down-outline"
-        label={t('dislike')}
-        color={color}
-        onPress={() => runOqimReject('dislike', canTune)}
-        testID="oqim-dislike"
-      />
-      <IconButton
-        icon="remove-circle-outline"
-        label={t('less')}
-        color={color}
-        onPress={() => runOqimReject('less_like_this', canTune)}
-        testID="oqim-less"
-      />
-    </View>
+    <IconButton
+      icon="thumbs-down-outline"
+      label={t('dislike')}
+      color="rgba(255,255,255,0.74)"
+      onPress={() => runOqimReject('dislike', canTune, inWave ? undefined : trackId)}
+      testID="oqim-dislike"
+    />
   );
 }
 
-const styles = StyleSheet.create({ row: { flexDirection: 'row', alignItems: 'center' } });
+const styles = StyleSheet.create({ empty: { width: HIT, height: HIT } });

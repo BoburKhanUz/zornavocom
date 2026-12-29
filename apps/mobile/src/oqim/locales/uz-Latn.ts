@@ -57,8 +57,6 @@ const uzLatn = {
   getPremium: 'Premium olish',
   dislike: 'Yoqmadi',
   less: 'Bu oqimda kamroq',
-  dislikedToast: 'Bu trek endi tavsiya qilinmaydi',
-  lessToast: 'Bunday treklar kamroq boʻladi',
   offlineSource: 'Yuklab olinganlar',
   offlineEmpty: 'Internet yoʻq. Yuklab olingan qoʻshiqlar ham topilmadi',
   offlineExpired: 'Yuklab olinganlarni tinglash uchun bir marta internetga ulaning',
@@ -70,7 +68,6 @@ const uzLatn = {
   waveUpsell: 'Premium bilan toʻlqin sizni oʻrganadi',
   fromTrackHint: 'Shunga oʻxshash treklardan cheksiz oqim',
   fromTrackActive: 'Toʻlqin davom etmoqda',
-  fromTrackStarted: 'Toʻlqin boshlandi: «{{title}}»',
   actionsLabel: 'Toʻlqin amallari',
   palette: {
     default: 'Oltin oqim',

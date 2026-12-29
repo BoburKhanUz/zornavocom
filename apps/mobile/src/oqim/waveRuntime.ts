@@ -10,7 +10,7 @@ import { useOqimAccess } from './access';
 import { isOqimState, useOqim } from './core';
 import { oqimT } from './i18n';
 import { oqim } from './runtime';
-import { createWave, waveSeedOf, type WaveAccess, type WaveTarget } from './wave';
+import { createWave, type WaveAccess, type WaveTarget } from './wave';
 
 export const wave = createWave({ oqim, radio });
 
@@ -36,7 +36,6 @@ export async function startWaveWithToast(
   access: WaveAccess & { enabled?: boolean },
   nav: { login(): void; premium(): void },
 ) {
-  const seed = waveSeedOf(target);
   try {
     const { route, started } = await wave.start(target, access);
     if (route === 'login') return nav.login();
@@ -50,8 +49,6 @@ export async function startWaveWithToast(
         onAction: nav.premium,
         durationMs: 6000,
       });
-    } else {
-      toast({ message: oqimT('fromTrackStarted', { title: seed.title }), tone: 'success' });
     }
   } catch (e) {
     logger.warn('wave start failed', e);

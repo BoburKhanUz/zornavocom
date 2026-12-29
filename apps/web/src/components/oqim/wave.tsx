@@ -75,10 +75,7 @@ export async function startWave(
   }
 }
 
-type T = (
-  key: 'startError' | 'waveUpsell' | 'getPremium' | 'fromTrackStarted',
-  values?: { title: string },
-) => string;
+type T = (key: 'startError' | 'waveUpsell' | 'getPremium') => string;
 /**
  * Boshlash + xabarlar. Bepul dvigatel (radio) — xabar taklifning o'zi ("Premium bilan to'lqin sizni o'rganadi"),
  * tugma "Premium olish" (`/premium`); manba nomi "To'lqin: {nom}" pleyerda ko'rinadi. Mobil bilan bir xil.
@@ -89,7 +86,6 @@ export async function startWaveWithToast(
   t: T,
   goPremium: () => void,
 ): Promise<void> {
-  const seed = waveSeedOf(target);
   try {
     const { route, count } = await startWave(target, access);
     if (route === 'login') return;
@@ -97,7 +93,6 @@ export async function startWaveWithToast(
       return void toast({ message: t('startError'), tone: 'error' });
     if (route === 'radio' && access.upsell !== false)
       toast({ message: t('waveUpsell'), action: { label: t('getPremium'), onClick: goPremium } });
-    else toast({ message: t('fromTrackStarted', { title: seed.title }) });
   } catch (e) {
     if (e instanceof ApiError && e.code === 'PREMIUM_REQUIRED') goPremium();
     else toast({ message: t('startError'), tone: 'error' });

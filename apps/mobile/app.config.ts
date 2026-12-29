@@ -93,7 +93,9 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       backgroundColor: BG,
     },
     allowBackup: false,
-    predictiveBackGestureEnabled: true,
+    // `true` qilinmasin: React Native yangi "orqaga" usulini faqat Android 16+ da eshitadi — Android 13-15 da bosish ilovaga
+    // yetib kelmaydi va istalgan ekrandan (to'liq pleyer, albom) ilova yopilib ketadi.
+    predictiveBackGestureEnabled: false,
     intentFilters: [
       {
         action: 'VIEW',

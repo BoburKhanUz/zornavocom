@@ -627,10 +627,7 @@ export function AuthForm({
     setTelegram(r);
   };
 
-  const welcome = (session: AuthSession) => {
-    toast({ message: t('welcome', { name: session.user.displayName }) });
-    onSuccess?.();
-  };
+  const welcome = () => onSuccess?.();
   const done = (session: AuthSession) => {
     // SEC2-N01: 2FA yoqilgan akkaunt — sessiya 2FA kodi bilan tasdiqlanmaguncha foydalanuvchi kirgan hisoblanmaydi.
     if (session.mfaRequired) {
@@ -640,7 +637,7 @@ export function AuthForm({
     }
     setUser(session.user);
     void qc.invalidateQueries();
-    welcome(session);
+    welcome();
   };
 
   const providerError = (e: unknown) => toast({ message: toMessage(e), tone: 'error' });

@@ -5,7 +5,6 @@ import { router } from 'expo-router';
 import { Button } from '@/components/ui/Button';
 import { Text } from '@/components/ui/Text';
 import { useLibrary } from '@/stores/library';
-import { toast } from '@/stores/toast';
 import { colors, radius, noOutline } from '@/theme';
 
 export function CreatePlaylistSheet({ onClose }: { onClose: () => void }) {
@@ -16,7 +15,6 @@ export function CreatePlaylistSheet({ onClose }: { onClose: () => void }) {
     if (!name.trim()) return;
     const pl = create(name);
     onClose();
-    toast({ message: t('toast.playlistCreated', { title: pl.title }), tone: 'success' });
     router.push(`/playlist/${pl.id}`);
   };
   return (
