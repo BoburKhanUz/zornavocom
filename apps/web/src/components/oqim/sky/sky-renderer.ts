@@ -54,7 +54,19 @@ export interface SkyRenderer {
   dispose(): void;
 }
 
-/** WebGL bo'lmasa yoki shader kompilyatsiya bo'lmasa — `null` (chaqiruvchi CSS fallback ko'rsatadi). */
+/** Videokartasiz qurilmada WebGL'ni protsessor chizadi: har kadr asosiy ishni sekinlashtiradi. */
+export const isSoftwareRenderer = (name: string) =>
+  /swiftshader|llvmpipe|softpipe|software|basic render/i.test(name);
+
+function rendererName(gl: WebGLRenderingContext): string {
+  const name = String(gl.getParameter(gl.RENDERER) ?? '');
+  // Chrome/Safari haqiqiy nomni faqat kengaytma orqali beradi; Firefox — to'g'ridan-to'g'ri.
+  if (!/webkit/i.test(name)) return name;
+  const ext = gl.getExtension('WEBGL_debug_renderer_info');
+  return ext ? String(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) ?? '') : name;
+}
+
+/** WebGL bo'lmasa, dasturiy (GPU'siz) bo'lsa yoki shader kompilyatsiya bo'lmasa — `null` (chaqiruvchi CSS fallback ko'rsatadi). */
 export function createSkyRenderer(canvas: HTMLCanvasElement): SkyRenderer | null {
   let gl: WebGLRenderingContext | null = null;
   try {
@@ -68,6 +80,10 @@ export function createSkyRenderer(canvas: HTMLCanvasElement): SkyRenderer | null
     gl = null;
   }
   if (!gl) return null;
+  if (isSoftwareRenderer(rendererName(gl))) {
+    gl.getExtension('WEBGL_lose_context')?.loseContext();
+    return null;
+  }
   const g = gl;
   const compile = (type: number, src: string) => {
     const sh = g.createShader(type);

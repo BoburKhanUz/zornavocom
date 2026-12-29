@@ -248,6 +248,7 @@ const en: LocaleResource = {
     verifying: 'Verifying…',
     otpInvalid: 'That code isn’t right. Please try again.',
     otpExpired: 'This code has expired. Request a new one.',
+    smsUseTelegram: 'SMS isn’t working right now. Use the Telegram button on the sign-in page.',
     codeSent: 'A new code is on its way',
     nameTitle: 'What should we call you?',
     nameSubtitle: 'Your name appears on your profile. You can change it later.',

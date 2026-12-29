@@ -252,6 +252,7 @@ const uzLatn = {
     verifying: 'Tekshirilmoqda…',
     otpInvalid: 'Kod notoʻgʻri. Qaytadan kiriting.',
     otpExpired: 'Kodning muddati tugadi. Yangi kod soʻrang.',
+    smsUseTelegram: 'SMS hozir yuborilmayapti. Kirish sahifasida Telegram tugmasini bosing.',
     codeSent: 'Yangi kod yuborildi',
     nameTitle: 'Sizni qanday chaqiraylik?',
     nameSubtitle: 'Ismingiz profilda koʻrinadi. Keyin oʻzgartirish mumkin.',

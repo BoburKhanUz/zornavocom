@@ -9,6 +9,7 @@ import {
 } from '@zornavo/brand';
 import { OQIM_ACTIVITIES } from '@zornavo/shared';
 import { describe, expect, it } from 'vitest';
+import { isSoftwareRenderer } from './sky-renderer';
 import { SKY_BINS, approach, bassOf, foldBytes, levelOf, syntheticSpectrum } from './spectrum';
 
 describe('oqim osmoni palitralari', () => {
@@ -76,4 +77,20 @@ describe('spektr', () => {
     expect(approach(0, 1, 0.8)).toBeGreaterThan(0.93);
     expect(approach(0, 1, 0)).toBe(0);
   });
+});
+
+it('dasturiy (GPU’siz) chizish aniqlanadi, haqiqiy videokarta — yo‘q', () => {
+  for (const n of [
+    'ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device), SwiftShader driver)',
+    'llvmpipe (LLVM 15)',
+    'Microsoft Basic Render Driver',
+  ])
+    expect(isSoftwareRenderer(n)).toBe(true);
+  for (const n of [
+    'Apple GPU',
+    'Adreno (TM) 610',
+    'Mali-G57',
+    'ANGLE (Intel, Intel(R) UHD Graphics)',
+  ])
+    expect(isSoftwareRenderer(n)).toBe(false);
 });

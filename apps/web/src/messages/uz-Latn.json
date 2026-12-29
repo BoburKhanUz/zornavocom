@@ -486,6 +486,7 @@
       "code": "Kod 6 ta raqamdan iborat",
       "otpInvalid": "Kod notoʻgʻri. Qaytadan tekshirib koʻring",
       "otpExpired": "Kodning muddati tugadi. Yangisini oling",
+      "smsUseTelegram": "SMS hozir yuborilmayapti. Kirish sahifasida Telegram tugmasini bosing",
       "tooMany": "Juda koʻp urinish. Birozdan keyin qayta urinib koʻring",
       "credentials": "Email yoki parol notoʻgʻri",
       "emailTaken": "Bu email bilan hisob allaqachon bor. Kirib koʻring",
