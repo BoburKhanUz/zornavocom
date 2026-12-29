@@ -61,8 +61,16 @@ function revive() {
   if (alive()) return true;
   if (!process.env.MOBILE_QA_AVD || !SDK) return false;
   console.log('Emulyator yiqildi — qayta yoqilyapti');
+  // Yordamchi jarayonlar ham o'ldiriladi va AVD qulflari olinadi: aks holda "Running multiple emulators with the same AVD".
   sh('pkill', ['-9', '-f', 'qemu-system']);
+  sh('pkill', ['-9', '-f', path.join(SDK, 'emulator') + '/']);
   sh('sleep', ['3']);
+  if (process.env.ANDROID_AVD_HOME)
+    for (const f of ['multiinstance.lock', 'hardware-qemu.ini.lock'])
+      fs.rmSync(path.join(process.env.ANDROID_AVD_HOME, `${process.env.MOBILE_QA_AVD}.avd`, f), {
+        recursive: true,
+        force: true,
+      });
   const log = fs.openSync(path.join(OUT, 'emulator-restart.log'), 'a');
   spawn(
     path.join(SDK, 'emulator/emulator'),

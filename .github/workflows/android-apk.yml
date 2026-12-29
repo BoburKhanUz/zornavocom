@@ -16,13 +16,12 @@ on:
         description: API manzili (mocks=false bo'lsa)
         type: string
         default: https://api.staging.zornavo.com
+  # ~50 daqiqalik emulyator sinovi har yuklashda emas: har kecha va qo'lda. PR'da mobil testlar CI'da ishlaydi.
+  schedule:
+    - cron: '47 19 * * *' # 00:47 Toshkent
   push:
     branches: ['claude/**']
     paths:
-      - apps/mobile/**
-      - packages/shared/**
-      - packages/brand/**
-      - pnpm-lock.yaml
       - .github/workflows/android-apk.yml
 
 permissions:

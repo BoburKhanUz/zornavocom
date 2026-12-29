@@ -117,13 +117,24 @@ jobs:
           src=$(find apps/mobile/android/app/build/outputs/apk/release -maxdepth 1 -name '*.apk' | head -1)
           mkdir -p out && dst="out/zornavo-${APP_ENV}-server-${GITHUB_SHA::7}.apk"
           cp "$src" "$dst"
+          # Telegram uchun yengil nusxa: bot 50 MB gacha fayl yuboradi, zamonaviy telefonlar esa arm64.
+          mkdir -p tg && lite="tg/zornavo-${GITHUB_SHA::7}.apk"
+          cp "$src" "$RUNNER_TEMP/lite.apk"
+          zip -qd "$RUNNER_TEMP/lite.apk" 'lib/x86_64/*' 'lib/armeabi-v7a/*'
+          "$BT/zipalign" -f -P 16 4 "$RUNNER_TEMP/lite.apk" "$lite"
+          if [ -z "$KEYSTORE_BASE64" ]; then
+            "$BT/apksigner" sign --ks apps/mobile/android/app/debug.keystore --ks-key-alias androiddebugkey \
+              --ks-pass pass:android --key-pass pass:android "$lite"
+          fi
           if [ -n "$KEYSTORE_BASE64" ]; then
             ks="$RUNNER_TEMP/upload.keystore"; trap 'rm -f "$ks"' EXIT
             (umask 077; base64 -d <<< "$KEYSTORE_BASE64" > "$ks")
             [ -n "$KEY_PASS" ] || export KEY_PASS="$KS_PASS"
             "$BT/apksigner" sign --ks "$ks" --ks-key-alias "$KS_ALIAS" --ks-pass env:KS_PASS --key-pass env:KEY_PASS "$dst"
+            "$BT/apksigner" sign --ks "$ks" --ks-key-alias "$KS_ALIAS" --ks-pass env:KS_PASS --key-pass env:KEY_PASS "$lite"
           fi
-          rm -f out/*.idsig
+          rm -f out/*.idsig tg/*.idsig
+          "$BT/apksigner" verify "$lite" && echo "APK_LITE=$lite" >> "$GITHUB_ENV"
           "$BT/apksigner" verify --print-certs "$dst" | grep -E "SHA-256|DN"
           if [ "$APP_ENV" = production ] && "$BT/apksigner" verify --print-certs "$dst" | grep -q "CN=Android Debug"; then
             echo "::error::Production fayli debug kalit bilan imzolangan"; exit 1
@@ -142,7 +153,9 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: zornavo-android-server-${{ env.APP_ENV }}
-          path: out/*.apk
+          path: |
+            out/*.apk
+            tg/*.apk
           retention-days: 30
           if-no-files-found: error
 
@@ -167,6 +180,22 @@ jobs:
           "$ADB" exec-out screencap -p > server-screen.png || true
           "$ADB" logcat -d -v time > server-logcat.txt || true
           "$ADB" shell pidof "$PKG" > /dev/null || { echo "::error::Ilova ochilgandan keyin yopildi"; tail -150 server-logcat.txt; exit 1; }
+
+      # Ixtiyoriy: ilova emulyatorda ochilgandan keyin APK egasining Telegramiga boradi (alohida bot, kirish kodlari boti emas).
+      # Secrets: TELEGRAM_APK_BOT_TOKEN, TELEGRAM_APK_CHAT_ID. Yuborilmasa yig'ish yiqilmaydi — fayl Artifacts'da qoladi.
+      - name: Telegramga yuborish
+        env:
+          TG_TOKEN: ${{ secrets.TELEGRAM_APK_BOT_TOKEN }}
+          TG_CHAT: ${{ secrets.TELEGRAM_APK_CHAT_ID }}
+        run: |
+          if [ -z "$TG_TOKEN" ] || [ -z "$TG_CHAT" ]; then echo "Telegram sozlanmagan — o'tkazib yuborildi"; exit 0; fi
+          build=$(jq -r .build apps/mobile/server-apk.json)
+          # Manzil (token) buyruq qatorida emas, stdin orqali beriladi.
+          printf 'url = "https://api.telegram.org/bot%s/sendDocument"\n' "$TG_TOKEN" |
+            curl -sS --retry 2 --max-time 300 -K - --form-string "chat_id=$TG_CHAT" \
+              --form-string "caption=ZoʻrNavo Android, build $build (${GITHUB_SHA::7})" -F "document=@$APK_LITE" -o "$RUNNER_TEMP/tg.json" || true
+          if jq -e .ok "$RUNNER_TEMP/tg.json" > /dev/null 2>&1; then echo "Yuborildi ✓"
+          else echo "::warning::Telegramga yuborilmadi: $(jq -r '.description // "javob yoʻq"' "$RUNNER_TEMP/tg.json" 2>/dev/null)"; fi
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
