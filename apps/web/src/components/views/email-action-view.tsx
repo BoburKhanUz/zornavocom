@@ -5,7 +5,7 @@ import { CheckCircle2, Eye, EyeOff, XCircle } from 'lucide-react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { useEffect, useId, useRef, useState } from 'react';
-import { useErrorMessage } from '@/components/auth/auth-form';
+import { useErrorMessage } from '@/components/auth/error-message';
 import { Toaster } from '@/components/layout/toaster';
 import { Button, buttonClass } from '@/components/ui/button';
 import { Logo } from '@/components/ui/logo';

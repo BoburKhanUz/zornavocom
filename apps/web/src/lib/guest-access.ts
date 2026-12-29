@@ -21,8 +21,11 @@ export const GUEST_OPEN_PATHS = [
   '/health',
   '/robots.txt',
   '/sitemap.xml',
+  '/sitemaps',
   '/manifest.webmanifest',
   '/opengraph-image',
+  '/opengraph-image.png',
+  '/brand',
 ] as const;
 
 /** Yo'l mehmonlarga doim ochiqmi (aniq moslik yoki `/yo'l/...` prefiksi). */

@@ -68,11 +68,19 @@ describe('klient kontraktlari ↔ API shakllari', () => {
       genre: { id: 'g', slug: 'pop', name: 'Pop' },
       releaseDate: null,
       hasLyrics: true,
-      credits: [{ role: 'featured', name: 'B', artistId: null }],
+      credits: [
+        { role: 'featured', name: 'B', artistId: null },
+        { role: 'composer', name: 'C', artistId: null },
+        { role: 'lyricist', name: 'D', artistId: null },
+      ],
     });
     expect(r.genre?.colors).toHaveLength(2);
     expect(r.lyrics).toBeNull();
-    expect(r.credits).toEqual([{ role: 'performer', name: 'B' }]);
+    expect(r.credits).toEqual([
+      { role: 'performer', name: 'B' },
+      { role: 'music', name: 'C' },
+      { role: 'lyrics', name: 'D' },
+    ]);
   });
 
   it("chart: track bo'lmagan (albom) elementlari tashlanadi", () => {

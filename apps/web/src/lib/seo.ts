@@ -19,7 +19,7 @@ export const PRIVATE_PATHS = [
 /**
  * Ommaviy statik sahifalar. Til cookie'da; sitemap har sahifani parametrsiz (x-default) va `?lang=` til
  * manzillari bilan hreflang to'plami ko'rinishida beradi (`lib/hreflang.ts`).
- * Katalog sahifalari (albom/artist/trek) ichki havolalar orqali topiladi.
+ * Katalog sahifalari alohida fayllarda (`lib/sitemap.ts`). `/search` yo'q: ichki qidiruv natijalari `noindex`.
  */
 export const SITEMAP_PATHS: Array<{
   path: string;
@@ -29,7 +29,6 @@ export const SITEMAP_PATHS: Array<{
   { path: '/', priority: 1, changeFrequency: 'daily' },
   { path: '/charts', priority: 0.8, changeFrequency: 'daily' },
   { path: '/genres', priority: 0.7, changeFrequency: 'weekly' },
-  { path: '/search', priority: 0.5, changeFrequency: 'weekly' },
   { path: '/premium', priority: 0.7, changeFrequency: 'monthly' },
   { path: '/terms', priority: 0.2, changeFrequency: 'yearly' },
   { path: '/privacy', priority: 0.2, changeFrequency: 'yearly' },

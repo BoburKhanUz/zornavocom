@@ -1,6 +1,6 @@
 'use client';
 
-import { motion } from 'motion/react';
+import * as m from 'motion/react-m';
 import { ChevronUp, ListMusic, Maximize2, MicVocal } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { CoverImage } from '@/components/ui/cover-image';
@@ -37,7 +37,7 @@ export function PlayerCover({
   label: string;
 }) {
   return (
-    <motion.button
+    <m.button
       type="button"
       layoutId="player-cover"
       onClick={onClick}
@@ -49,7 +49,7 @@ export function PlayerCover({
       <span className="absolute inset-0 hidden items-center justify-center bg-black/50 opacity-0 transition-opacity group-hover:opacity-100 md:flex">
         <ChevronUp className="size-6" aria-hidden />
       </span>
-    </motion.button>
+    </m.button>
   );
 }
 

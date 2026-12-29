@@ -1,48 +1,23 @@
-import { useId } from 'react';
 import { brand } from '@zornavo/brand';
-import { zornavoMark as M, type LogoGradient } from '@zornavo/brand/logo-mark';
 import { zornavoWordmark as W } from '@zornavo/brand/logo-wordmark';
 import { cn } from '@/lib/utils/cn';
 
-function Gradient({ id, g }: { id: string; g: LogoGradient }) {
-  return (
-    <linearGradient id={id} gradientUnits="userSpaceOnUse" x1={g.x1} y1={g.y1} x2={g.x2} y2={g.y2}>
-      {g.stops.map(([offset, color]) => (
-        <stop key={offset} offset={offset} stopColor={color} />
-      ))}
-    </linearGradient>
-  );
-}
-
 /**
- * ZoʻrNavo belgisi: oq lenta "Z" + oltin "Play" (tasdiqlangan logotip, `@zornavo/brand/logo-mark`).
- * Shakl o'zgartirilmaydi, ichiga boshqa element qo'shilmaydi.
+ * ZoʻrNavo belgisi: oq lenta "Z" + oltin "Play" (tasdiqlangan logotip). Shakl o'zgartirilmaydi, ichiga boshqa
+ * element qo'shilmaydi. Fayl `packages/brand/assets/logo/mark.svg` nusxasi (test tengligini tekshiradi): vektor
+ * 39 KB — har sahifa HTML'iga ikki martadan yozish o'rniga brauzer uni bir marta yuklab keshlaydi.
  */
 export function LogoMark({ className }: { className?: string }) {
-  // Har nusxaga alohida id: yashirin (display:none) nusxadagi gradient boshqasini buzmasligi uchun
-  const p = `zn-logo-${useId().replace(/:/g, '')}`;
   return (
-    <svg viewBox={M.viewBox} className={cn('size-9 shrink-0', className)} aria-hidden="true">
-      <defs>
-        <clipPath id={`${p}-r`}>
-          <path fillRule="evenodd" d={M.ribbon.d} />
-        </clipPath>
-        <clipPath id={`${p}-gc`}>
-          <rect x={M.gold.clipX} y={0} width={M.size} height={M.size} />
-        </clipPath>
-        <Gradient id={`${p}-g`} g={M.gold.gradient} />
-        {M.facets.map((f, i) => (
-          <Gradient key={i} id={`${p}-f${i}`} g={f.gradient} />
-        ))}
-      </defs>
-      <path clipPath={`url(#${p}-gc)`} fill={`url(#${p}-g)`} d={M.gold.d} />
-      <path fill={M.ribbon.fill} fillRule="evenodd" d={M.ribbon.d} />
-      <g clipPath={`url(#${p}-r)`}>
-        {M.facets.map((f, i) => (
-          <path key={i} fill={`url(#${p}-f${i})`} d={f.d} />
-        ))}
-      </g>
-    </svg>
+    // eslint-disable-next-line @next/next/no-img-element -- statik SVG, optimizatsiya kerak emas
+    <img
+      src="/brand/logo-mark.svg"
+      alt=""
+      width={36}
+      height={36}
+      draggable={false}
+      className={cn('size-9 shrink-0', className)}
+    />
   );
 }
 

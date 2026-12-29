@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { coverVariant } from '@/lib/utils/cover-variants';
 import { safeUrl } from '@/lib/utils/safe-url';
 
 const cache = new Map<string, string>();
@@ -60,7 +61,15 @@ export function useDominantColor(url: string | null | undefined, fallback = '#3f
         /* CORS — zaxira rang qoladi */
       }
     };
-    img.src = src;
+    // Rang uchun kichik nusxa yetarli; u bo'lmasa — asl rasm.
+    const small = coverVariant(src, 300);
+    let full = !small;
+    img.onerror = () => {
+      if (full) return;
+      full = true;
+      img.src = src;
+    };
+    img.src = small ?? src;
     return () => {
       cancelled = true;
     };

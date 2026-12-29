@@ -2,6 +2,7 @@
 
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Lock, SkipForward, SlidersHorizontal, ThumbsDown } from 'lucide-react';
+import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
@@ -24,11 +25,16 @@ import { useUi } from '@/stores/ui';
 import { useOqimReject } from './oqim-actions';
 import { ACTIVITY_ICONS } from './oqim-icons';
 import { oqimSummary, relaxedText } from './oqim-labels';
-import { OqimSettingsSheet } from './oqim-settings-sheet';
 import { isOqimPlaying, startOqim, useOqim } from './oqim-store';
 import { useCoverPalette } from './sky/cover-palette';
 import { OqimSky } from './sky/oqim-sky';
 import { useOqimAccess } from './use-oqim-access';
+
+/** Sozlamalar oynasi faqat ochilganda yuklanadi. */
+const OqimSettingsSheet = dynamic(
+  () => import('./oqim-settings-sheet').then((x) => x.OqimSettingsSheet),
+  { ssr: false },
+);
 
 const glass = 'border border-white/15 bg-black/30 backdrop-blur-xl backdrop-saturate-150';
 const glassBtn = cn(
@@ -53,6 +59,8 @@ export function OqimHero({ greeting }: { greeting: string }) {
   const cover = useCoverPalette(track?.coverUrl);
   const reject = useOqimReject();
   const [sheet, setSheet] = useState(false);
+  const [sheetUsed, setSheetUsed] = useState(false);
+  if (sheet && !sheetUsed) setSheetUsed(true);
   const [noMatch, setNoMatch] = useState(false);
   const locked = access.authed && !access.loading && !access.canPlay;
 
@@ -151,9 +159,9 @@ export function OqimHero({ greeting }: { greeting: string }) {
         }}
       />
 
-      <h1 className="px-4 pt-1 text-xl font-bold tracking-tight text-white/90 md:px-6 md:text-2xl lg:px-8">
+      <p className="px-4 pt-1 text-xl font-bold tracking-tight text-white/90 md:px-6 md:text-2xl lg:px-8">
         {greeting}
-      </h1>
+      </p>
 
       <div className="flex flex-1 flex-col items-center justify-center px-5 pb-7 pt-3 text-center md:pb-10">
         <div
@@ -337,16 +345,18 @@ export function OqimHero({ greeting }: { greeting: string }) {
           </div>
         )}
       </div>
-      <OqimSettingsSheet
-        open={sheet}
-        onClose={() => setSheet(false)}
-        canTune={access.canTune}
-        initial={settings}
-        onApply={(s) => {
-          setSheet(false);
-          void begin(s);
-        }}
-      />
+      {sheetUsed && (
+        <OqimSettingsSheet
+          open={sheet}
+          onClose={() => setSheet(false)}
+          canTune={access.canTune}
+          initial={settings}
+          onApply={(s) => {
+            setSheet(false);
+            void begin(s);
+          }}
+        />
+      )}
     </section>
   );
 }

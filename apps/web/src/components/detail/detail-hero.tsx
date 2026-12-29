@@ -1,8 +1,9 @@
 'use client';
 
-import { motion } from 'motion/react';
+import * as m from 'motion/react-m';
 import type { ReactNode } from 'react';
 import { CoverImage } from '@/components/ui/cover-image';
+import { useClientNavigation } from '@/hooks/use-client-navigation';
 import { cn } from '@/lib/utils/cn';
 
 interface DetailHeroProps {
@@ -26,6 +27,7 @@ export function DetailHero({
   description,
 }: DetailHeroProps) {
   const long = title.length > 28;
+  const animate = useClientNavigation();
   return (
     // Fon qatlami sahifa stacking-kontekstida (template.tsx: `isolate`) eng pastda turadi va
     // hero'dan pastga cho'zilsa ham keyingi kontentni (ActionBar, ro'yxat) yopib qo'ymaydi.
@@ -38,21 +40,22 @@ export function DetailHero({
         }}
       />
       <div className="flex flex-col items-center gap-5 px-4 pb-6 pt-4 text-center sm:flex-row sm:items-end sm:gap-7 sm:text-left md:px-6 md:pt-8 lg:px-8">
-        <motion.div
-          initial={{ opacity: 0, scale: 0.94 }}
+        <m.div
+          initial={animate ? { opacity: 0, scale: 0.94 } : false}
           animate={{ opacity: 1, scale: 1 }}
           transition={{ type: 'spring', stiffness: 200, damping: 22 }}
           className="shrink-0"
         >
           <CoverImage
             src={coverUrl}
-            alt=""
+            alt={title}
             priority
+            sizes="(min-width: 1280px) 240px, (min-width: 768px) 224px, 192px"
             rounded={round ? 'full' : 'lg'}
             kind={round ? 'artist' : 'cover'}
             className="size-44 shadow-[0_24px_60px_-12px_rgb(0_0_0/0.7)] sm:size-48 md:size-56 xl:size-60"
           />
-        </motion.div>
+        </m.div>
         <div className="min-w-0 max-w-full flex-1 pb-1">
           <div className="text-xs font-bold uppercase tracking-[0.14em] text-white/80 sm:text-[13px]">
             {label}

@@ -13,6 +13,8 @@ const IGNORED_CONSOLE = [
   /\[HMR\]|\[Fast Refresh\]/i,
   /\[mock\]/i,
   /net::ERR_/i,
+  // GPU'siz mashinada dasturiy WebGL xabari — saytga aloqasi yo'q.
+  /GL Driver Message .*GPU stall/,
 ];
 
 function watchConsole(page: Page, out: string[]) {
@@ -165,8 +167,11 @@ test("asosiy sahifalar: konsol toza, axe serious/critical yo'q", async ({ browse
     await expect(page.getByRole('menu').first()).toBeVisible();
   });
   await check(page, log, 'search-palette', '/', async () => {
-    await page.keyboard.press('Control+K');
-    await expect(page.getByRole('dialog').first()).toBeVisible();
+    // Kontent serverdan tayyor keladi: `load` hodisasi gidratsiyadan oldin kelishi mumkin, tugma tinglovchisi hali yo'q.
+    await expect(async () => {
+      await page.keyboard.press('Control+K');
+      await expect(page.getByRole('dialog').first()).toBeVisible({ timeout: 1500 });
+    }).toPass({ timeout: 10_000 });
     await page.keyboard.type('a');
     await page.waitForTimeout(1000);
   });

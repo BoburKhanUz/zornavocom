@@ -1,0 +1,18 @@
+{
+  "siteHeading": "ZoʻrNavo — the music shelf you love",
+  "home": "Home",
+  "track": "{title} — a song by {artists}.{details} Listen on ZoʻrNavo.",
+  "trackGenre": " Genre: {genre}.",
+  "trackDuration": " Length: {duration}.",
+  "trackYear": " Released: {year}.",
+  "album": "{title} — {artists}: {count, plural, one {# song} other {# songs}}{year, select, none {} other {, {year}}}. Listen on ZoʻrNavo.",
+  "artist": "{name}: songs, albums and new releases on ZoʻrNavo.",
+  "genre": "{name}: popular songs, albums and artists in the genre. Listen on ZoʻrNavo.",
+  "mood": "{name}: songs picked for this mood. Listen on ZoʻrNavo.",
+  "playlist": "{title} — a playlist of {count, plural, one {# song} other {# songs}}. Listen on ZoʻrNavo.",
+  "video": "{title} — music video by {artists}. Watch on ZoʻrNavo.",
+  "charts": "The most played songs in Uzbekistan: daily, weekly and monthly charts on ZoʻrNavo.",
+  "genres": "Browse music by genre: popular songs, albums and artists in every genre on ZoʻrNavo.",
+  "search": "Search songs, artists, albums and playlists on ZoʻrNavo.",
+  "coverAlt": "{title} — cover"
+}

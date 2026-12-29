@@ -6,7 +6,7 @@ import { Globe, Laptop, Smartphone, ChevronRight } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
 import { useId, useState, type FormEvent, type ReactNode } from 'react';
-import { useErrorMessage } from '@/components/auth/auth-form';
+import { useErrorMessage } from '@/components/auth/error-message';
 import { Button } from '@/components/ui/button';
 import { Section } from './controls';
 import { formatRelative } from '@zornavo/shared';

@@ -3,7 +3,7 @@
 import { Camera } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
-import { useErrorMessage } from '@/components/auth/auth-form';
+import { useErrorMessage } from '@/components/auth/error-message';
 import { Section } from '@/components/settings/controls';
 import { Button } from '@/components/ui/button';
 import { api } from '@/lib/api';

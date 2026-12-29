@@ -1,6 +1,7 @@
 'use client';
 
-import { AnimatePresence, motion } from 'motion/react';
+import { AnimatePresence } from 'motion/react';
+import * as m from 'motion/react-m';
 import { Heart } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { cn } from '@/lib/utils/cn';
@@ -40,7 +41,7 @@ export function HeartButton({ liked, onToggle, size = 'md', className, subtle }:
         className,
       )}
     >
-      <motion.span
+      <m.span
         key={liked ? 'on' : 'off'}
         initial={liked ? { scale: 0.5 } : false}
         animate={{ scale: [null, 1.25, 1] }}
@@ -48,10 +49,10 @@ export function HeartButton({ liked, onToggle, size = 'md', className, subtle }:
         className="inline-flex"
       >
         <Heart className={cn(icon, liked && 'fill-current')} aria-hidden />
-      </motion.span>
+      </m.span>
       <AnimatePresence>
         {liked && (
-          <motion.span
+          <m.span
             key="burst"
             aria-hidden
             className="pointer-events-none absolute inset-1 rounded-full border-2 border-like"

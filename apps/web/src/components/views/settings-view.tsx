@@ -8,7 +8,7 @@ import { ProfileSection } from '@/components/account/profile-section';
 import { UsernameSection } from '@/components/account/username-section';
 import { usePageChrome } from '@/components/layout/page-chrome';
 import { ShortcutList } from '@/components/player/shortcuts';
-import { TrialBanner } from '@/components/premium/premium-upsell-sheet';
+import { TrialBanner } from '@/components/premium/trial-banner';
 import { AudioSection } from '@/components/settings/audio-section';
 import { RadioRow, Section, Switch } from '@/components/settings/controls';
 import { LoginMethodsSection } from '@/components/settings/login-methods-section';

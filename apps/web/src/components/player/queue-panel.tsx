@@ -17,7 +17,8 @@ import {
   verticalListSortingStrategy,
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import { AnimatePresence, motion } from 'motion/react';
+import { AnimatePresence } from 'motion/react';
+import * as m from 'motion/react-m';
 import { GripVertical, ListMusic, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { AiBadge, ExplicitBadge } from '@/components/ui/badges';
@@ -198,7 +199,7 @@ export function QueuePanel() {
   return (
     <AnimatePresence>
       {open && (
-        <motion.aside
+        <m.aside
           aria-label={t('title')}
           initial={{ x: '100%', opacity: 0.6 }}
           animate={{ x: 0, opacity: 1 }}
@@ -213,7 +214,7 @@ export function QueuePanel() {
             </IconButton>
           </div>
           <QueueList className="flex-1 overflow-y-auto px-3 pb-6" />
-        </motion.aside>
+        </m.aside>
       )}
     </AnimatePresence>
   );

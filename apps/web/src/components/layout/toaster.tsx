@@ -1,6 +1,7 @@
 'use client';
 
-import { AnimatePresence, motion } from 'motion/react';
+import { AnimatePresence } from 'motion/react';
+import * as m from 'motion/react-m';
 import { AlertCircle, CheckCircle2, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { cn } from '@/lib/utils/cn';
@@ -18,7 +19,7 @@ export function Toaster() {
     >
       <AnimatePresence initial={false}>
         {toasts.map((toast) => (
-          <motion.div
+          <m.div
             key={toast.id}
             layout
             role={toast.tone === 'error' ? 'alert' : 'status'}
@@ -64,7 +65,7 @@ export function Toaster() {
             >
               <X className="size-4" aria-hidden />
             </button>
-          </motion.div>
+          </m.div>
         ))}
       </AnimatePresence>
     </div>

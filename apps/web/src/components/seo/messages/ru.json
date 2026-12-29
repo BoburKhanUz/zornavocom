@@ -1,0 +1,18 @@
+{
+  "siteHeading": "ZoʻrNavo — ваша любимая музыкальная полка",
+  "home": "Главная",
+  "track": "{title} — песня в исполнении {artists}.{details} Слушайте в ZoʻrNavo.",
+  "trackGenre": " Жанр: {genre}.",
+  "trackDuration": " Длительность: {duration}.",
+  "trackYear": " Год выхода: {year}.",
+  "album": "{title} — {artists}: {count, plural, one {# песня} few {# песни} many {# песен} other {# песни}}{year, select, none {} other {, {year} год}}. Слушайте в ZoʻrNavo.",
+  "artist": "{name}: песни, альбомы и новые релизы в ZoʻrNavo.",
+  "genre": "{name}: популярные песни, альбомы и артисты жанра. Слушайте в ZoʻrNavo.",
+  "mood": "{name}: песни, подобранные под это настроение. Слушайте в ZoʻrNavo.",
+  "playlist": "{title} — плейлист: {count, plural, one {# песня} few {# песни} many {# песен} other {# песни}}. Слушайте в ZoʻrNavo.",
+  "video": "{title} — клип {artists}. Смотрите в ZoʻrNavo.",
+  "charts": "Самые прослушиваемые песни в Узбекистане: чарты за день, неделю и месяц в ZoʻrNavo.",
+  "genres": "Выбирайте музыку по жанру: популярные песни, альбомы и артисты каждого жанра в ZoʻrNavo.",
+  "search": "Ищите песни, артистов, альбомы и плейлисты в ZoʻrNavo.",
+  "coverAlt": "{title} — обложка"
+}
