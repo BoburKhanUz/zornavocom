@@ -216,9 +216,13 @@ describe('w18: deep link (notificationTarget → web marshrut)', () => {
     [
       'xavfsizlik',
       { type: 'system', data: { kind: 'security', event: 'mfa_enabled' } },
-      '/settings',
+      '/settings/security',
     ],
-    ['maxfiylik eksporti', { type: 'system', data: { route: '/settings/privacy' } }, '/settings'],
+    [
+      'maxfiylik eksporti',
+      { type: 'system', data: { route: '/settings/privacy' } },
+      '/settings/privacy',
+    ],
     [
       'zornavo:// sxema',
       { type: 'marketing', data: { deepLink: `zornavo://album/${id}` } },

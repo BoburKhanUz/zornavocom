@@ -1,10 +1,4 @@
 {
-  "links": {
-    "privacy": "Privacy & data",
-    "privacyHint": "Download your data or delete your account",
-    "support": "Help & support",
-    "supportHint": "Contact us with a question or a problem"
-  },
   "profile": {
     "title": "Profile",
     "edit": "Edit profile",
@@ -25,7 +19,8 @@
     "avatarSaved": "Photo updated",
     "avatarRemoved": "Photo removed",
     "save": "Save",
-    "cancel": "Cancel"
+    "cancel": "Cancel",
+    "avatarProcessing": "Photo saved and being processed. It will appear shortly"
   },
   "privacy": {
     "title": "Privacy & data",

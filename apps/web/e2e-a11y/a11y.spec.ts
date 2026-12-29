@@ -141,6 +141,11 @@ test("asosiy sahifalar: konsol toza, axe serious/critical yo'q", async ({ browse
     ['premium', '/premium'],
     ['account', '/account'],
     ['support', '/support'],
+    ['settings-profile', '/settings/profile'],
+    ['settings-playback', '/settings/playback'],
+    ['settings-security', '/settings/security'],
+    ['settings-privacy', '/settings/privacy'],
+    ['settings-notifications', '/settings/notifications'],
   ] as const) {
     await check(page, log, name, path);
   }

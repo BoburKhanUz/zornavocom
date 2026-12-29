@@ -210,6 +210,21 @@
     background: #fff;
     opacity: 0;
   }
+  /* Forma ichida (sozlamalar): tutqich doim ko'rinadi — chiziq sudralishi bilinib turadi. */
+  .zn-range-form {
+    --zn-range-fill: var(--color-accent);
+  }
+  .zn-range-form::-webkit-slider-thumb {
+    width: 18px;
+    height: 18px;
+    margin-top: -7px;
+    opacity: 1;
+  }
+  .zn-range-form::-moz-range-thumb {
+    width: 18px;
+    height: 18px;
+    opacity: 1;
+  }
   .zn-range:hover,
   .zn-range:focus-visible {
     --zn-range-fill: var(--color-accent);

@@ -332,7 +332,14 @@ describe('Bildirishnomalar, profil va maxfiylik', () => {
           payload: { assetId: mine.id },
         })
       ).json().avatarUrl,
-    ).toContain(`u/${a.id}/av.jpg`);
+    ).toBeNull(); // hali qayta ishlanmagan: yopiq bucket kaliti havola sifatida berilmaydi
+    await prisma.mediaAsset.update({
+      where: { id: mine.id },
+      data: { status: 'ready', storageKey: `img/${mine.id}/1/display.jpg` },
+    });
+    expect(
+      (await http({ method: 'GET', url: '/me', headers: a.headers })).json().avatarUrl,
+    ).toContain(`img/${mine.id}/1/display.jpg`);
     expect(
       (await http({ method: 'DELETE', url: '/me/avatar', headers: a.headers })).json().avatarUrl,
     ).toBeNull();

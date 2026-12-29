@@ -2,12 +2,13 @@
 
 import { emailChangeSchema, passwordChangeSchema, type SessionInfo } from '@zornavo/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Globe, Laptop, Smartphone } from 'lucide-react';
+import { Globe, Laptop, Smartphone, ChevronRight } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
 import { useId, useState, type FormEvent, type ReactNode } from 'react';
 import { useErrorMessage } from '@/components/auth/auth-form';
 import { Button } from '@/components/ui/button';
+import { Section } from './controls';
 import { formatRelative } from '@zornavo/shared';
 import { api, isApiError } from '@/lib/api';
 import { qk } from '@/lib/query-keys';
@@ -112,14 +113,15 @@ function SessionRow({ s, onRevoke, busy }: { s: SessionInfo; onRevoke(): void; b
 
 function Collapsible({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <details className="group rounded-xl border border-white/[0.06] bg-white/[0.02] open:bg-white/[0.03]">
-      <summary className="flex cursor-pointer list-none items-center justify-between px-4 py-3 font-medium">
+    <details className="group">
+      <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between font-medium">
         {title}
-        <span aria-hidden className="text-fg-3 transition-transform group-open:rotate-90">
-          ›
-        </span>
+        <ChevronRight
+          className="size-5 text-fg-3 transition-transform group-open:rotate-90"
+          aria-hidden
+        />
       </summary>
-      <div className="px-4 pb-4">{children}</div>
+      <div className="pb-5">{children}</div>
     </details>
   );
 }
@@ -259,7 +261,6 @@ export function SecuritySection() {
   const user = useAuth((s) => s.user);
   const router = useRouter();
   const qc = useQueryClient();
-  const titleId = useId();
   const sessions = useQuery({
     queryKey: qk.sessions,
     queryFn: () => api.auth.sessions(),
@@ -294,66 +295,62 @@ export function SecuritySection() {
   if (!user) return null;
   const list = sessions.data ?? [];
   return (
-    <section
-      aria-labelledby={titleId}
-      className="rounded-2xl border border-white/[0.06] bg-surface p-5 md:p-6"
-    >
-      <h2 id={titleId} className="mb-1 text-lg font-bold">
-        {t('title')}
-      </h2>
-      <p className="mb-3 text-sm text-fg-2">{t('sessionsHint')}</p>
-      {sessions.isLoading ? (
-        <div className="space-y-2" aria-busy>
-          {[0, 1].map((i) => (
-            <div key={i} className="h-14 animate-pulse rounded-xl bg-white/[0.04]" />
-          ))}
+    <>
+      <Section title={t('devices')} hint={t('sessionsHint')}>
+        {sessions.isLoading ? (
+          <div className="space-y-2 py-4" aria-busy>
+            {[0, 1].map((i) => (
+              <div key={i} className="h-14 animate-pulse rounded-xl bg-white/[0.04]" />
+            ))}
+          </div>
+        ) : sessions.isError ? (
+          <p role="alert" className="py-4 text-sm text-danger">
+            {toMessage(sessions.error)}
+          </p>
+        ) : (
+          <ul className="divide-y divide-white/[0.06]" aria-label={t('sessions')}>
+            {list.map((s) => (
+              <SessionRow
+                key={s.id}
+                s={s}
+                busy={revoke.isPending && revoke.variables === s.id}
+                onRevoke={() => revoke.mutate(s.id)}
+              />
+            ))}
+          </ul>
+        )}
+        <div className="-ml-2 flex flex-wrap gap-x-2 gap-y-1 py-3">
+          {list.length > 1 && (
+            <Button
+              variant="ghost"
+              size="sm"
+              loading={others.isPending}
+              onClick={() => others.mutate()}
+            >
+              {t('revokeOthers')}
+            </Button>
+          )}
+          <Button
+            variant="ghost"
+            size="sm"
+            className={cn('text-danger hover:text-danger')}
+            loading={everywhere.isPending}
+            onClick={() => everywhere.mutate()}
+          >
+            {t('logoutAll')}
+          </Button>
         </div>
-      ) : sessions.isError ? (
-        <p role="alert" className="text-sm text-danger">
-          {toMessage(sessions.error)}
-        </p>
-      ) : (
-        <ul className="divide-y divide-white/[0.06]" aria-label={t('sessions')}>
-          {list.map((s) => (
-            <SessionRow
-              key={s.id}
-              s={s}
-              busy={revoke.isPending && revoke.variables === s.id}
-              onRevoke={() => revoke.mutate(s.id)}
-            />
-          ))}
-        </ul>
-      )}
-      <div className="mt-4 flex flex-wrap gap-2">
-        <Button
-          variant="outline"
-          size="sm"
-          loading={others.isPending}
-          disabled={list.length < 2}
-          onClick={() => others.mutate()}
-        >
-          {t('revokeOthers')}
-        </Button>
-        <Button
-          variant="ghost"
-          size="sm"
-          className={cn('text-danger hover:text-danger')}
-          loading={everywhere.isPending}
-          onClick={() => everywhere.mutate()}
-        >
-          {t('logoutAll')}
-        </Button>
-      </div>
+      </Section>
       {user.email && (
-        <div className="mt-5 space-y-2">
+        <Section title={t('credentials')}>
           <Collapsible title={t('changePassword')}>
             <PasswordForm />
           </Collapsible>
           <Collapsible title={t('changeEmail')}>
             <EmailForm />
           </Collapsible>
-        </div>
+        </Section>
       )}
-    </section>
+    </>
   );
 }

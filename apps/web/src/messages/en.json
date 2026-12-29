@@ -277,7 +277,6 @@
     "content": "Content",
     "explicit": "Hide explicit content",
     "explicitHint": "Songs marked “E” won’t appear in lists or play",
-    "privacy": "Privacy",
     "supporterBadges": "Show supporter badges on your profile",
     "supporterBadgesHint": "Badges (#N) for releases you bought in early access appear on your public profile. Turn off to keep them visible only to you.",
     "audio": "Playback",
@@ -297,8 +296,6 @@
     },
     "premium": "Premium",
     "soon": "Soon",
-    "account": "Account",
-    "signedInAs": "Signed in as {name}",
     "logout": "Log out",
     "loggedOut": "You’ve logged out",
     "shortcuts": "Keyboard shortcuts",
@@ -338,7 +335,9 @@
       "emailInvalid": "Enter the new email and your current password",
       "emailChangeSent": "We sent a confirmation link to {email}",
       "needsTotp": "Two-step verification is on: this action needs your authenticator code",
-      "justNow": "just now"
+      "justNow": "just now",
+      "devices": "Devices",
+      "credentials": "Password and email"
     },
     "loginMethods": {
       "title": "Sign-in methods",
@@ -413,7 +412,22 @@
       "rock": "Rock",
       "electronic": "Electronic",
       "acoustic": "Acoustic"
-    }
+    },
+    "nav": {
+      "profile": "Profile",
+      "subscription": "Subscription",
+      "notifications": "Notifications",
+      "playback": "Playback",
+      "language": "Language",
+      "shortcuts": "Keyboard",
+      "security": "Security",
+      "privacy": "Privacy and data",
+      "support": "Help"
+    },
+    "editProfile": "Edit profile",
+    "guestHint": "Sign in to manage your profile, notifications and security.",
+    "sound": "Sound and playback",
+    "publicProfile": "Public profile"
   },
   "auth": {
     "title": "Welcome to ZoʻrNavo",

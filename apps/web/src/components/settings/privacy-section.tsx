@@ -40,7 +40,7 @@ export function PrivacySection() {
   };
 
   return (
-    <Section title={t('privacy')}>
+    <Section title={t('publicProfile')}>
       <div data-testid="settings-supporter-badges">
         <Switch
           checked={shown}

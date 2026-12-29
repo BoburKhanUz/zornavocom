@@ -1,5 +1,6 @@
 'use client';
 
+import { SettingsPage, SettingsShell } from '@/components/settings/settings-shell';
 import {
   CHECKOUT_PROVIDERS,
   type BillingMe,
@@ -12,7 +13,6 @@ import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tansta
 import { Copy, CreditCard, Crown, Plus, Receipt, ShieldCheck, UserPlus, Users } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
-import { usePageChrome } from '@/components/layout/page-chrome';
 import { Button } from '@/components/ui/button';
 import { EmptyState, ErrorState } from '@/components/ui/states';
 import { useAuth } from '@/stores/auth';
@@ -28,7 +28,6 @@ const ME_KEY = ['billing', 'me'] as const;
 export function SubscriptionPageView() {
   const t = useTranslations('billing.account');
   const tc = useTranslations('billing.common');
-  usePageChrome(t('title'));
   const authStatus = useAuth((s) => s.status);
   const openLogin = useUi((s) => s.openLogin);
   const me = useQuery({
@@ -38,25 +37,26 @@ export function SubscriptionPageView() {
   });
 
   return (
-    <div className="mx-auto max-w-3xl px-4 pb-16 pt-2 md:px-6 lg:px-8">
-      <h1 className="mb-6 text-3xl font-extrabold tracking-tight md:text-4xl">{t('title')}</h1>
-      {authStatus === 'anonymous' ? (
-        <EmptyState
-          icon={Crown}
-          title={tc('loginRequired')}
-          action={{ label: tc('login'), onClick: () => openLogin('generic') }}
-        />
-      ) : me.isError ? (
-        <ErrorState onRetry={() => void me.refetch()} />
-      ) : !me.data ? (
-        <div className="space-y-4" aria-busy="true" aria-label={tc('loading')}>
-          <div className="h-48 animate-pulse rounded-2xl bg-surface" />
-          <div className="h-32 animate-pulse rounded-2xl bg-surface" />
-        </div>
-      ) : (
-        <Content me={me.data} />
-      )}
-    </div>
+    <SettingsShell>
+      <SettingsPage title={t('title')}>
+        {authStatus === 'anonymous' ? (
+          <EmptyState
+            icon={Crown}
+            title={tc('loginRequired')}
+            action={{ label: tc('login'), onClick: () => openLogin('generic') }}
+          />
+        ) : me.isError ? (
+          <ErrorState onRetry={() => void me.refetch()} />
+        ) : !me.data ? (
+          <div className="space-y-4" aria-busy="true" aria-label={tc('loading')}>
+            <div className="h-48 animate-pulse rounded-2xl bg-surface" />
+            <div className="h-32 animate-pulse rounded-2xl bg-surface" />
+          </div>
+        ) : (
+          <Content me={me.data} />
+        )}
+      </SettingsPage>
+    </SettingsShell>
   );
 }
 

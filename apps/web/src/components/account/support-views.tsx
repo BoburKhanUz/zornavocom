@@ -15,6 +15,7 @@ import { useRouter } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
 import { useId, useRef, useState, type FormEvent } from 'react';
 import { useErrorMessage } from '@/components/auth/auth-form';
+import { SettingsPage, SettingsShell } from '@/components/settings/settings-shell';
 import { usePageChrome } from '@/components/layout/page-chrome';
 import { Button } from '@/components/ui/button';
 import { EmptyState, ErrorState } from '@/components/ui/states';
@@ -275,7 +276,6 @@ export function SupportListView() {
   const user = useAuth((s) => s.user);
   const status = useAuth((s) => s.status);
   const [composing, setComposing] = useState(false);
-  usePageChrome(t('title'));
   const q = useQuery({
     queryKey: accountKeys.tickets,
     queryFn: () => accountApi().tickets(),
@@ -283,72 +283,74 @@ export function SupportListView() {
   });
   if (status !== 'unknown' && !user) return <SignInPrompt title={t('title')} />;
   return (
-    <div className="mx-auto max-w-3xl px-4 pb-12 pt-2 md:px-6 lg:px-8" data-testid="support-list">
-      <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="text-3xl font-extrabold tracking-tight md:text-4xl">{t('title')}</h1>
-          <p className="mt-2 text-fg-2">{t('subtitle')}</p>
-        </div>
-        {!composing && (
-          <Button onClick={() => setComposing(true)} data-testid="new-ticket">
-            <Plus className="size-4" aria-hidden />
-            {t('newTicket')}
-          </Button>
-        )}
-      </div>
-      <div className="space-y-4">
-        {composing && <NewTicketForm onCancel={() => setComposing(false)} />}
-        {q.isError ? (
-          <ErrorState onRetry={() => void q.refetch()} />
-        ) : q.isLoading ? (
-          <div className="skeleton h-40 rounded-2xl" />
-        ) : !q.data?.length ? (
+    <SettingsShell>
+      <SettingsPage
+        title={t('title')}
+        hint={t('subtitle')}
+        testId="support-list"
+        action={
           !composing && (
-            <EmptyState icon={LifeBuoy} title={t('empty')} description={t('emptyHint')} />
+            <Button onClick={() => setComposing(true)} data-testid="new-ticket">
+              <Plus className="size-4" aria-hidden />
+              {t('newTicket')}
+            </Button>
           )
-        ) : (
-          <section
-            aria-label={t('myTickets')}
-            className="rounded-2xl border border-white/[0.06] bg-surface p-2"
-          >
-            <ul className="divide-y divide-white/[0.06]">
-              {q.data.map((tk) => (
-                <li key={tk.id}>
-                  <Link
-                    href={`/support/${tk.id}`}
-                    className="flex items-center gap-3 rounded-xl px-3 py-3.5 transition-colors hover:bg-white/[0.04]"
-                  >
-                    <span className="min-w-0 flex-1">
-                      <span className="flex items-center gap-2">
-                        {tk.awaitingYou && (
-                          <span
-                            className="size-2 shrink-0 rounded-full bg-accent"
-                            aria-label={t('newReply')}
-                          />
-                        )}
-                        <span className="truncate font-medium">{tk.subject}</span>
+        }
+      >
+        <div className="space-y-4">
+          {composing && <NewTicketForm onCancel={() => setComposing(false)} />}
+          {q.isError ? (
+            <ErrorState onRetry={() => void q.refetch()} />
+          ) : q.isLoading ? (
+            <div className="skeleton h-40 rounded-2xl" />
+          ) : !q.data?.length ? (
+            !composing && (
+              <EmptyState icon={LifeBuoy} title={t('empty')} description={t('emptyHint')} />
+            )
+          ) : (
+            <section
+              aria-label={t('myTickets')}
+              className="rounded-2xl border border-white/[0.06] bg-surface p-2"
+            >
+              <ul className="divide-y divide-white/[0.06]">
+                {q.data.map((tk) => (
+                  <li key={tk.id}>
+                    <Link
+                      href={`/support/${tk.id}`}
+                      className="flex items-center gap-3 rounded-xl px-3 py-3.5 transition-colors hover:bg-white/[0.04]"
+                    >
+                      <span className="min-w-0 flex-1">
+                        <span className="flex items-center gap-2">
+                          {tk.awaitingYou && (
+                            <span
+                              className="size-2 shrink-0 rounded-full bg-accent"
+                              aria-label={t('newReply')}
+                            />
+                          )}
+                          <span className="truncate font-medium">{tk.subject}</span>
+                        </span>
+                        <span className="mt-0.5 block text-sm text-fg-3">
+                          {formatTicketNumber(tk.number)} ·{' '}
+                          {t(`categories.${tk.category as UserTicketCategory}`)} ·{' '}
+                          {t('updated', { date: formatDate(tk.updatedAt, locale) })}
+                        </span>
+                        <span className="mt-1.5 flex sm:hidden">
+                          <StatusPill status={tk.status} />
+                        </span>
                       </span>
-                      <span className="mt-0.5 block text-sm text-fg-3">
-                        {formatTicketNumber(tk.number)} ·{' '}
-                        {t(`categories.${tk.category as UserTicketCategory}`)} ·{' '}
-                        {t('updated', { date: formatDate(tk.updatedAt, locale) })}
-                      </span>
-                      <span className="mt-1.5 flex sm:hidden">
+                      <span className="hidden sm:flex">
                         <StatusPill status={tk.status} />
                       </span>
-                    </span>
-                    <span className="hidden sm:flex">
-                      <StatusPill status={tk.status} />
-                    </span>
-                    <ChevronRight className="size-5 shrink-0 text-fg-3" aria-hidden />
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </section>
-        )}
-      </div>
-    </div>
+                      <ChevronRight className="size-5 shrink-0 text-fg-3" aria-hidden />
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+        </div>
+      </SettingsPage>
+    </SettingsShell>
   );
 }
 

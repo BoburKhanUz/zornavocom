@@ -6,11 +6,10 @@ import {
   USER_NOTIFICATION_CHANNELS,
   type NotificationType,
 } from '@zornavo/shared';
-import { Bell, ChevronLeft, Lock } from 'lucide-react';
-import Link from 'next/link';
+import { Bell, Lock } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { TelegramIcon } from '@/components/auth/social-buttons';
-import { usePageChrome } from '@/components/layout/page-chrome';
+import { SettingsPage } from '@/components/settings/settings-shell';
 import { Skel } from '@/components/ui/skeletons';
 import { EmptyState, ErrorState } from '@/components/ui/states';
 import {
@@ -70,7 +69,6 @@ export function NotificationPreferencesView() {
   const status = useAuth((s) => s.status);
   const prefs = useNotificationPreferences();
   const update = useUpdateNotificationPreference();
-  usePageChrome(t('prefs.title'));
   // Telegram ustuni faqat bot ulanganda (aks holda tugmalar hech narsa qilmaydi).
   const telegram = useTelegramStatus().data;
   const channels = USER_NOTIFICATION_CHANNELS.filter(
@@ -89,16 +87,7 @@ export function NotificationPreferencesView() {
     notificationDefaultEnabled(type, channel);
 
   return (
-    <div className="mx-auto max-w-3xl px-4 pb-12 pt-2 md:px-6 lg:px-8">
-      <Link
-        href="/notifications"
-        className="mb-3 inline-flex items-center gap-1 text-sm font-semibold text-fg-2 hover:text-fg"
-      >
-        <ChevronLeft className="size-4" aria-hidden /> {t('prefs.back')}
-      </Link>
-      <h1 className="text-3xl font-extrabold tracking-tight md:text-4xl">{t('prefs.title')}</h1>
-      <p className="mb-6 mt-2 max-w-xl text-sm text-fg-2">{t('prefs.hint')}</p>
-
+    <SettingsPage title={t('prefs.title')} hint={t('prefs.hint')}>
       {status === 'anonymous' ? (
         <EmptyState
           icon={Bell}
@@ -108,7 +97,7 @@ export function NotificationPreferencesView() {
       ) : prefs.isError ? (
         <ErrorState onRetry={() => void prefs.refetch()} />
       ) : (
-        <>
+        <div>
           <TelegramCard />
           <section
             className="overflow-hidden rounded-2xl border border-white/[0.06] bg-surface"
@@ -183,8 +172,8 @@ export function NotificationPreferencesView() {
               </li>
             </ul>
           </section>
-        </>
+        </div>
       )}
-    </div>
+    </SettingsPage>
   );
 }

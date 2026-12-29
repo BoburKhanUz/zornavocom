@@ -4,6 +4,7 @@ import { StyleSheet, View } from 'react-native';
 import { api } from '@/api';
 import { profileApi, uploadImage } from '@/account/api';
 import { useAccountT } from '@/account/i18n';
+import { waitForImage } from '@/account/waitForImage';
 import { UsernameCard } from '@/account/UsernameCard';
 import { IMAGE_MAX_BYTES, pickSquareImage } from '@/account/image';
 import { AccountScreen, Card, Field, accountStyles, useErrorText } from '@/account/ui';
@@ -35,6 +36,9 @@ function ProfileForm({ user }: { user: UserMe }) {
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
+  // Hozirgina tanlangan rasm: server tayyorlab berguncha shu ko'rinadi.
+  const [preview, setPreview] = useState<string | null>(null);
+  const avatar = user.avatarUrl ?? preview;
 
   const save = async () => {
     const v = name.trim();
@@ -64,8 +68,15 @@ function ProfileForm({ user }: { user: UserMe }) {
     setUploading(true);
     try {
       const assetId = await uploadImage(r.file, 'avatar');
-      useAuth.setState({ user: await profileApi.setAvatar(assetId) });
+      const saved = await profileApi.setAvatar(assetId);
+      setPreview(r.file.uri);
+      useAuth.setState({ user: saved });
       toast({ message: t('profile.avatarSaved'), tone: 'success' });
+      if (!saved.avatarUrl)
+        void waitForImage(api.me.get, (u) => u.avatarUrl).then((me) => {
+          // Kutish davomida hisobdan chiqilgan yoki almashgan bo'lsa tegilmaydi.
+          if (me && useAuth.getState().user?.id === me.id) useAuth.setState({ user: me });
+        });
     } catch (e) {
       toast({ message: errorText(e), tone: 'error' });
     } finally {
@@ -75,6 +86,7 @@ function ProfileForm({ user }: { user: UserMe }) {
 
   const removeAvatar = async () => {
     try {
+      setPreview(null);
       useAuth.setState({ user: await profileApi.setAvatar(null) });
       toast({ message: t('profile.avatarRemoved') });
     } catch (e) {
@@ -87,8 +99,8 @@ function ProfileForm({ user }: { user: UserMe }) {
     <AccountScreen title={t('profile.edit')}>
       <Card>
         <View style={styles.avatarRow}>
-          {user.avatarUrl ? (
-            <Cover uri={user.avatarUrl} size={88} round label={user.displayName} />
+          {avatar ? (
+            <Cover uri={avatar} size={88} round label={user.displayName} />
           ) : (
             <View style={styles.avatar}>
               <Text variant="title" color={colors.onAccent} maxFontSizeMultiplier={1}>
@@ -106,7 +118,7 @@ function ProfileForm({ user }: { user: UserMe }) {
               onPress={() => void changeAvatar()}
               testID="change-avatar"
             />
-            {user.avatarUrl ? (
+            {avatar ? (
               <Button
                 title={t('profile.removeAvatar')}
                 kind="ghost"

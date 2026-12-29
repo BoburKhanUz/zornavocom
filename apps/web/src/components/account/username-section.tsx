@@ -13,6 +13,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import { useEffect, useId, useState, type FormEvent } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useErrorMessage } from '@/components/auth/auth-form';
+import { Section } from '@/components/settings/controls';
 import { Button, buttonClass } from '@/components/ui/button';
 import { api } from '@/lib/api';
 import { isApiError } from '@/lib/api/errors';
@@ -46,7 +47,7 @@ export function UsernameSection() {
   const qc = useQueryClient();
   const user = useAuth((s) => s.user);
   const setUser = useAuth((s) => s.setUser);
-  const ids = { input: useId(), hint: useId(), status: useId(), title: useId() };
+  const ids = { input: useId(), hint: useId(), status: useId() };
   const status = useQuery({
     queryKey: ['me', 'username'],
     queryFn: () => api.usernames.status(),
@@ -144,16 +145,12 @@ export function UsernameSection() {
   })();
 
   return (
-    <section
-      aria-labelledby={ids.title}
-      className="rounded-2xl border border-white/[0.06] bg-surface p-5 md:p-6"
-      data-testid="username-section"
+    <Section
+      title={t('title')}
+      hint={current || status.isLoading ? undefined : t('notSet')}
+      testId="username-section"
     >
-      <h2 id={ids.title} className="mb-1 text-lg font-bold">
-        {t('title')}
-      </h2>
-      <p className="mb-4 text-sm text-fg-3">{current ? null : t('notSet')}</p>
-      <form onSubmit={save} className="space-y-3" noValidate>
+      <form onSubmit={save} className="space-y-2 py-5" noValidate>
         <label htmlFor={ids.input} className="sr-only">
           {t('label')}
         </label>
@@ -181,20 +178,20 @@ export function UsernameSection() {
                     check.result.reason !== 'current')
                 }
                 onChange={(e) => setValue(e.target.value)}
-                className="h-12 w-full rounded-xl border border-white/10 bg-white/[0.04] pl-10 pr-4 text-base outline-none focus:border-accent disabled:opacity-60"
+                className="h-11 w-full rounded-xl border border-white/10 bg-white/[0.04] pl-10 pr-4 text-base outline-none focus:border-accent disabled:opacity-60"
               />
             </div>
             {/* Holat — maydon ostida (mobilda tugmadan oldin) */}
             <p
               id={ids.status}
               aria-live="polite"
-              className={`flex min-h-5 items-center gap-1.5 text-sm ${hint?.tone ?? ''}`}
+              className={`flex items-center empty:hidden gap-1.5 text-sm ${hint?.tone ?? ''}`}
             >
               {hint?.icon}
               {hint?.text}
             </p>
           </div>
-          {!locked && (
+          {!locked && (saving || (normalized && normalized !== current)) && (
             <Button type="submit" loading={saving} disabled={!canSave}>
               {t('save')}
             </Button>
@@ -219,8 +216,8 @@ export function UsernameSection() {
         )}
       </form>
       {link && (
-        <div className="mt-4 flex flex-wrap items-center gap-2 rounded-xl bg-white/[0.03] px-4 py-3 text-sm">
-          <span className="text-fg-3">{t('profileLink')}:</span>
+        <div className="flex items-center gap-2 py-3 text-sm">
+          <span className="shrink-0 text-fg-2">{t('profileLink')}</span>
           <span className="min-w-0 truncate font-medium" dir="ltr">
             zornavo.com{link}
           </span>
@@ -245,6 +242,6 @@ export function UsernameSection() {
           </span>
         </div>
       )}
-    </section>
+    </Section>
   );
 }

@@ -1,6 +1,7 @@
 'use client';
 
 import { ChevronLeft, LogOut, Search, Settings, User } from 'lucide-react';
+import { Avatar } from '@/components/account/avatar';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
@@ -59,11 +60,6 @@ function AccountMenu() {
     };
   }, [open]);
 
-  // Faqat harf bilan boshlanadigan ism uchun bosh harf; telefon raqam kabi ismlarda ikonka
-  const initials = user.displayName
-    .replace(/[^\p{L}]/gu, '')
-    .slice(0, 1)
-    .toUpperCase();
   return (
     <div ref={ref} className="relative">
       <button
@@ -74,9 +70,7 @@ function AccountMenu() {
         onClick={() => setOpen((v) => !v)}
         className="flex size-11 items-center justify-center rounded-full bg-black/40 p-1 transition hover:scale-105 hover:bg-black/60"
       >
-        <span className="flex size-8 items-center justify-center rounded-full bg-gradient-to-br from-accent to-accent-deep text-sm font-bold text-on-accent">
-          {initials || <User className="size-4" aria-hidden />}
-        </span>
+        <Avatar name={user.displayName} url={user.avatarUrl} size={32} />
       </button>
       {open && (
         <div
