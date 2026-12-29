@@ -8,6 +8,7 @@ import { Cover } from '@/components/ui/Cover';
 import { AiBadge } from '@/components/ui/AiBadge';
 import { ExplicitBadge } from '@/components/ui/ExplicitBadge';
 import { Text } from '@/components/ui/Text';
+import { useTrack } from '@/api/hooks';
 import { useTrackLike } from '@/components/player/useTrackLike';
 import { reportHref } from '@/account/api';
 import { useAccountT } from '@/account/i18n';
@@ -67,6 +68,8 @@ export function TrackActions({
   const oqimOn = useFlag('listener.oqim');
   const oqimAccess = useOqimAccess();
   const waveAccess = useWaveAccess();
+  const lyricsOn = useFlag('listener.lyrics');
+  const hasLyrics = Boolean(useTrack(track.id).data?.lyrics) && lyricsOn;
   const ps = playerStore.getState();
   const openSheet = useSheet((s) => s.open);
   const { quality } = useEffectiveQuality();
@@ -230,11 +233,13 @@ export function TrackActions({
           onPress={() => go(`/album/${track.album!.id}`)}
         />
       ) : null}
-      <SheetRow
-        icon="document-text-outline"
-        label={t('trackMenu.viewLyrics')}
-        onPress={() => go(`/track/${track.id}`)}
-      />
+      {hasLyrics ? (
+        <SheetRow
+          icon="document-text-outline"
+          label={t('trackMenu.viewLyrics')}
+          onPress={() => go(`/track/${track.id}`)}
+        />
+      ) : null}
       <SheetRow
         icon="chatbubbles-outline"
         label={st('comments')}

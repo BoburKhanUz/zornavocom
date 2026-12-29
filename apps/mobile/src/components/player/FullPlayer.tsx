@@ -329,8 +329,7 @@ export function FullPlayer() {
 
             <View style={styles.secondary}>
               <LyricsButton
-                enabled={lyricsOn}
-                hasLyrics={Boolean(lyrics)}
+                visible={Boolean(lyrics)}
                 color={ON_TINT}
                 onPress={() => goTo(`/track/${track.id}`)}
               />

@@ -1,7 +1,7 @@
 'use client';
 
 import { useQuery } from '@tanstack/react-query';
-import { ListPlus, MicVocal, MoreHorizontal } from 'lucide-react';
+import { ListPlus, MoreHorizontal } from 'lucide-react';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { useLocale, useTranslations } from 'next-intl';
@@ -21,7 +21,7 @@ import { HeartButton } from '@/components/ui/heart-button';
 import { PlayButton } from '@/components/ui/play-button';
 import { SectionHeader } from '@/components/ui/shelf';
 import { HeroSkeleton, Skel } from '@/components/ui/skeletons';
-import { EmptyState, ErrorState } from '@/components/ui/states';
+import { ErrorState } from '@/components/ui/states';
 import { Tabs, tabPanelProps } from '@/components/ui/tabs';
 import { useDominantColor } from '@/hooks/use-dominant-color';
 import { useLike } from '@/hooks/use-library';
@@ -105,8 +105,6 @@ export function TrackView({ id }: { id: string }) {
   const tabBase = useId();
   const [selectedTab, setTab] = useState<'lyrics' | 'credits' | 'comments'>('lyrics');
   const lyricsOn = useFlag('listener.lyrics');
-  // `listener.lyrics` o'chiq bo'lsa matn yorlig'i yashiriladi — mualliflar ko'rsatiladi.
-  const tab = !lyricsOn && selectedTab === 'lyrics' ? 'credits' : selectedTab;
   // `/track/<id>#comments` (bildirishnoma: izohga javob) — izohlar yorlig'i ochiladi.
   useEffect(() => {
     if (location.hash === '#comments') setTab('comments');
@@ -115,6 +113,9 @@ export function TrackView({ id }: { id: string }) {
     queryKey: qk.track(id),
     queryFn: () => api.track(id),
   });
+  // Matn yo'q yoki `listener.lyrics` o'chiq bo'lsa yorliq yashiriladi — mualliflar ko'rsatiladi.
+  const lyrics = lyricsOn ? (data?.lyrics ?? null) : null;
+  const tab = !lyrics && selectedTab === 'lyrics' ? 'credits' : selectedTab;
   const color = useDominantColor(data?.coverUrl);
   usePageChrome(data?.title, data ? color : null);
 
@@ -195,7 +196,7 @@ export function TrackView({ id }: { id: string }) {
             value={tab}
             onChange={setTab}
             items={[
-              ...(lyricsOn ? [{ value: 'lyrics' as const, label: t('track.lyrics') }] : []),
+              ...(lyrics ? [{ value: 'lyrics' as const, label: t('track.lyrics') }] : []),
               { value: 'credits' as const, label: t('track.credits') },
               { value: 'comments' as const, label: t('social.comments') },
             ]}
@@ -204,22 +205,13 @@ export function TrackView({ id }: { id: string }) {
             <div {...tabPanelProps(tabBase, tab)} className="mt-6 outline-none">
               {tab === 'comments' ? (
                 <CommentsPanel trackId={data.id} />
-              ) : tab === 'lyrics' ? (
-                data.lyrics ? (
-                  <div
-                    className="max-w-2xl rounded-2xl p-5 md:p-8"
-                    style={{ background: `color-mix(in srgb, ${color} 30%, #121214)` }}
-                  >
-                    <LyricsView lyrics={data.lyrics} trackId={data.id} onPlayRequest={playThis} />
-                  </div>
-                ) : (
-                  <EmptyState
-                    icon={MicVocal}
-                    title={t('track.noLyrics')}
-                    description={t('track.noLyricsHint')}
-                    className="max-w-2xl rounded-2xl bg-surface"
-                  />
-                )
+              ) : lyrics ? (
+                <div
+                  className="max-w-2xl rounded-2xl p-5 md:p-8"
+                  style={{ background: `color-mix(in srgb, ${color} 30%, #121214)` }}
+                >
+                  <LyricsView lyrics={lyrics} trackId={data.id} onPlayRequest={playThis} />
+                </div>
               ) : null}
             </div>
           )}

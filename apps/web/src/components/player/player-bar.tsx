@@ -8,11 +8,12 @@ import { HeartButton } from '@/components/ui/heart-button';
 import { IconButton } from '@/components/ui/icon-button';
 import { PlayPauseIcon } from '@/components/ui/play-button';
 import { useLike } from '@/hooks/use-library';
+import { useMediaQuery } from '@/hooks/use-media-query';
+import { useTrackLyrics } from '@/hooks/use-track-lyrics';
 import { cn } from '@/lib/utils/cn';
 import { getPlayerStore, usePlayer } from '@/stores/player-instance';
 import { useUi } from '@/stores/ui';
 import type { TrackSummary } from '@zornavo/shared';
-import { useFlag } from '@/lib/listener-config';
 import { PlayerControls } from './controls';
 import { NowPlayingMeta } from './now-playing-meta';
 import { ProgressBar } from './progress-bar';
@@ -53,6 +54,12 @@ export function PlayerCover({
   );
 }
 
+/**
+ * Bir vaqtda faqat bitta `PlayerCover` turadi: ikki pleyer ham sahifada (biri CSS bilan yashirin), bir xil
+ * `layoutId` li ikki elementdan ko'rinib turganini motion shaffof qilib qo'yadi.
+ */
+const DESKTOP = '(min-width: 768px)';
+
 /** Desktop va planshet: pastdagi doimiy pleyer. */
 export function PlayerBar() {
   const t = useTranslations('player');
@@ -60,7 +67,8 @@ export function PlayerBar() {
   const queueOpen = useUi((s) => s.queueOpen);
   const fullOpen = useUi((s) => s.fullPlayerOpen);
   const fullView = useUi((s) => s.fullPlayerView);
-  const lyricsOn = useFlag('listener.lyrics');
+  const lyrics = useTrackLyrics(track?.id);
+  const desktop = useMediaQuery(DESKTOP);
   const { toggleQueue, setFullPlayer } = useUi.getState();
 
   return (
@@ -72,15 +80,16 @@ export function PlayerBar() {
       <div className="flex min-w-0 items-center gap-3">
         {track ? (
           <>
-            {!fullOpen && (
+            {!fullOpen && desktop ? (
               <PlayerCover
                 track={track}
                 className="size-14"
                 onClick={() => setFullPlayer(true, 'cover')}
                 label={t('expand')}
               />
+            ) : (
+              <div className="size-14 shrink-0" />
             )}
-            {fullOpen && <div className="size-14 shrink-0" />}
             <NowPlayingMeta track={track} />
             <LikeCurrent track={track} />
             <OqimTrackActions />
@@ -103,13 +112,12 @@ export function PlayerBar() {
 
       <div className="flex items-center justify-end gap-0.5">
         {track && <SleepTimerButton />}
-        {lyricsOn && (
+        {lyrics && (
           <IconButton
             label={t('lyrics')}
             size="sm"
             active={fullOpen && fullView === 'lyrics'}
             aria-pressed={fullOpen && fullView === 'lyrics'}
-            disabled={!track}
             onClick={() => setFullPlayer(!(fullOpen && fullView === 'lyrics'), 'lyrics')}
           >
             <MicVocal className="size-[18px]" aria-hidden />
@@ -147,6 +155,7 @@ export function MiniPlayer() {
   const isPlaying = usePlayer((s) => s.isPlaying);
   const pct = usePlayer((s) => (s.duration ? (s.position / s.duration) * 100 : 0));
   const fullOpen = useUi((s) => s.fullPlayerOpen);
+  const desktop = useMediaQuery(DESKTOP);
   if (!track) return null;
   const open = () => useUi.getState().setFullPlayer(true, 'cover');
   return (
@@ -156,7 +165,7 @@ export function MiniPlayer() {
         aria-label={t('nowPlaying')}
         className="relative flex h-[var(--mini-player-h)] items-center gap-3 overflow-hidden rounded-xl border border-white/[0.06] bg-elevated/95 pl-2 pr-1 shadow-pop backdrop-blur-xl"
       >
-        {!fullOpen ? (
+        {!fullOpen && !desktop ? (
           <PlayerCover
             track={track}
             className="size-11 rounded"

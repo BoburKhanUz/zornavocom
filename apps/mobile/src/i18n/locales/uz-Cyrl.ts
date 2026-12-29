@@ -169,7 +169,6 @@ const uzCyrl: LocaleResource = {
     sleepTimer: 'Уйқу таймери',
     elapsed: '{{elapsed}} / {{total}}',
     artistAvatar: 'Санъаткор: {{name}}',
-    noLyricsShort: 'Бу трекда қўшиқ матни йўқ',
     download: 'Юклаб олиш',
     downloading: 'Юкланмоқда: {{percent}}%',
     downloaded: 'Юклаб олинган — ўчириш',

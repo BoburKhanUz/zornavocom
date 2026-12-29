@@ -177,7 +177,6 @@ const ru: LocaleResource = {
     sleepTimer: 'Таймер сна',
     elapsed: '{{elapsed}} из {{total}}',
     artistAvatar: 'Исполнитель: {{name}}',
-    noLyricsShort: 'У этого трека нет текста',
     download: 'Скачать',
     downloading: 'Загрузка: {{percent}}%',
     downloaded: 'Скачано — удалить',

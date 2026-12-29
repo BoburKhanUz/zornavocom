@@ -173,7 +173,6 @@ const uzLatn = {
     sleepTimer: 'Uyqu taymeri',
     elapsed: '{{elapsed}} / {{total}}',
     artistAvatar: 'Sanʼatkor: {{name}}',
-    noLyricsShort: 'Bu trekda qoʻshiq matni yoʻq',
     download: 'Yuklab olish',
     downloading: 'Yuklanmoqda: {{percent}}%',
     downloaded: 'Yuklab olingan — oʻchirish',

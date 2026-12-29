@@ -172,7 +172,6 @@ const en: LocaleResource = {
     sleepTimer: 'Sleep timer',
     elapsed: '{{elapsed}} of {{total}}',
     artistAvatar: 'Artist: {{name}}',
-    noLyricsShort: 'No lyrics for this track',
     download: 'Download',
     downloading: 'Downloading: {{percent}}%',
     downloaded: 'Downloaded — remove',
