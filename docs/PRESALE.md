@@ -102,7 +102,7 @@ Bekor qilish (artist/admin) yoki premyera > `presale_auto_refund_delay_days` kec
 | `presale_velocity_per_hour` / `_per_device_per_hour` | 5 / 10 | Checkout urinishlari |
 | `presale_store_products` | `{ios:[],android:[]}` | Do'kon narx pog'onalari: `{productId, priceUzs}`. Admin formasida yo'q — `PUT /admin/settings/presale_store_products` orqali (JSON) |
 | `presale_fiscal` | — | Fiskal chek pozitsiyasi (IKPU, nom). Admin formasida yo'q, JSON orqali |
-| `stream_key_token_mode` | `presale` | `presale` — faqat premyeradan oldingi presale treklari; `all` — barcha treklar |
+| `stream_key_token_mode` | `presale` | `presale` — faqat premyeradan oldingi presale treklari; `all` — barcha treklar. Bu saytga tegishli: mobil ilova tokenni har bir trekda oladi (native pleyer kalitni boshqa yo'l bilan ola olmaydi) |
 | `stream_key_token_ttl_sec` | 300 | Kalit tokeni muddati |
 | `stream_key_rate_per_minute` | 30 | Foydalanuvchi × trek bo'yicha kalit so'rovlari |
 | `stream_presale_url_ttl_sec` | 120 | Presale playlist/segment imzosi muddati |

@@ -24,6 +24,7 @@ jest.mock('react-native-track-player', () => ({
   Capability: {},
   Event: {},
   State: {},
+  TrackType: { Default: 'default', Dash: 'dash', HLS: 'hls', SmoothStreaming: 'smoothstreaming' },
   RepeatMode: { Off: 0, Track: 1, Queue: 2 },
   AppKilledPlaybackBehavior: {},
 }));

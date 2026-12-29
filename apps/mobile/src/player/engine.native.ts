@@ -4,6 +4,7 @@ import TrackPlayer, {
   Event,
   RepeatMode as RntpRepeat,
   State,
+  TrackType,
   type Track,
 } from 'react-native-track-player';
 import { logger } from '@/lib/logger';
@@ -19,9 +20,13 @@ import type {
   RepeatMode,
 } from './types';
 
-const toRntp = (t: EngineTrack): Track => ({
+/** Navbat elementi → RNTP treki. */
+export const toRntp = (t: EngineTrack): Track => ({
   id: t.id,
   url: t.url,
+  // Android pleyeri (KotlinAudio) turini havoladan aniqlamaydi: `type` berilmasa HLS playlist oddiy fayl deb ochiladi
+  // va qo'shiq umuman ijro etilmaydi. iOS (AVPlayer) bu maydonga qaramaydi.
+  ...(/\.m3u8(?:[?#]|$)/i.test(t.url) ? { type: TrackType.HLS } : {}),
   // Shifrlangan HLS kaliti uchun qurilmaga bog'langan token (faqat https oqimlar; offline loopback'ga kerak emas).
   ...(/^https?:\/\//.test(t.url) ? { headers: keyHeadersFor(t.id) } : {}),
   title: t.title,

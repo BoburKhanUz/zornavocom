@@ -100,6 +100,37 @@ describe('HLS kalitlari', () => {
     expect(r.rawPayload.equals(raw)).toBe(true);
   });
 
+  it("mobil ilova: oddiy trek oqimi kalit tokeni bilan keladi va native pleyer kalitni bearer'siz oladi", async () => {
+    const device = 'qurilma-0001';
+    const variant = await prisma.mediaAsset.findFirstOrThrow({
+      where: { encryptionKeyId: publishedKeyId },
+    });
+    const track = await prisma.track.findFirstOrThrow({
+      where: { audioAssetId: variant.parentId! },
+    });
+    const s = await http({
+      method: 'GET',
+      url: `/tracks/${track.id}/stream`,
+      headers: { ...bearer(listener.at), 'x-device-id': device },
+    });
+    expect(s.statusCode).toBe(200);
+    const token = s.json().keyToken?.token as string;
+    expect(typeof token).toBe('string');
+    const key = (headers: Record<string, string>, id = publishedKeyId) =>
+      http({ method: 'GET', url: `/media/keys/${id}`, headers });
+    const ok = await key({ 'x-zn-key-token': token, 'x-device-id': device });
+    expect(ok.statusCode).toBe(200);
+    expect(ok.rawPayload.equals(raw)).toBe(true);
+    // Tokensiz, boshqa qurilmadan va boshqa trek uchun — berilmaydi.
+    expect((await key({ 'x-device-id': device })).statusCode).toBe(401);
+    expect((await key({ 'x-zn-key-token': token, 'x-device-id': 'boshqa-0002' })).statusCode).toBe(
+      401,
+    );
+    expect(
+      (await key({ 'x-zn-key-token': token, 'x-device-id': device }, draftKeyId)).statusCode,
+    ).not.toBe(200);
+  });
+
   it('tekshiruvdagi trek kaliti tinglovchiga va boshqa xodimga berilmaydi', async () => {
     expect(
       (

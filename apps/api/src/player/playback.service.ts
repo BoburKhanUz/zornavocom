@@ -224,8 +224,13 @@ export class PlaybackService {
           await this.settings.get('stream_presale_url_ttl_sec'),
         )
       : this.config.get('MEDIA_URL_TTL_SEC');
+    // Mobil ilova (bearer): native pleyer kalit so'roviga avtorizatsiya qo'sha olmaydi — unga har bir trek uchun qurilmaga
+    // bog'langan kalit tokeni kerak (`MediaService.tokenUser`), aks holda kalit 401 va qo'shiq ijro etilmaydi.
+    const nativeClient = user.via === 'bearer' && ctx.deviceInstallId !== null;
     const keyToken =
-      track.protected || (await this.settings.get('stream_key_token_mode')) === 'all'
+      track.protected ||
+      nativeClient ||
+      (await this.settings.get('stream_key_token_mode')) === 'all'
         ? await this.protection.issue(
             { sub: user.id, sid: user.sessionId, device: ctx.deviceInstallId },
             `t:${track.id}`,
