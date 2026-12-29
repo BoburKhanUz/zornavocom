@@ -32,3 +32,32 @@ tags: [layout, main]
     timeout: 5000
     optional: true
 - takeScreenshot: ${PROFILE}__track-actions
+# Telefonning "orqaga" tugmasi (Android): varaq → pleyer → albom → profil → bosh sahifa; ilovadan chiqib ketmaydi.
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - back
+      - extendedWaitUntil:
+          notVisible:
+            id: track-action-quality
+          timeout: 10000
+      - assertVisible:
+          id: full-player-more
+      - back
+      - extendedWaitUntil:
+          notVisible:
+            id: full-player-more
+          timeout: 10000
+      - assertVisible:
+          id: detail-play
+      - back
+      - extendedWaitUntil:
+          visible:
+            id: profile-card
+          timeout: 10000
+      - back
+      - extendedWaitUntil:
+          visible:
+            id: oqim-play
+          timeout: 10000

@@ -31,6 +31,16 @@ tags: [layout, smoke]
     timeout: 10000
 - waitForAnimationToEnd
 - takeScreenshot: ${PROFILE}__profile-guest
+# Android: boshqa bo'limdan "orqaga" — bosh sahifa (ilova yopilmaydi).
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - back
+      - extendedWaitUntil:
+          visible:
+            id: oqim-play
+          timeout: 10000
 - tapOn:
     id: tab-home
 - assertVisible:
