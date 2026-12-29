@@ -6,11 +6,13 @@ tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
 cd "$tmp"
 git init -q -b main
-c() { git -c user.name=t -c user.email=t@t -c commit.gpgsign=false commit -q --allow-empty -m "$1" && git rev-parse HEAD; }
+git config user.name t && git config user.email t@t && git config commit.gpgsign false
+c() { echo "$1" > "$1" && git add -A && git commit -q -m "$1" && git rev-parse HEAD; }
 m1="$(c m1)"
 git checkout -q -b pr
 a="$(c a)" b="$(c b)" d="$(c d)"
-git checkout -q main && m2="$(c m2)"
+# main: PR'ning birinchi commit'i birlashtirilgan (merge commit, yangi tarkibsiz), keyin yangi ish
+git checkout -q main && git merge -q --no-ff -m merge "$a" && mm="$(git rev-parse HEAD)" && m2="$(c m2)"
 fail=0
 check() { # <nom> <kutilgan> <main> <head> <yashil>...
   local name="$1" want="$2" main="$3" head="$4" got
@@ -20,6 +22,7 @@ check() { # <nom> <kutilgan> <main> <head> <yashil>...
 }
 check 'oxirgi yashil' "$b" "$m1" "$d" "$b" "$a"
 check 'yashil yoq' '' "$m1" "$d" ''
+check 'main uchi bosh merge commit' "$b" "$mm" "$d" "$b" "$a"
 check 'main oldinga ketgan' '' "$m2" "$d" "$b" "$a"
 check 'ajdod emas' "$a" "$m1" "$b" "$d" "$a"
 check 'uchning ozi hisobga olinmaydi' "$a" "$m1" "$b" "$b" "$a"
