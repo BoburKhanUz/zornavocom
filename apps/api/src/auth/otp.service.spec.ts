@@ -35,7 +35,7 @@ function fakePrisma() {
       count: async ({ where }: { where: { installId: string } }) =>
         where.installId === 'blocked-device-1' ? 1 : 0,
     },
-    user: { findUnique: async () => ({ locale: 'uz-Latn' }) },
+    user: { findFirst: async () => ({ locale: 'uz-Latn' }) },
     otpCode: {
       create: async ({ data }: { data: Partial<Row> }) => {
         const row = {
