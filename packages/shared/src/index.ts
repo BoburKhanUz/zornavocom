@@ -45,3 +45,4 @@ export * from './contracts/presale';
 export * from './contracts/app-promo';
 export * from './contracts/telegram-bot';
 export * from './zod-compat';
+export * from './contracts/sitemap';
