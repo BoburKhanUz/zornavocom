@@ -41,27 +41,21 @@ describe("to'lqin xabarlari", () => {
     );
   });
 
-  it('listener.oqim o\'chiq — bepul dvigatel taklifsiz; oqim — "To\'lqin boshlandi"', async () => {
+  it("listener.oqim o'chiq — bepul dvigatel taklifsiz; boshlangani pleyerda ko'rinadi, xabar chiqmaydi", async () => {
     mockRadio.start.mockResolvedValue('Albom');
     await startWaveWithToast(
       album,
       { authed: true, canPlay: false, canTune: false, enabled: false },
       nav(),
     );
-    expect(mockToast).toHaveBeenLastCalledWith({
-      message: 'fromTrackStarted:Albom',
-      tone: 'success',
-    });
+    expect(mockToast).not.toHaveBeenCalled();
     mockOqim.startFromSeed.mockResolvedValue({ count: 3 });
     await startWaveWithToast(
       album,
       { authed: true, canPlay: true, canTune: true, enabled: true },
       nav(),
     );
-    expect(mockToast).toHaveBeenLastCalledWith({
-      message: 'fromTrackStarted:Albom',
-      tone: 'success',
-    });
+    expect(mockToast).not.toHaveBeenCalled();
   });
 
   it("mehmon — kirish; bo'sh to'plam — xato xabari", async () => {

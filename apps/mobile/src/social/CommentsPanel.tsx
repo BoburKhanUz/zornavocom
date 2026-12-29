@@ -318,10 +318,7 @@ export function CommentsPanel({ trackId }: { trackId: string }) {
     onSuccess: (c) => {
       setText('');
       setReplyTo(null);
-      toast({
-        message: t(c.status === 'pending' ? 'commentPending' : 'commentPosted'),
-        tone: 'success',
-      });
+      if (c.status === 'pending') toast({ message: t('commentPending') });
       refresh(c.rootId);
     },
     onError: (e) => toast({ message: errorText(e, t('actionFailed')), tone: 'error' }),
@@ -329,7 +326,6 @@ export function CommentsPanel({ trackId }: { trackId: string }) {
   const remove = useMutation({
     mutationFn: (c: CommentView) => socialApi.comments.remove(c.id),
     onSuccess: (_r, c) => {
-      toast({ message: t('commentDeleted'), tone: 'success' });
       refresh(c.rootId);
     },
     onError: (e) => toast({ message: errorText(e, t('actionFailed')), tone: 'error' }),

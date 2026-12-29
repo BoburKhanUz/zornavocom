@@ -24,8 +24,6 @@ const accountUzCyrl: AccountStrings = {
     "apply": "Қўллаш",
     "uploading": "Юкланмоқда…",
     "saved": "Профил сақланди",
-    "avatarSaved": "Расм янгиланди",
-    "avatarRemoved": "Расм олиб ташланди",
     "save": "Сақлаш",
     "cancel": "Бекор қилиш"
   },

@@ -1,9 +1,7 @@
 import { router } from 'expo-router';
-import { i18n } from '@/i18n';
 import { useAuth } from '@/stores/auth';
 import { useAuthFlow } from '@/stores/authFlow';
 import { useGuestReturn } from '@/features/guestAccess';
-import { toast } from '@/stores/toast';
 import type { LoginResult } from '@/auth/flows';
 
 /** Kirish muvaffaqiyatli bo'lgach: ism so'rash yoki auth oqimini yopib, kutilayotgan amalni bajarish. */
@@ -19,11 +17,6 @@ export function completeLogin(res: Extract<LoginResult, { kind: 'ok' | 'mfa_requ
     return;
   }
   closeAuth();
-  if (res.user.displayName)
-    toast({
-      message: i18n.t('toast.welcome', { name: res.user.displayName.split(' ')[0] }),
-      tone: 'success',
-    });
 }
 
 /**

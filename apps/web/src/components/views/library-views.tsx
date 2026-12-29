@@ -270,7 +270,6 @@ export function HistoryView() {
     mutationFn: () => api.listener.clearHistory(),
     onSuccess: () => {
       qc.setQueryData(qk.history, []);
-      toast({ message: t('listener.history.cleared') });
     },
     onError: () => toast({ message: t('listener.history.clearFailed'), tone: 'error' }),
   });

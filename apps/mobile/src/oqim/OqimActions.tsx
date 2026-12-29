@@ -31,14 +31,7 @@ export function runOqimReject(
     kind === 'dislike' && trackId
       ? oqim.dislikeTrack(trackId).then(() => true)
       : oqim.rejectCurrent(kind);
-  void job.then(
-    () =>
-      toast({
-        message: oqimT(kind === 'dislike' ? 'dislikedToast' : 'lessToast'),
-        tone: 'success',
-      }),
-    () => toast({ message: oqimT('startError'), tone: 'error' }),
-  );
+  void job.catch(() => toast({ message: oqimT('startError'), tone: 'error' }));
 }
 
 /**

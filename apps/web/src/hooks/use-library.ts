@@ -62,13 +62,7 @@ export function useLike(track: TrackSummary) {
     }
     const next = !liked;
     mutation.mutate(next);
-    if (next) toast({ message: t('liked') });
-    else
-      toast({
-        message: t('unliked'),
-        action: { label: t('undo'), onClick: () => mutation.mutate(true) },
-      });
-  }, [authed, liked, mutation, t]);
+  }, [authed, liked, mutation]);
 
   return { liked, toggle };
 }
@@ -95,7 +89,6 @@ export function useAddToPlaylist() {
           p.id === playlist.id ? { ...p, trackCount: p.trackCount + trackIds.length } : p,
         ),
       );
-      toast({ message: t('addedToPlaylist', { playlist: playlist.title }) });
     },
     onError: () => toast({ message: t('error'), tone: 'error' }),
     onSettled: (_d, _e, { playlist }) => {
@@ -114,7 +107,6 @@ export function useCreatePlaylist() {
       if (trackId) await api.library.addToPlaylist(p.id, [trackId]);
       return p;
     },
-    onSuccess: (p) => toast({ message: t('playlistCreated', { name: p.title }) }),
     onError: () => toast({ message: t('error'), tone: 'error' }),
     onSettled: () => qc.invalidateQueries({ queryKey: qk.playlists }),
   });
@@ -167,15 +159,7 @@ export function useFollow(artist: ArtistSummary, initial?: boolean) {
     }
     const next = !following;
     mutation.mutate(next);
-    toast(
-      next
-        ? { message: t('followed', { name: artist.name }) }
-        : {
-            message: t('unfollowed', { name: artist.name }),
-            action: { label: t('undo'), onClick: () => mutation.mutate(true) },
-          },
-    );
-  }, [authed, following, mutation, t, artist.name]);
+  }, [authed, following, mutation]);
   return { following, toggle };
 }
 

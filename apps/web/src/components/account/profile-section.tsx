@@ -70,7 +70,6 @@ export function ProfileSection() {
       setUser(saved);
       setPreview(URL.createObjectURL(blob));
       setFile(null);
-      toast({ message: t('avatarSaved') });
       if (!saved.avatarUrl) void showWhenReady();
     } catch (err) {
       toast({ message: toMessage(err), tone: 'error' });
@@ -95,7 +94,6 @@ export function ProfileSection() {
     try {
       setPreview(null);
       setUser(await api.setAvatar(null));
-      toast({ message: t('avatarRemoved') });
     } catch (err) {
       toast({ message: toMessage(err), tone: 'error' });
     }

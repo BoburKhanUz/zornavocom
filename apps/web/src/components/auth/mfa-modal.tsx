@@ -3,7 +3,6 @@
 import { useTranslations } from 'next-intl';
 import { Modal } from '@/components/ui/modal';
 import { useAuth } from '@/stores/auth';
-import { toast } from '@/stores/toast';
 import { useUi } from '@/stores/ui';
 import { MfaChallenge } from './mfa-challenge';
 
@@ -24,9 +23,7 @@ export function MfaModal() {
       description={t('subtitle')}
     >
       <div className="mt-6">
-        <MfaChallenge
-          onDone={(s) => toast({ message: t('success', { name: s.user.displayName }) })}
-        />
+        <MfaChallenge />
       </div>
     </Modal>
   );

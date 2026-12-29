@@ -274,14 +274,9 @@ function SupporterBadgesCard() {
   const shown = useAuth((s) => supporterBadgesShown(s.user));
   const setShow = useAuth((s) => s.setShowSupporterBadges);
   // Kalit saqlash davomida ham bosiladi: store so'rovlarni ketma-ket yuboradi (faqat oxirgi tanlov), xatoda —
-  // server tasdiqlagan qiymatga qaytaradi. Xabar faqat yakuniy natija uchun (oraliq bosishlar jim).
+  // server tasdiqlagan qiymatga qaytaradi.
   const change = (v: boolean) => {
-    setShow(v)
-      .then((r) => {
-        if (r === 'saved' || r === 'unchanged')
-          toast({ message: t('privacy.saved'), tone: 'success' });
-      })
-      .catch(() => toast({ message: t('privacy.saveFailed'), tone: 'error' }));
+    setShow(v).catch(() => toast({ message: t('privacy.saveFailed'), tone: 'error' }));
   };
   return (
     <Card>

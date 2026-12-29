@@ -172,13 +172,9 @@ export default function PlaylistScreen() {
       t('common.cancel'),
       () => {
         // Tarix serverda ham o'chiriladi (barcha qurilmalarda) — shu sababli "bekor qilish" yo'q.
-        void clearServerHistory().then((ok) =>
-          toast(
-            ok
-              ? { message: t('toast.historyCleared') }
-              : { message: t('errors.generic'), tone: 'error' },
-          ),
-        );
+        void clearServerHistory().then((ok) => {
+          if (!ok) toast({ message: t('errors.generic'), tone: 'error' });
+        });
       },
     );
 

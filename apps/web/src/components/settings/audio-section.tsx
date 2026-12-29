@@ -62,7 +62,6 @@ export function AudioSection() {
     if (user)
       void api
         .updateMe({ audioQuality: q })
-        .then(() => toast({ message: t('saved') }))
         .catch(() => toast({ message: t('saveFailed'), tone: 'error' }));
   };
 

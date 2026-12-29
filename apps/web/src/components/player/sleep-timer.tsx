@@ -7,7 +7,6 @@ import { IconButton } from '@/components/ui/icon-button';
 import { cn } from '@/lib/utils/cn';
 import type { SleepTimerValue } from '@/stores/player';
 import { getPlayerStore, usePlayer } from '@/stores/player-instance';
-import { toast } from '@/stores/toast';
 
 export const SLEEP_OPTIONS = [5, 15, 30, 45, 60, 90] as const;
 
@@ -80,10 +79,6 @@ export function SleepTimerButton({
     getPlayerStore().getState().setSleepTimer(v);
     setOpen(false);
     btn.current?.focus();
-    toast({
-      message:
-        v === null ? t('cancelled') : v === 'track' ? t('setTrack') : t('set', { minutes: v }),
-    });
   };
 
   const label = endsAt

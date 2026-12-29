@@ -68,23 +68,13 @@ export function DownloadButton({
     useDownloads
       .getState()
       .toggle(track.id)
-      .then(
-        (r) =>
-          toast({
-            message:
-              r === 'downloaded'
-                ? t('downloads.done', { title: track.title })
-                : t('downloads.removed'),
-            tone: 'success',
-          }),
-        (e: unknown) => {
-          if (isApiError(e) && e.code === 'PREMIUM_REQUIRED') return onRequirePremium();
-          toast({
-            message: (isApiError(e) ? apiErrorText(e.code) : null) ?? t('downloads.failed'),
-            tone: 'error',
-          });
-        },
-      );
+      .catch((e: unknown) => {
+        if (isApiError(e) && e.code === 'PREMIUM_REQUIRED') return onRequirePremium();
+        toast({
+          message: (isApiError(e) ? apiErrorText(e.code) : null) ?? t('downloads.failed'),
+          tone: 'error',
+        });
+      });
   };
 
   return (

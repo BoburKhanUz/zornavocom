@@ -24,8 +24,6 @@ const accountEn: AccountStrings = {
     apply: 'Apply',
     uploading: 'Uploading…',
     saved: 'Profile saved',
-    avatarSaved: 'Photo updated',
-    avatarRemoved: 'Photo removed',
     save: 'Save',
     cancel: 'Cancel',
   },

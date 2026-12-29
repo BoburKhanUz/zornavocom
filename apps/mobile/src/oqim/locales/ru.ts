@@ -59,8 +59,6 @@ const ru: OqimTranslation = {
   getPremium: 'Оформить Premium',
   dislike: 'Не нравится',
   less: 'Реже в этом потоке',
-  dislikedToast: 'Этот трек больше не будет рекомендоваться',
-  lessToast: 'Таких треков станет меньше',
   offlineSource: 'Скачанное',
   offlineEmpty: 'Нет интернета, и скачанных песен тоже нет',
   offlineExpired: 'Чтобы слушать скачанное, один раз подключитесь к интернету',
@@ -72,7 +70,6 @@ const ru: OqimTranslation = {
   waveUpsell: 'С Premium волна изучает ваш вкус',
   fromTrackHint: 'Бесконечный поток похожих треков',
   fromTrackActive: 'Волна продолжается',
-  fromTrackStarted: 'Волна запущена: «{{title}}»',
   actionsLabel: 'Действия потока',
   palette: {
     default: 'Золотой поток',

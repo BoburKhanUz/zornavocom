@@ -107,7 +107,6 @@ export function useNotificationActions() {
       patchLists(qc, (n) => (n.id === target.id ? null : n));
       if (!target.read) qc.setQueryData<number>(qk.unreadCount, (c) => Math.max(0, (c ?? 1) - 1));
     },
-    onSuccess: () => toast({ message: t('deleted') }),
     onError,
   });
   return { markRead, markAllRead, remove };
@@ -139,7 +138,6 @@ export function useUpdateNotificationPreference() {
     },
     onSuccess: (items) => {
       qc.setQueryData(qk.notificationPrefs, items);
-      toast({ message: t('prefs.saved') });
     },
     onError: (_e, _v, ctx) => {
       if (ctx?.prev) qc.setQueryData(qk.notificationPrefs, ctx.prev);

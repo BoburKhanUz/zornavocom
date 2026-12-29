@@ -23,8 +23,6 @@ const accountUzLatn = {
     apply: 'Qoʻllash',
     uploading: 'Yuklanmoqda…',
     saved: 'Profil saqlandi',
-    avatarSaved: 'Rasm yangilandi',
-    avatarRemoved: 'Rasm olib tashlandi',
     save: 'Saqlash',
     cancel: 'Bekor qilish',
   },

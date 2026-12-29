@@ -22,6 +22,7 @@ import { getOfflineDownloads, useDownloads } from '@/lib/offline/downloads';
 import { useAuth } from '@/stores/auth';
 import { useLibrary } from '@/stores/library';
 import { usePlayerUi } from '@/stores/playerUi';
+import { haptics } from '@/lib/haptics';
 import { toast } from '@/stores/toast';
 import { colors, radius, noOutline } from '@/theme';
 import { useSocialT } from '@/social/i18n';
@@ -106,10 +107,10 @@ export function TrackActions({
   );
 
   if (mode === 'playlist') {
-    const pick = (id: string, title: string) => {
+    const pick = (id: string) => {
       addToPlaylist(id, track);
       onClose();
-      toast({ message: t('toast.addedToPlaylist', { playlist: title }), tone: 'success' });
+      haptics.success();
     };
     return (
       <ScrollView keyboardShouldPersistTaps="handled">
@@ -134,8 +135,7 @@ export function TrackActions({
             disabled={!name.trim()}
             onPress={() => {
               const pl = createPlaylist(name);
-              toast({ message: t('toast.playlistCreated', { title: pl.title }), tone: 'success' });
-              pick(pl.id, pl.title);
+              pick(pl.id);
             }}
           />
         </View>
@@ -145,7 +145,7 @@ export function TrackActions({
             icon="musical-notes-outline"
             label={p.title}
             hint={t('library.tracksCount', { count: p.trackIds.length })}
-            onPress={() => pick(p.id, p.title)}
+            onPress={() => pick(p.id)}
           />
         ))}
       </ScrollView>
@@ -205,17 +205,7 @@ export function TrackActions({
             useDownloads
               .getState()
               .toggle(track.id)
-              .then(
-                (r) =>
-                  toast({
-                    message:
-                      r === 'downloaded'
-                        ? t('downloads.done', { title: track.title })
-                        : t('downloads.removed'),
-                    tone: 'success',
-                  }),
-                () => toast({ message: t('downloads.failed'), tone: 'error' }),
-              );
+              .catch(() => toast({ message: t('downloads.failed'), tone: 'error' }));
           })}
         />
       ) : null}

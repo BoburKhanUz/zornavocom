@@ -59,8 +59,6 @@ const en: OqimTranslation = {
   getPremium: 'Get Premium',
   dislike: 'Not for me',
   less: 'Less like this in my stream',
-  dislikedToast: "We won't recommend this track again",
-  lessToast: "You'll hear fewer tracks like this",
   offlineSource: 'Downloads',
   offlineEmpty: 'You’re offline and have no downloaded songs',
   offlineExpired: 'Connect to the internet once to keep playing your downloads',
@@ -72,7 +70,6 @@ const en: OqimTranslation = {
   waveUpsell: 'With Premium, the wave learns your taste',
   fromTrackHint: 'An endless stream of similar tracks',
   fromTrackActive: 'Your wave is playing',
-  fromTrackStarted: 'Wave started: “{{title}}”',
   actionsLabel: 'Stream actions',
   palette: {
     default: 'Golden stream',

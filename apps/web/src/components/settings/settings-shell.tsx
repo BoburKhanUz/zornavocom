@@ -26,7 +26,6 @@ import { Button } from '@/components/ui/button';
 import { LOCALE_LABELS } from '@/i18n/config';
 import { cn } from '@/lib/utils/cn';
 import { useAuth } from '@/stores/auth';
-import { toast } from '@/stores/toast';
 import { useUi } from '@/stores/ui';
 
 type NavId =
@@ -71,11 +70,9 @@ const visibleGroups = (signedIn: boolean) =>
   GROUPS.map((g) => g.filter((e) => signedIn || !e.auth)).filter((g) => g.length > 0);
 
 function useLogout() {
-  const t = useTranslations('settings');
   const logout = useAuth((s) => s.logout);
   return async () => {
     await logout();
-    toast({ message: t('loggedOut') });
   };
 }
 

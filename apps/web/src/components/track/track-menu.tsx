@@ -107,9 +107,9 @@ function MenuBody({ track, onClose }: { track: TrackSummary; onClose(): void }) 
         });
         return;
       }
-      void (kind === 'dislike' ? dislikeTrack(track) : rejectCurrent('less_like_this'))
-        .then(() => toast({ message: kind === 'dislike' ? to('dislikedToast') : to('lessToast') }))
-        .catch(() => toast({ message: tt('error'), tone: 'error' }));
+      void (kind === 'dislike' ? dislikeTrack(track) : rejectCurrent('less_like_this')).catch(() =>
+        toast({ message: tt('error'), tone: 'error' }),
+      );
     });
 
   const go = (href: string) => {
@@ -170,7 +170,6 @@ function MenuBody({ track, onClose }: { track: TrackSummary; onClose(): void }) 
         icon={<ListStart />}
         onSelect={requireAuth(() => {
           getPlayerStore().getState().playNext(track);
-          toast({ message: tt('playingNext') });
           onClose();
         })}
       >
@@ -180,7 +179,6 @@ function MenuBody({ track, onClose }: { track: TrackSummary; onClose(): void }) 
         icon={<ListEnd />}
         onSelect={requireAuth(() => {
           getPlayerStore().getState().addToQueue(track);
-          toast({ message: tt('addedToQueue') });
           onClose();
         })}
       >

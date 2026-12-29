@@ -3,6 +3,7 @@ import { router } from 'expo-router';
 import { adController } from '@/ads';
 import { i18n } from '@/i18n';
 import { filterExplicit } from '@/lib/explicit';
+import { haptics } from '@/lib/haptics';
 import { logger } from '@/lib/logger';
 import { getOfflineStore } from '@/lib/offline';
 import { offlinePlaceholder } from '@/lib/offline/playbackWindow';
@@ -73,14 +74,14 @@ export async function addToQueue(track: TrackSummary) {
   if (!requireAuth(() => void addToQueue(track))) return;
   const [item] = await resolveUrls([track]);
   await playerStore.getState().addToQueue(item!);
-  toast({ message: i18n.t('toast.addedToQueue', { title: track.title }), tone: 'success' });
+  haptics.success();
 }
 
 export async function playNext(track: TrackSummary) {
   if (!requireAuth(() => void playNext(track))) return;
   const [item] = await resolveUrls([track]);
   await playerStore.getState().playNext(item!);
-  toast({ message: i18n.t('toast.playingNext', { title: track.title }), tone: 'success' });
+  haptics.success();
 }
 
 /** Limit tugasa xabarni `useSkipDeniedToast` (store `skipDenied`) ko'rsatadi — pleyer, mini-pleyer va qulf ekrani uchun bitta joy. */

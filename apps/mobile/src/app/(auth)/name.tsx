@@ -20,7 +20,6 @@ export default function NameScreen() {
     setBusy(true);
     try {
       await updateName(v);
-      toast({ message: t('toast.welcome', { name: v.split(' ')[0] }), tone: 'success' });
       closeAuth();
     } catch {
       toast({ message: t('errors.generic'), tone: 'error' });

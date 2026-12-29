@@ -59,8 +59,6 @@ const uzCyrl: OqimTranslation = {
   getPremium: 'Premium олиш',
   dislike: 'Ёқмади',
   less: 'Бу оқимда камроқ',
-  dislikedToast: 'Бу трек энди тавсия қилинмайди',
-  lessToast: 'Бундай треклар камроқ бўлади',
   offlineSource: 'Юклаб олинганлар',
   offlineEmpty: 'Интернет йўқ. Юклаб олинган қўшиқлар ҳам топилмади',
   offlineExpired: 'Юклаб олинганларни тинглаш учун бир марта интернетга уланинг',
@@ -72,7 +70,6 @@ const uzCyrl: OqimTranslation = {
   waveUpsell: 'Premium билан тўлқин сизни ўрганади',
   fromTrackHint: 'Шунга ўхшаш треклардан чексиз оқим',
   fromTrackActive: 'Тўлқин давом этмоқда',
-  fromTrackStarted: 'Тўлқин бошланди: «{{title}}»',
   actionsLabel: 'Тўлқин амаллари',
   palette: {
     default: 'Олтин оқим',

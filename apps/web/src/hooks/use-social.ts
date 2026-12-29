@@ -41,7 +41,6 @@ export function useSaveAlbum(album: AlbumSummary) {
       );
       return { prev };
     },
-    onSuccess: (_d, on) => toast({ message: on ? t('albumSaved') : t('albumRemoved') }),
     onError: (_e, _v, ctx) => {
       if (ctx?.prev) qc.setQueryData(sk.savedAlbums, ctx.prev);
       toast({ message: t('actionFailed'), tone: 'error' });
@@ -69,7 +68,6 @@ export function useFollowPlaylist(
     onMutate: (on) => {
       qc.setQueryData<PlaylistDetail>(queryKey, (old) => (old ? { ...old, followed: on } : old));
     },
-    onSuccess: (_d, on) => toast({ message: on ? t('playlistFollowed') : t('playlistUnfollowed') }),
     onError: (_e, on) => {
       qc.setQueryData<PlaylistDetail>(queryKey, (old) => (old ? { ...old, followed: !on } : old));
       toast({ message: t('actionFailed'), tone: 'error' });
