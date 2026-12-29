@@ -42,6 +42,7 @@ import {
   videoSummarySchema,
   videoViewResultSchema,
 } from '@zornavo/shared';
+import { accessLikelyExpired, markAccessIssued } from '@/lib/auth/session-cache';
 import { withAlbumCover } from '@/lib/utils/track-cover';
 import { z, type ZodType } from 'zod';
 import { notifyMfaRequired, shouldSignalMfa } from '../auth/mfa';
@@ -106,14 +107,26 @@ function notifyLoginRequired(): void {
   for (const l of loginRequiredListeners) l();
 }
 
+/** Bir necha oyna bir vaqtda yangilasa, ikkinchisi eski token bilan ketib sessiyani bekor qilardi — navbat bilan. */
+function withRefreshLock<T>(run: () => Promise<T>): Promise<T> {
+  const locks = typeof navigator === 'undefined' ? undefined : navigator.locks;
+  return locks ? (locks.request('zv-auth-refresh', run) as Promise<T>) : run();
+}
+
+/** Sessiya haqiqatan yo'q (qayta kirish kerak); tarmoq/server uzilishi bunga kirmaydi. */
+export const isSessionDenied = (e: unknown): boolean =>
+  e instanceof ApiError && (e.statusCode === 401 || e.statusCode === 403);
+
 /** CSRF tokeni sessiyaga bog'langan (API HMAC(sid)): klient uni yaratmaydi — cookie yoki auth javobidagi `csrfToken`. */
 export function rememberCsrfToken(json: unknown): void {
   if (
     json &&
     typeof json === 'object' &&
     typeof (json as { csrfToken?: unknown }).csrfToken === 'string'
-  )
+  ) {
     csrfFromResponse = (json as { csrfToken: string }).csrfToken;
+    markAccessIssued(); // csrfToken faqat yangi sessiya/token bilan birga keladi
+  }
 }
 
 export function authHeaders(method: string): Record<string, string> {
@@ -145,6 +158,7 @@ export function createHttpApi(baseUrl: string): ZornavoApi {
     body: unknown,
     extraHeaders?: Record<string, string>,
     idempotent?: boolean,
+    keepalive?: boolean,
   ) {
     const headers: Record<string, string> = {
       Accept: 'application/json',
@@ -162,6 +176,7 @@ export function createHttpApi(baseUrl: string): ZornavoApi {
             headers,
             credentials: 'include',
             cache: 'no-store',
+            keepalive,
             body: body === undefined ? undefined : JSON.stringify(body),
           }),
         { method, headers, idempotent },
@@ -172,11 +187,15 @@ export function createHttpApi(baseUrl: string): ZornavoApi {
   }
 
   function refresh(): Promise<void> {
-    refreshing ??= raw('/auth/refresh', 'POST', {})
+    // keepalive: sahifa yopilsa ham yangi cookie saqlanadi (aks holda eski token qayta yuborilib, sessiya bekor bo'ladi).
+    refreshing ??= withRefreshLock(() =>
+      raw('/auth/refresh', 'POST', {}, undefined, undefined, true),
+    )
       .then(async (res) => {
         const json: unknown = await res.json().catch(() => null);
         if (!res.ok) throw ApiError.from(json, res.status);
         rememberCsrfToken(json);
+        markAccessIssued();
       })
       .finally(() => {
         refreshing = null;
@@ -186,11 +205,16 @@ export function createHttpApi(baseUrl: string): ZornavoApi {
 
   async function request<T = void>(path: string, opts: RequestOptions<T> = {}): Promise<T> {
     const method = opts.method ?? 'GET';
+    // Token muddati o'tgani ma'lum bo'lsa avval yangilanadi: 401 → refresh → qayta so'rov o'rniga ikki so'rov.
+    if (!opts.noRefresh && accessLikelyExpired())
+      await refresh().catch((e) => isSessionDenied(e) && markAccessIssued(null));
     let res = await raw(path, method, opts.body, opts.headers, opts.idempotent);
     if (res.status === 401 && !opts.noRefresh) {
       try {
         await refresh();
-      } catch {
+      } catch (e) {
+        // Server yoki tarmoq uzilgan: sessiya tirik bo'lishi mumkin — "kirmagan" deb hisoblanmaydi.
+        if (!isSessionDenied(e)) throw e;
         throw ApiError.from(await res.json().catch(() => null), 401);
       }
       res = await raw(path, method, opts.body, opts.headers, opts.idempotent);
