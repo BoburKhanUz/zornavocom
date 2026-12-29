@@ -278,7 +278,7 @@ export const en: DeepStrings<StudioMessages> = {
       celebration: 'Celebration',
     },
     isrc: 'ISRC',
-    isrcHint: "Leave empty if you don't have one — we'll assign it",
+    isrcHint: 'Leave empty if there is no code',
     noTracks: 'Upload at least one track',
     trackN: 'Track {n}',
     removeTrack: 'Remove track',
@@ -376,6 +376,9 @@ export const en: DeepStrings<StudioMessages> = {
     preview: 'App preview',
     verified: 'Verified',
     saved: 'Profile saved',
+    sentForReview: 'Saved. Your name and images will be visible to listeners after review',
+    pendingReview:
+      'Your new name or images are under review. Listeners will see them once approved.',
     noPermission:
       "Your label hasn't given you permission to edit the profile. Contact your label manager to make changes.",
     monthlyListeners: 'monthly listeners',

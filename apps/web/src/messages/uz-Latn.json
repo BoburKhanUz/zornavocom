@@ -277,7 +277,6 @@
     "content": "Kontent",
     "explicit": "18+ kontentni yashirish",
     "explicitHint": "“E” belgili qoʻshiqlar roʻyxatlarda koʻrinmaydi va ijro etilmaydi",
-    "privacy": "Maxfiylik",
     "supporterBadges": "Qoʻllab-quvvatlovchi nishonlarini profilda koʻrsatish",
     "supporterBadgesHint": "Erta tinglashda sotib olgan relizlaringiz nishoni (#N) ommaviy profilingizda koʻrinadi. Oʻchirsangiz, faqat oʻzingiz koʻrasiz.",
     "audio": "Tinglash",
@@ -297,8 +296,6 @@
     },
     "premium": "Premium",
     "soon": "Tez orada",
-    "account": "Hisob",
-    "signedInAs": "{name} sifatida kirdingiz",
     "logout": "Hisobdan chiqish",
     "loggedOut": "Hisobdan chiqdingiz",
     "shortcuts": "Klaviatura yorliqlari",
@@ -338,7 +335,9 @@
       "emailInvalid": "Yangi email va joriy parolni kiriting",
       "emailChangeSent": "{email} manziliga tasdiqlash havolasi yuborildi",
       "needsTotp": "Ikki bosqichli tekshiruv yoqilgan: bu amal uchun ilovadagi kod kerak",
-      "justNow": "hozirgina"
+      "justNow": "hozirgina",
+      "devices": "Qurilmalar",
+      "credentials": "Parol va email"
     },
     "loginMethods": {
       "title": "Kirish usullari",
@@ -413,7 +412,22 @@
       "rock": "Rok",
       "electronic": "Elektron",
       "acoustic": "Akustik"
-    }
+    },
+    "nav": {
+      "profile": "Profil",
+      "subscription": "Obuna",
+      "notifications": "Bildirishnomalar",
+      "playback": "Tinglash",
+      "language": "Til",
+      "shortcuts": "Klaviatura",
+      "security": "Xavfsizlik",
+      "privacy": "Maxfiylik va maʼlumotlar",
+      "support": "Yordam"
+    },
+    "editProfile": "Profilni tahrirlash",
+    "guestHint": "Profil, bildirishnomalar va xavfsizlik sozlamalari hisobga kirgach ochiladi.",
+    "sound": "Ovoz va ijro",
+    "publicProfile": "Ommaviy profil"
   },
   "auth": {
     "title": "ZoʻrNavoga xush kelibsiz",

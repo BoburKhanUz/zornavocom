@@ -871,11 +871,6 @@ const T = {
     'Токен подключения неверен или истёк',
     'The enrolment token is invalid or has expired',
   ],
-  MFA_ENROLMENT_TOKEN_REQUIRED: [
-    '2FA ni yoqish uchun administrator bergan token kerak',
-    'Для включения 2FA нужен токен от администратора',
-    'You need a token from an administrator to enable 2FA',
-  ],
   MFA_ENROLMENT_UNAVAILABLE: [
     'Hozir token berib bo‘lmadi. Keyinroq urinib ko‘ring',
     'Сейчас не удалось выдать токен. Попробуйте позже',
@@ -889,11 +884,6 @@ const T = {
   MFA_NOT_ENABLED: ['2FA yoqilmagan', '2FA не включена', '2FA is not enabled'],
   MFA_NOT_ENROLLED: ['2FA sozlanmagan', '2FA не настроена', '2FA is not set up'],
   MFA_REQUIRED: ['2FA kodini tasdiqlang', 'Подтвердите код 2FA', 'Please confirm your 2FA code'],
-  MFA_REQUIRED_FOR_STAFF: [
-    'Xodimlar uchun 2FA majburiy',
-    'Для сотрудников 2FA обязательна',
-    '2FA is required for staff',
-  ],
   MFA_SETUP_NOT_STARTED: [
     'Sozlash muddati tugadi — qaytadan boshlang',
     'Время настройки истекло — начните заново',
@@ -989,6 +979,16 @@ const T = {
     'Juda ko‘p noto‘g‘ri urinish. Keyinroq qayta urinib ko‘ring',
     'Слишком много неверных попыток. Попробуйте позже',
     'Too many incorrect attempts. Please try again later',
+  ],
+  ARTIST_HAS_OWNER: [
+    'Bu sahifa boshqa hisobga biriktirilgan',
+    'Эта страница уже привязана к аккаунту',
+    'This page is already linked to an account',
+  ],
+  FEATURED_IS_PRIMARY: [
+    'Asosiy sanʼatkorni ishtirokchi qilib qoʻshib boʻlmaydi',
+    'Основного артиста нельзя добавить как участника',
+    'The main artist cannot be added as a featured artist',
   ],
   ARTIST_EXISTS: [
     'Bu nomli artist katalogda bor. Uni roʻyxatdan tanlang',

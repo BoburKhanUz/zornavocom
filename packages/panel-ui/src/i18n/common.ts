@@ -245,6 +245,10 @@ export const commonUz = {
     mfaOff: '2FA yoqilmagan — zaxira kodlar 2FA yoqilganda beriladi',
   },
   stepUp: {
+    descriptionPassword: 'Bu muhim amal. Davom etish uchun admin panel parolingizni kiriting.',
+    password: 'Parol',
+    passwordFailed: 'Parol notoʻgʻri',
+    mockHintPassword: 'Namuna rejim: istalgan parol',
     title: 'Shaxsingizni tasdiqlang',
     description:
       'Bu muhim amal. Davom etish uchun autentifikator ilovasidagi 6 xonali kodni kiriting.',
@@ -518,6 +522,10 @@ export const commonRu: DeepStrings<CommonMessages> = {
     mfaOff: '2FA не включена — резервные коды выдаются при включении 2FA',
   },
   stepUp: {
+    descriptionPassword: 'Это важное действие. Для продолжения введите пароль от админ-панели.',
+    password: 'Пароль',
+    passwordFailed: 'Неверный пароль',
+    mockHintPassword: 'Демо-режим: любой пароль',
     title: 'Подтвердите личность',
     description:
       'Это важное действие. Для продолжения введите 6-значный код из приложения-аутентификатора.',
@@ -789,6 +797,10 @@ export const commonEn: DeepStrings<CommonMessages> = {
     mfaOff: '2FA is off — recovery codes are issued when 2FA is turned on',
   },
   stepUp: {
+    descriptionPassword: 'This is a sensitive action. Enter your admin password to continue.',
+    password: 'Password',
+    passwordFailed: 'Wrong password',
+    mockHintPassword: 'Sample mode: any password',
     title: 'Confirm it’s you',
     description:
       'This is a sensitive action. Enter the 6-digit code from your authenticator app to continue.',

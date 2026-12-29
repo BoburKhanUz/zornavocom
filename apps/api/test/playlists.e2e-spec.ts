@@ -416,7 +416,15 @@ describe('Pleylistlar', () => {
         payload: { assetId: mine.id },
       })
     ).json();
-    expect(ok.coverUrl).toContain(`u/${owner.id}/c.jpg`);
+    expect(ok.coverUrl).toBeNull(); // hali qayta ishlanmagan: yopiq bucket kaliti havola sifatida berilmaydi
+    await prisma.mediaAsset.update({
+      where: { id: mine.id },
+      data: { status: 'ready', storageKey: `img/${mine.id}/1/display.jpg` },
+    });
+    expect(
+      (await http({ method: 'GET', url: `/playlists/${p.id}`, headers: owner.headers })).json()
+        .coverUrl,
+    ).toContain(`img/${mine.id}/1/display.jpg`);
     expect(
       (
         await http({ method: 'DELETE', url: `/playlists/${p.id}/cover`, headers: owner.headers })

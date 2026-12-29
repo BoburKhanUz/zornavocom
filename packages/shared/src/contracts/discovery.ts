@@ -250,7 +250,7 @@ export const homeSectionConfigJsonSchema = z
     /** Janr bo'yicha filtr (trending/new_releases). */
     genreId: uuid.optional(),
     chartPeriod: z.enum(CHART_PERIODS).optional(),
-    /** hero_banner/custom: featured_items.slot (default: hero_banner → 'hero', premieres → 'premiere'). */
+    /** hero_banner/custom: featured_items.slot (default: hero_banner → 'hero' va admin bannerlari 'banner', premieres → 'premiere'). */
     slot: z.string().max(32).optional(),
     link: z.string().max(500).optional(),
   })

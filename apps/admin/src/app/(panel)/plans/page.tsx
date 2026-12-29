@@ -1,16 +1,15 @@
 'use client';
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Gift, Plus, Users } from 'lucide-react';
-import { promoCodeSchema, type Plan, type PromoCode } from '@zornavo/shared';
+import { Gift, Pencil, Plus, Users } from 'lucide-react';
+import { LOCALES, PLAN_CODES, type Plan, type PromoCode } from '@zornavo/shared';
 import {
   Badge,
   Button,
   Card,
   CardBody,
   CardHeader,
-  Dialog,
-  DialogContent,
+  DateInput,
   Field,
   Input,
   PageHeader,
@@ -20,27 +19,36 @@ import {
   formatDate,
   formatNumber,
   toast,
+  todayIn,
   useStepUp,
 } from '@zornavo/panel-ui';
 import { useT } from '@/lib/i18n';
-import { getApi } from '@/lib/api';
-import { useResource, useUpdateRow } from '@/lib/hooks';
+import { getApi, isMockMode } from '@/lib/api';
+import {
+  changedFields,
+  intIn,
+  isEmptyPatch,
+  planForm,
+  planPatch,
+  planValid,
+  promoForm,
+  promoPayload,
+} from '@/lib/edit-forms';
+import { useInvalidate, useResource, useUpdateRow } from '@/lib/hooks';
+import { CheckGroup, EditButton, FormDialog, LocalizedTitles } from '@/components/edit-form';
 import { useSession } from '@/components/session';
 import { ResourceTable } from '@/components/resource-table';
 import { opsApi } from '@/lib/api-ext/ops';
 import { errorText } from '@/lib/api-ext/error-text';
 
-function PlanCard({ plan }: { plan: Plan }) {
+function PlanCard({ plan, onEdit }: { plan: Plan; onEdit?: () => void }) {
   const { t, locale } = useT();
   const upd = useUpdateRow('plans');
-  const [price, setPrice] = useState(String(plan.prices[0]?.amountUzs ?? 0));
-  const [trial, setTrial] = useState(String(plan.trialDays));
-  const dirty = price !== String(plan.prices[0]?.amountUzs) || trial !== String(plan.trialDays);
-  const valid = /^\d+$/.test(price) && /^\d+$/.test(trial) && Number(trial) <= 90;
+  const name = plan.name[locale] || t(`plans.names.${plan.code}`);
   return (
-    <Card>
+    <Card className="flex flex-col">
       <CardHeader
-        title={t(`plans.names.${plan.code as 'duo'}`)}
+        title={name}
         description={
           <span className="inline-flex items-center gap-1">
             <Users className="size-3.5" /> {t('plans.members', { count: plan.maxMembers })}
@@ -49,7 +57,7 @@ function PlanCard({ plan }: { plan: Plan }) {
         action={
           <Switch
             checked={plan.active}
-            aria-label={`${plan.name[locale]}: ${t('plans.active')}`}
+            aria-label={`${name}: ${t('plans.active')}`}
             onCheckedChange={(v) =>
               upd(
                 plan.code,
@@ -64,48 +72,205 @@ function PlanCard({ plan }: { plan: Plan }) {
           />
         }
       />
-      <CardBody className="flex flex-col gap-3">
-        <p className="text-3xl font-bold tabular text-fg">
-          {formatNumber(Number(price) || 0, locale)}{' '}
-          <span className="text-sm font-normal text-fg-subtle">{t('plans.perMonth')}</span>
-        </p>
-        <div className="grid grid-cols-2 gap-3">
-          <Field label={t('plans.price')}>
-            <Input
-              inputMode="numeric"
-              value={price}
-              onChange={(e) => setPrice(e.target.value.replace(/\D/g, ''))}
-            />
-          </Field>
-          <Field label={t('plans.trialDays')} error={Number(trial) > 90 ? '≤ 90' : undefined}>
-            <Input
-              inputMode="numeric"
-              value={trial}
-              onChange={(e) => setTrial(e.target.value.replace(/\D/g, ''))}
-            />
-          </Field>
-        </div>
-        <Button
-          variant="secondary"
-          disabled={!dirty || !valid}
-          onClick={() =>
-            upd(
-              plan.code,
-              {
-                trialDays: Number(trial),
-                prices: [
-                  { period: 'month', amountUzs: Number(price) },
-                  { period: 'year', amountUzs: Number(price) * 10 },
-                ],
-              },
-              { message: t('plans.savedPlan') },
-            )
-          }
-        >
-          {t('common.save')}
-        </Button>
+      <CardBody className="flex flex-1 flex-col gap-3">
+        <dl className="grid flex-1 content-start gap-2 text-sm">
+          {plan.prices.map((p) => (
+            <div key={p.period} className="flex items-baseline justify-between gap-3">
+              <dt className="text-fg-subtle">{t(`xEdit.plans.periods.${p.period}`)}</dt>
+              <dd className="text-lg font-bold tabular text-fg">
+                {t('xEdit.plans.sum', { amount: formatNumber(p.amountUzs, locale) })}
+              </dd>
+            </div>
+          ))}
+          <div className="flex items-baseline justify-between gap-3">
+            <dt className="text-fg-subtle">{t('plans.trialDays')}</dt>
+            <dd className="tabular text-fg">{plan.trialDays}</dd>
+          </div>
+        </dl>
+        {onEdit && (
+          <Button variant="secondary" aria-label={`${t('common.edit')}: ${name}`} onClick={onEdit}>
+            <Pencil /> {t('common.edit')}
+          </Button>
+        )}
       </CardBody>
     </Card>
+  );
+}
+
+function PlanDialog({ plan, onClose }: { plan: Plan; onClose: () => void }) {
+  const { t, locale } = useT();
+  const invalidate = useInvalidate();
+  const [f, setF] = useState(() => planForm(plan));
+  const digits = (v: string) => v.replace(/\D/g, '');
+  const save = async () => {
+    const patch = planPatch(plan, f);
+    if (isEmptyPatch(patch)) return;
+    // Namuna rejimida narxlar ro'yxati almashtiriladi, serverda esa davr bo'yicha birlashtiriladi.
+    const prices =
+      isMockMode() && patch.prices
+        ? plan.prices.map((p) => patch.prices!.find((x) => x.period === p.period) ?? p)
+        : patch.prices;
+    await getApi().update('plans', plan.code, { ...patch, ...(prices ? { prices } : {}) });
+    toast.success(t('plans.savedPlan'));
+    await invalidate('plans');
+  };
+  return (
+    <FormDialog
+      title={t('xEdit.plans.edit', { name: plan.name[locale] })}
+      valid={planValid(f)}
+      onSave={save}
+      onClose={onClose}
+    >
+      <LocalizedTitles
+        label={t('cols.name')}
+        title={f.name}
+        locales={[...LOCALES]}
+        maxLength={80}
+        onTitle={(name) => setF({ ...f, name })}
+      />
+      <div className="grid gap-4 sm:grid-cols-2">
+        {f.prices.map((p) => (
+          <Field
+            key={p.period}
+            label={t(`xEdit.plans.price.${p.period}`)}
+            error={
+              !intIn(p.amount, 0, 100_000_000)
+                ? t('xEdit.range', { min: 0, max: formatNumber(100_000_000, locale) })
+                : undefined
+            }
+          >
+            <Input
+              inputMode="numeric"
+              value={p.amount}
+              onChange={(e) =>
+                setF({
+                  ...f,
+                  prices: f.prices.map((x) =>
+                    x.period === p.period ? { ...x, amount: digits(e.target.value) } : x,
+                  ),
+                })
+              }
+            />
+          </Field>
+        ))}
+        <Field
+          label={t('xEdit.plans.maxMembers')}
+          error={!intIn(f.maxMembers, 1, 6) ? t('xEdit.range', { min: 1, max: 6 }) : undefined}
+        >
+          <Input
+            inputMode="numeric"
+            value={f.maxMembers}
+            onChange={(e) => setF({ ...f, maxMembers: digits(e.target.value) })}
+          />
+        </Field>
+        <Field
+          label={t('plans.trialDays')}
+          error={!intIn(f.trialDays, 0, 90) ? t('xEdit.range', { min: 0, max: 90 }) : undefined}
+        >
+          <Input
+            inputMode="numeric"
+            value={f.trialDays}
+            onChange={(e) => setF({ ...f, trialDays: digits(e.target.value) })}
+          />
+        </Field>
+      </div>
+    </FormDialog>
+  );
+}
+
+function PromoDialog({ row, onClose }: { row: PromoCode | null; onClose: () => void }) {
+  const { t } = useT();
+  const invalidate = useInvalidate();
+  const [initial] = useState(() => promoForm(row));
+  const [f, setF] = useState(initial);
+  const codeOk = !!row || /^[A-Z0-9_-]{4,24}$/.test(f.code);
+  const discountOk = intIn(f.discount, 1, 100);
+  const used = row?.redemptions ?? 0;
+  const maxOk = !f.max || Number(f.max) >= Math.max(1, used);
+  const save = async () => {
+    if (row) {
+      const patch = changedFields(promoPayload(initial), promoPayload(f));
+      if (isEmptyPatch(patch)) return;
+      await getApi().update('promoCodes', row.code, patch);
+    } else {
+      await getApi().create('promoCodes', {
+        code: f.code,
+        ...promoPayload(f),
+        redemptions: 0,
+        active: true,
+      });
+    }
+    toast.success(t(row ? 'common.saved' : 'common.created'));
+    await invalidate('promoCodes');
+  };
+  const planCodes = PLAN_CODES.filter((c) => c !== 'free' || initial.plans.includes(c));
+  return (
+    <FormDialog
+      title={row ? t('xEdit.promo.edit', { code: row.code }) : t('plans.newPromo')}
+      isNew={!row}
+      valid={codeOk && discountOk && maxOk}
+      onSave={save}
+      onClose={onClose}
+    >
+      {!row && (
+        <Field
+          label={t('cols.code')}
+          hint="A–Z, 0–9, _ -"
+          error={f.code && !codeOk ? t('validation.invalid') : undefined}
+        >
+          <Input
+            className="font-mono uppercase"
+            value={f.code}
+            maxLength={24}
+            autoComplete="off"
+            onChange={(e) => setF({ ...f, code: e.target.value.toUpperCase() })}
+          />
+        </Field>
+      )}
+      <CheckGroup
+        legend={t('xEdit.promo.plans')}
+        hint={t('xEdit.promo.plansHint')}
+        options={planCodes.map((c) => ({ value: c, label: t(`plans.names.${c}`) }))}
+        value={f.plans}
+        onChange={(plans) => setF({ ...f, plans })}
+      />
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field
+          label={`${t('cols.discount')} (%)`}
+          error={!discountOk ? t('xEdit.range', { min: 1, max: 100 }) : undefined}
+        >
+          <Input
+            inputMode="numeric"
+            value={f.discount}
+            onChange={(e) => setF({ ...f, discount: e.target.value.replace(/\D/g, '') })}
+          />
+        </Field>
+        <Field
+          label={t('xEdit.promo.limit')}
+          optionalLabel={t('common.optional')}
+          hint={t('xEdit.promo.limitHint')}
+          error={!maxOk ? t('xEdit.promo.limitBelowUsed', { count: used }) : undefined}
+        >
+          <Input
+            inputMode="numeric"
+            value={f.max}
+            onChange={(e) => setF({ ...f, max: e.target.value.replace(/\D/g, '').slice(0, 9) })}
+          />
+        </Field>
+        <Field
+          className="sm:col-span-2"
+          label={t('xEdit.promo.expires')}
+          optionalLabel={t('common.optional')}
+          hint={t('xEdit.promo.expiresHint')}
+        >
+          <DateInput
+            value={f.expires}
+            min={todayIn()}
+            onChange={(v) => setF({ ...f, expires: v })}
+          />
+        </Field>
+      </div>
+    </FormDialog>
   );
 }
 
@@ -118,17 +283,9 @@ export default function PlansPage() {
   const plans = useResource('plans');
   const settings = useQuery({ queryKey: ['settings'], queryFn: () => api.settings() });
   const updPromo = useUpdateRow('promoCodes');
-  const [open, setOpen] = useState(false);
-  const [promo, setPromo] = useState({ code: '', discount: '20', max: '' });
-  const parsed = promoCodeSchema.safeParse({
-    code: promo.code,
-    discountPercent: Number(promo.discount),
-    plans: ['individual', 'duo', 'family', 'student'],
-    maxRedemptions: promo.max ? Number(promo.max) : null,
-    redemptions: 0,
-    expiresAt: null,
-    active: true,
-  });
+  const manage = can('plans.manage');
+  const [plan, setPlan] = useState<Plan | null>(null);
+  const [promo, setPromo] = useState<PromoCode | 'new' | null>(null);
   const allFree = settings.data?.allFree ?? false;
   return (
     <>
@@ -168,7 +325,7 @@ export default function PlansPage() {
         {plans.isLoading &&
           Array.from({ length: 4 }, (_, i) => <Skeleton key={i} className="h-64 rounded-xl" />)}
         {plans.data?.map((p) => (
-          <PlanCard key={p.code} plan={p} />
+          <PlanCard key={p.code} plan={p} onEdit={manage ? () => setPlan(p) : undefined} />
         ))}
       </div>
       <h2 className="mb-3 mt-8 text-lg font-semibold text-fg">{t('plans.promo')}</h2>
@@ -177,8 +334,8 @@ export default function PlansPage() {
         label={t('plans.promo')}
         searchText={(p) => p.code}
         toolbar={
-          can('plans.manage') && (
-            <Button size="sm" onClick={() => setOpen(true)}>
+          manage && (
+            <Button size="sm" onClick={() => setPromo('new')}>
               <Plus /> {t('plans.newPromo')}
             </Button>
           )
@@ -203,6 +360,7 @@ export default function PlansPage() {
             header: t('cols.plan'),
             cell: (p) => (
               <span className="flex flex-wrap gap-1">
+                {!p.plans.length && t('xEdit.promo.allPlans')}
                 {p.plans.map((x) => (
                   <Badge key={x}>{t(`plans.names.${x}`)}</Badge>
                 ))}
@@ -231,94 +389,34 @@ export default function PlansPage() {
           },
         ]}
         rowActions={(p: PromoCode) => (
-          <Switch
-            checked={p.active}
-            aria-label={`${p.code}: ${t('plans.active')}`}
-            onCheckedChange={(v) =>
-              updPromo(
-                p.code,
-                { active: v },
-                {
-                  message: t('common.updated'),
-                  undoLabel: t('common.undo'),
-                  before: { active: p.active },
-                },
-              )
-            }
-          />
+          <>
+            {manage && <EditButton name={p.code} onClick={() => setPromo(p)} />}
+            <Switch
+              checked={p.active}
+              aria-label={`${p.code}: ${t('plans.active')}`}
+              onCheckedChange={(v) =>
+                updPromo(
+                  p.code,
+                  { active: v },
+                  {
+                    message: t('common.updated'),
+                    undoLabel: t('common.undo'),
+                    before: { active: p.active },
+                  },
+                )
+              }
+            />
+          </>
         )}
       />
-      <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent
-          title={t('plans.newPromo')}
-          closeLabel={t('common.close')}
-          footer={
-            <>
-              <Button variant="secondary" onClick={() => setOpen(false)}>
-                {t('common.cancel')}
-              </Button>
-              <Button
-                disabled={!parsed.success}
-                onClick={async () => {
-                  if (!parsed.success) return;
-                  try {
-                    await api.create('promoCodes', parsed.data);
-                    await qc.invalidateQueries({ queryKey: ['res', 'promoCodes'] });
-                    setOpen(false);
-                    setPromo({ code: '', discount: '20', max: '' });
-                    toast.success(t('common.created'));
-                  } catch (e) {
-                    toast.error(errorText(e, t));
-                  }
-                }}
-              >
-                {t('common.create')}
-              </Button>
-            </>
-          }
-        >
-          <div className="grid gap-4 sm:grid-cols-3">
-            <Field
-              className="sm:col-span-3"
-              label={t('cols.code')}
-              hint="A–Z, 0–9, _ -"
-              error={
-                promo.code && !/^[A-Z0-9_-]{4,24}$/.test(promo.code)
-                  ? t('validation.invalid')
-                  : undefined
-              }
-            >
-              <Input
-                className="font-mono uppercase"
-                value={promo.code}
-                maxLength={24}
-                onChange={(e) => setPromo({ ...promo, code: e.target.value.toUpperCase() })}
-              />
-            </Field>
-            <Field label={`${t('cols.discount')} (%)`}>
-              <Input
-                inputMode="numeric"
-                value={promo.discount}
-                onChange={(e) =>
-                  setPromo({ ...promo, discount: e.target.value.replace(/\D/g, '') })
-                }
-              />
-            </Field>
-            <Field
-              className="sm:col-span-2"
-              label={t('cols.used')}
-              optionalLabel={t('common.optional')}
-            >
-              <Input
-                inputMode="numeric"
-                value={promo.max}
-                placeholder="∞"
-                onChange={(e) => setPromo({ ...promo, max: e.target.value.replace(/\D/g, '') })}
-              />
-            </Field>
-          </div>
-        </DialogContent>
-      </Dialog>
+      {plan && <PlanDialog key={plan.code} plan={plan} onClose={() => setPlan(null)} />}
+      {promo && (
+        <PromoDialog
+          key={promo === 'new' ? 'new' : promo.code}
+          row={promo === 'new' ? null : promo}
+          onClose={() => setPromo(null)}
+        />
+      )}
     </>
   );
 }

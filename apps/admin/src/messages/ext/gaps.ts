@@ -18,31 +18,15 @@ export const gapsUz = {
     chooseFile: 'Faylni tanlang',
     uploading: 'Yuklanmoqda…',
   },
-  secret: {
-    title: 'Bir martalik 2FA roʻyxatdan oʻtish kodi',
-    forUser: '{name} uchun',
-    done: 'Tayyor',
-    onceTitle: 'Bu kod faqat hozir koʻrsatiladi',
-    onceBody:
-      'Oynani yopganingizdan keyin kodni qayta koʻrib boʻlmaydi. Uni xodimga xavfsiz kanal orqali (shaxsan yoki shifrlangan messenjerda) yetkazing — e-pochta yoki ochiq chatga yozmang.',
-    copy: 'Nusxa olish',
-    copied: 'Nusxa olindi',
-    expires: 'Amal qilish muddati: {at}',
-    howTo:
-      'Xodim admin panelga kirib, ushbu kodni kiritadi va autentifikator ilovasini ulaydi. Muddat oʻtsa, yangi kod chiqaring.',
-    ack: 'Kodni saqladim va xodimga yetkazaman',
-  },
   staffMfa: {
-    issue: '2FA kodini chiqarish',
     reset: '2FA ni tiklash',
     resetTitle: 'Xodimning 2FAʼsini tiklash',
     resetSubmit: 'Tasdiqqa yuborish',
     resetWarning:
-      'Joriy autentifikator oʻchiriladi va xodimning barcha seanslari yakunlanadi. Amal ikkinchi admin tasdiqlagandan keyin bajariladi va yangi bir martalik kod beriladi.',
+      'Joriy autentifikator oʻchiriladi va xodimning barcha seanslari yakunlanadi. Amal ikkinchi admin tasdiqlagandan keyin bajariladi. Xodim keyin parol bilan kiradi va xohlasa 2FA ni qaytadan yoqadi.',
     reasonHint: 'Masalan: telefon yoʻqolgan, xodim shaxsini video qoʻngʻiroqda tasdiqladim',
-    resetSent: 'Tasdiqlangach, bir martalik kod tasdiqlagan adminga koʻrsatiladi',
-    inviteHint:
-      'Ikkinchi admin tasdiqlagach, unga bir martalik 2FA kodi koʻrsatiladi — uni yangi xodimga yetkazadi',
+    resetSent: 'Tasdiqlangach, xodim parol bilan kira oladi',
+    inviteHint: 'Ikkinchi admin tasdiqlagach, xodim parol bilan kira oladi',
   },
   review: {
     changesRequested: 'Oʻzgartirish soʻraldi',
@@ -105,12 +89,17 @@ export const gapsUz = {
   },
   media: {
     title: 'Video va ringtonlar',
-    subtitle: 'Klip, jonli ijro va ringtonlarni qoʻshish, nashr qilish va yashirish',
+    subtitle: 'Klip, jonli ijro va ringtonlarni qoʻshish, tahrirlash va yashirish',
     videos: 'Videolar',
     ringtones: 'Ringtonlar',
     published: 'Nashr qilindi',
     hidden: 'Yashirildi',
     addVideo: 'Video qoʻshish',
+    editVideo: 'Videoni tahrirlash',
+    editRingtone: 'Ringtonni tahrirlash',
+    fileFixed:
+      'Video faylning oʻzi almashtirilmaydi. Boshqa fayl kerak boʻlsa, yangi video qoʻshing va buni yashiring.',
+    recutNote: 'Boshlanishi yoki davomiyligi oʻzgarsa, fayl bir necha daqiqada qaytadan kesiladi.',
     status: { published: 'Nashr qilingan', draft: 'Qoralama', taken_down: 'Yashirilgan' },
     types: {
       music_video: 'Klip',
@@ -365,31 +354,15 @@ export const gapsRu: DeepStrings<typeof gapsUz> = {
     chooseFile: 'Выберите файл',
     uploading: 'Загрузка…',
   },
-  secret: {
-    title: 'Одноразовый код подключения 2FA',
-    forUser: 'Для: {name}',
-    done: 'Готово',
-    onceTitle: 'Код показывается только сейчас',
-    onceBody:
-      'После закрытия окна код нельзя будет посмотреть снова. Передайте его сотруднику по защищённому каналу (лично или в зашифрованном мессенджере) — не отправляйте по e-mail или в открытый чат.',
-    copy: 'Копировать',
-    copied: 'Скопировано',
-    expires: 'Действует до: {at}',
-    howTo:
-      'Сотрудник входит в админ-панель, вводит этот код и подключает приложение-аутентификатор. Если срок истёк, выпустите новый код.',
-    ack: 'Я сохранил код и передам его сотруднику',
-  },
   staffMfa: {
-    issue: 'Выпустить код 2FA',
     reset: 'Сбросить 2FA',
     resetTitle: 'Сброс 2FA сотрудника',
     resetSubmit: 'Отправить на подтверждение',
     resetWarning:
-      'Текущий аутентификатор будет отключён, все сеансы сотрудника завершены. Действие выполнится после подтверждения вторым администратором, будет выдан новый одноразовый код.',
+      'Текущий аутентификатор будет отключён, все сеансы сотрудника завершены. Действие выполнится после подтверждения вторым администратором. Затем сотрудник войдёт по паролю и при желании снова включит 2FA.',
     reasonHint: 'Например: потерян телефон, личность подтверждена по видеозвонку',
-    resetSent: 'После подтверждения одноразовый код увидит подтвердивший администратор',
-    inviteHint:
-      'После подтверждения второй администратор увидит одноразовый код 2FA и передаст его новому сотруднику',
+    resetSent: 'После подтверждения сотрудник сможет войти по паролю',
+    inviteHint: 'После подтверждения вторым администратором сотрудник сможет войти по паролю',
   },
   review: {
     changesRequested: 'Запрошены изменения',
@@ -458,6 +431,12 @@ export const gapsRu: DeepStrings<typeof gapsUz> = {
     published: 'Опубликовано',
     hidden: 'Скрыто',
     addVideo: 'Добавить видео',
+    editVideo: 'Изменить видео',
+    editRingtone: 'Изменить рингтон',
+    fileFixed:
+      'Сам видеофайл заменить нельзя. Если нужен другой файл, добавьте новое видео, а это скройте.',
+    recutNote:
+      'Если изменить начало или длительность, файл будет заново нарезан в течение нескольких минут.',
     status: { published: 'Опубликовано', draft: 'Черновик', taken_down: 'Скрыто' },
     types: {
       music_video: 'Клип',
@@ -717,31 +696,15 @@ export const gapsEn: DeepStrings<typeof gapsUz> = {
     chooseFile: 'Choose a file',
     uploading: 'Uploading…',
   },
-  secret: {
-    title: 'One-time 2FA enrolment code',
-    forUser: 'For {name}',
-    done: 'Done',
-    onceTitle: 'This code is shown only now',
-    onceBody:
-      "Once you close this window the code can't be shown again. Hand it to the staff member over a secure channel (in person or an encrypted messenger) — never by email or an open chat.",
-    copy: 'Copy',
-    copied: 'Copied',
-    expires: 'Valid until {at}',
-    howTo:
-      'The staff member signs in to the admin panel, enters this code and links an authenticator app. If it expires, issue a new code.',
-    ack: "I've saved the code and will hand it over",
-  },
   staffMfa: {
-    issue: 'Issue 2FA code',
     reset: 'Reset 2FA',
     resetTitle: "Reset staff member's 2FA",
     resetSubmit: 'Send for approval',
     resetWarning:
-      'The current authenticator is removed and all of their sessions are ended. This runs after a second admin approves it, and a new one-time code is issued.',
+      'The current authenticator is removed and all of their sessions are ended. This runs after a second admin approves it. They can then sign in with their password and turn 2FA back on if they wish.',
     reasonHint: 'E.g. lost phone; identity confirmed on a video call',
-    resetSent: 'Once approved, the one-time code is shown to the approving admin',
-    inviteHint:
-      'Once a second admin approves, they will see a one-time 2FA code to hand to the new staff member',
+    resetSent: 'Once approved, they can sign in with their password',
+    inviteHint: 'Once a second admin approves, they can sign in with their password',
   },
   review: {
     changesRequested: 'Changes requested',
@@ -810,6 +773,11 @@ export const gapsEn: DeepStrings<typeof gapsUz> = {
     published: 'Published',
     hidden: 'Hidden',
     addVideo: 'Add video',
+    editVideo: 'Edit video',
+    editRingtone: 'Edit ringtone',
+    fileFixed:
+      'The video file itself cannot be replaced. If you need another file, add a new video and hide this one.',
+    recutNote: 'If you change the start or length, the file is cut again within a few minutes.',
     status: { published: 'Published', draft: 'Draft', taken_down: 'Hidden' },
     types: {
       music_video: 'Music video',

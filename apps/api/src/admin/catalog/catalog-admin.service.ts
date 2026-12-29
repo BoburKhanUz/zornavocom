@@ -15,6 +15,9 @@ import {
   type videoPatchSchema,
 } from '@zornavo/shared';
 import type { z } from 'zod';
+import { socialLinksSchema, type AdminArtistDetail } from '@zornavo/shared';
+import { StudioUploadsService } from '../../studio/uploads/studio-uploads.service';
+import { maskPhone } from '../../common/security/mask.util';
 import { AuditService } from '../../audit/audit.service';
 import { Errors } from '../../common/errors/app-exception';
 import type { AuthUser } from '../../common/security/auth-user';
@@ -44,6 +47,7 @@ export class CatalogAdminService {
     private readonly permissions: PermissionService,
     private readonly jobs: JobQueueService,
     private readonly view: AdminViewHelper,
+    private readonly uploads: StudioUploadsService,
   ) {}
 
   // ------------------------------------------------------------------ artistlar
@@ -69,6 +73,11 @@ export class CatalogAdminService {
         monthlyListeners: true,
         followerCount: true,
         labelLinks: { where: { status: 'active' }, select: { label: { select: { name: true } } } },
+        members: {
+          where: { role: 'owner' },
+          take: 1,
+          select: { user: { select: { displayName: true } } },
+        },
         _count: { select: { trackArtists: true } },
       },
     });
@@ -85,17 +94,66 @@ export class CatalogAdminService {
       status: a.status === 'suspended' ? ('taken_down' as const) : ('published' as const),
       autoApprove: a.autoApprove,
       isClaimable: a.isClaimable,
+      account: a.members[0]?.user.displayName ?? null,
     }));
+  }
+
+  /** Tahrirlash sahifasi: profil va sahifa egasi (telefon maskalangan). */
+  async artistDetail(id: string): Promise<AdminArtistDetail> {
+    const file = { select: { bucket: true, storageKey: true, status: true } } as const;
+    const a = await this.prisma.artist.findFirst({
+      where: { id, deletedAt: null },
+      include: {
+        avatar: file,
+        banner: file,
+        members: {
+          where: { role: 'owner' },
+          orderBy: { createdAt: 'asc' },
+          take: 1,
+          include: { user: { select: { displayName: true, phone: true } } },
+        },
+        _count: { select: { trackArtists: true } },
+      },
+    });
+    if (!a) throw Errors.notFound('Artist topilmadi');
+    const socials = socialLinksSchema.safeParse(a.socialLinks ?? {});
+    const owner = a.members[0];
+    return {
+      id: a.id,
+      name: a.name,
+      slug: a.slug,
+      bio: a.bio ?? '',
+      city: a.city,
+      socials: socials.success ? socials.data : {},
+      avatarUrl: await this.uploads.previewUrl(a.avatar),
+      bannerUrl: await this.uploads.previewUrl(a.banner),
+      verified: Boolean(a.verifiedAt),
+      ai: a.isAi,
+      status: a.status === 'suspended' ? 'taken_down' : 'published',
+      tracks: a._count.trackArtists,
+      account: owner
+        ? {
+            userId: owner.userId,
+            name: owner.user.displayName,
+            phone: maskPhone(owner.user.phone) ?? '',
+            since: owner.createdAt.toISOString(),
+          }
+        : null,
+    };
   }
 
   async patchArtist(id: string, patch: ArtistPatch, user: AuthUser) {
     const before = await this.prisma.artist.findFirst({ where: { id, deletedAt: null } });
     if (!before) throw Errors.notFound('Artist topilmadi');
     if (patch.status !== undefined) await this.requireTakedown(user);
-    const data: Prisma.ArtistUpdateInput = {};
+    const data: Prisma.ArtistUncheckedUpdateInput = {};
     if (patch.name !== undefined) data.name = patch.name;
     if (patch.slug !== undefined) data.slug = patch.slug;
     if (patch.bio !== undefined) data.bio = patch.bio;
+    if (patch.city !== undefined) data.city = patch.city || null;
+    if (patch.socials !== undefined) data.socialLinks = patch.socials as Prisma.InputJsonValue;
+    if (patch.avatarUploadId) data.avatarAssetId = patch.avatarUploadId;
+    if (patch.bannerUploadId) data.bannerAssetId = patch.bannerUploadId;
     if (patch.ai !== undefined) data.isAi = patch.ai;
     if (patch.autoApprove !== undefined) data.autoApprove = patch.autoApprove;
     if (patch.isClaimable !== undefined) data.isClaimable = patch.isClaimable;
@@ -112,6 +170,11 @@ export class CatalogAdminService {
       async (tx) => {
         if (patch.slug && patch.slug !== before.slug)
           await this.redirect(tx, 'artist', before.slug, id);
+        const own = { type: 'artist', id };
+        if (patch.avatarUploadId)
+          await this.uploads.attachReadyImage(tx, user.id, patch.avatarUploadId, 'avatar', own);
+        if (patch.bannerUploadId)
+          await this.uploads.attachReadyImage(tx, user.id, patch.bannerUploadId, 'banner', own);
         await tx.artist.update({ where: { id }, data });
       },
     );
@@ -490,16 +553,26 @@ export class CatalogAdminService {
         viewCount: true,
         createdAt: true,
         trackId: true,
+        track: { select: { title: true } },
+        ownerArtistId: true,
         ownerArtist: { select: { name: true } },
+        ownerLabel: { select: { name: true } },
+        thumbnail: { select: { bucket: true, storageKey: true, status: true } },
       },
     });
-    return rows.map((v) => ({
-      ...v,
-      artist: v.ownerArtist?.name ?? '',
-      ownerArtist: undefined,
-      viewCount: num(v.viewCount),
-      createdAt: v.createdAt.toISOString(),
-    }));
+    return Promise.all(
+      rows.map(async ({ track, ownerArtist, ownerArtistId, ownerLabel, thumbnail, ...v }) => ({
+        ...v,
+        artist: ownerArtist?.name ?? ownerLabel?.name ?? '',
+        artistId: ownerArtistId,
+        trackTitle: track?.title ?? null,
+        thumbnailUrl:
+          (await this.uploads.previewUrl(thumbnail)) ??
+          (v.youtubeVideoId ? `https://i.ytimg.com/vi/${v.youtubeVideoId}/hqdefault.jpg` : null),
+        viewCount: num(v.viewCount),
+        createdAt: v.createdAt.toISOString(),
+      })),
+    );
   }
 
   /** Admin videosi: YouTube havolasi yoki yuklangan fayl (media_asset). Admin yaratgani darhol e'lon qilinishi mumkin. */
@@ -517,19 +590,8 @@ export class CatalogAdminService {
       }))
     )
       throw Errors.notFound('Trek topilmadi');
-    for (const assetId of [body.originalAssetId, body.thumbnailAssetId].filter(
-      Boolean,
-    ) as string[]) {
-      const a = await this.prisma.mediaAsset.findFirst({
-        where: {
-          id: assetId,
-          deletedAt: null,
-          status: { in: ['uploaded', 'processing', 'ready'] },
-        },
-        select: { id: true },
-      });
-      if (!a) throw Errors.badRequest('ASSET_NOT_READY', 'Fayl yuklanmagan', { assetId });
-    }
+    await this.requireAsset(body.originalAssetId);
+    await this.requireAsset(body.thumbnailAssetId);
     const youtubeVideoId = body.youtubeUrl ? parseYoutubeId(body.youtubeUrl) : null;
     const v = await this.prisma.video.create({
       data: {
@@ -575,13 +637,54 @@ export class CatalogAdminService {
     };
   }
 
+  private async requireAsset(assetId: string | null | undefined) {
+    if (!assetId) return;
+    const a = await this.prisma.mediaAsset.findFirst({
+      where: { id: assetId, deletedAt: null, status: { in: ['uploaded', 'processing', 'ready'] } },
+      select: { id: true },
+    });
+    if (!a) throw Errors.badRequest('ASSET_NOT_READY', 'Fayl yuklanmagan', { assetId });
+  }
+
   async patchVideo(id: string, body: z.infer<typeof videoPatchSchema>, user: AuthUser) {
     const before = await this.prisma.video.findFirst({ where: { id, deletedAt: null } });
     if (!before) throw Errors.notFound('Video topilmadi');
     const data: Prisma.VideoUncheckedUpdateInput = {};
     if (body.title !== undefined) data.title = body.title;
     if (body.explicit !== undefined) data.explicit = body.explicit;
-    if (body.trackId !== undefined) data.trackId = body.trackId;
+    if (body.type !== undefined) data.type = body.type;
+    if (body.trackId !== undefined) {
+      if (
+        body.trackId &&
+        !(await this.prisma.track.findFirst({
+          where: { id: body.trackId, deletedAt: null },
+          select: { id: true },
+        }))
+      )
+        throw Errors.notFound('Trek topilmadi');
+      data.trackId = body.trackId;
+    }
+    if (body.youtubeUrl !== undefined) {
+      if (before.source !== 'youtube')
+        throw Errors.badRequest('VALIDATION_ERROR', 'Bu video fayl sifatida yuklangan');
+      data.youtubeVideoId = parseYoutubeId(body.youtubeUrl);
+    }
+    if (body.thumbnailAssetId !== undefined) {
+      await this.requireAsset(body.thumbnailAssetId);
+      data.thumbnailAssetId = body.thumbnailAssetId;
+    }
+    const newArtist =
+      body.artistId !== undefined && body.artistId !== before.ownerArtistId ? body.artistId : null;
+    if (newArtist) {
+      if (before.rightsHolderType !== 'artist')
+        throw Errors.badRequest('VALIDATION_ERROR', "Leybl videosida sanʼatkor o'zgartirilmaydi");
+      const artist = await this.prisma.artist.findFirst({
+        where: { id: newArtist, deletedAt: null },
+        select: { id: true },
+      });
+      if (!artist) throw Errors.notFound('Artist topilmadi');
+      data.ownerArtistId = newArtist;
+    }
     if (body.status !== undefined) {
       if (body.status === 'published' && before.status === 'draft') data.status = 'published';
       else Object.assign(data, await this.statusChange(user, before, body.status));
@@ -593,7 +696,17 @@ export class CatalogAdminService {
       before as unknown as Record<string, unknown>,
       data as Record<string, unknown>,
       user,
-      (tx) => tx.video.update({ where: { id }, data }),
+      async (tx) => {
+        if (newArtist) {
+          await tx.videoArtist.deleteMany({
+            where: { videoId: id, OR: [{ role: 'primary' }, { artistId: newArtist }] },
+          });
+          await tx.videoArtist.create({
+            data: { videoId: id, artistId: newArtist, role: 'primary' },
+          });
+        }
+        await tx.video.update({ where: { id }, data });
+      },
     );
     // Qidiruv indeksi (W34): takedown — o'chirish, boshqasi — qayta o'qish (ko'rinmas bo'lsa indeksdan chiqadi).
     await this.jobs.searchIndex({
@@ -621,10 +734,17 @@ export class CatalogAdminService {
         durationMs: true,
         downloadCount: true,
         trackId: true,
+        track: { select: { title: true, durationMs: true } },
         artist: { select: { name: true } },
       },
     });
-    return rows.map((r) => ({ ...r, artist: r.artist?.name ?? '' }));
+    return rows.map(({ track, ...r }) => ({
+      ...r,
+      startMs: r.startMs ?? 0,
+      artist: r.artist?.name ?? '',
+      trackTitle: track?.title ?? null,
+      trackDurationMs: track?.durationMs ?? null,
+    }));
   }
 
   /** Ringtone trek bo'lagidan: worker `audio_ringtone` faylini kesib tayyorlaydi (status draft → published). */
@@ -658,10 +778,20 @@ export class CatalogAdminService {
   }
 
   async patchRingtone(id: string, body: z.infer<typeof ringtonePatchSchema>, user: AuthUser) {
-    const before = await this.prisma.ringtone.findFirst({ where: { id, deletedAt: null } });
-    if (!before) throw Errors.notFound('Ringtone topilmadi');
+    const row = await this.prisma.ringtone.findFirst({
+      where: { id, deletedAt: null },
+      include: { track: { select: { durationMs: true } } },
+    });
+    if (!row) throw Errors.notFound('Ringtone topilmadi');
+    const { track, ...before } = row;
     if (body.status === 'taken_down') await this.requireTakedown(user);
+    const startMs = body.startMs ?? before.startMs ?? 0;
+    const durationMs = body.durationMs ?? before.durationMs;
+    const recut = startMs !== (before.startMs ?? 0) || durationMs !== before.durationMs;
+    if (recut && track && startMs + durationMs > track.durationMs)
+      throw Errors.badRequest('RINGTONE_OUT_OF_RANGE', "Bo'lak trek davomiyligidan oshadi");
     const data = {
+      ...(recut ? { startMs, durationMs } : {}),
       ...(body.title !== undefined ? { title: body.title } : {}),
       ...(body.status !== undefined ? { status: body.status } : {}),
     };
@@ -671,7 +801,19 @@ export class CatalogAdminService {
       before as unknown as Record<string, unknown>,
       data,
       user,
-      (tx) => tx.ringtone.update({ where: { id }, data }),
+      async (tx) => {
+        // Eski kesmalar bekor: worker (dispatcher) yangi bo'lakni o'zi kesadi.
+        if (recut)
+          await tx.mediaAsset.updateMany({
+            where: {
+              kind: 'audio_ringtone',
+              deletedAt: null,
+              metadata: { path: ['ringtoneId'], equals: id },
+            },
+            data: { status: 'deleted', deletedAt: new Date() },
+          });
+        await tx.ringtone.update({ where: { id }, data });
+      },
     );
     return { id, ...data };
   }

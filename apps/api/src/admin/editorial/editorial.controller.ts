@@ -26,7 +26,11 @@ import {
 } from '@zornavo/shared';
 import { z } from 'zod';
 import { Audit } from '../../audit/audit.decorator';
-import { CurrentUser, RequirePermission, StepUp } from '../../common/decorators/auth.decorators';
+import {
+  CurrentUser,
+  RequirePermission,
+  RoutineStepUp,
+} from '../../common/decorators/auth.decorators';
 import {
   ApiZodBody,
   ApiZodQuery,
@@ -88,7 +92,7 @@ export class EditorialController {
 
   /** E'lon qilish — tinglovchilarga ko'rinadigan o'zgarish, shuning uchun step-up. */
   @RequirePermission('editorial.manage')
-  @StepUp(1800)
+  @RoutineStepUp(1800)
   @Post('home/publish')
   @HttpCode(200)
   @ApiZodBody(homePublishSchema)

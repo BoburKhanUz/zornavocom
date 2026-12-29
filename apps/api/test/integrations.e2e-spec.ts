@@ -160,7 +160,7 @@ describe('Integratsiyalar seyfi', () => {
       ).statusCode,
     ).toBe(403);
 
-    // grantsAll, lekin sessiya 2FA bilan tasdiqlanmagan.
+    // grantsAll, 2FA yoqilmagan: o'qiy oladi (qiymatlar yashirin), kalit yozish step-up'siz — rad (keyingi test).
     const login = await phoneLogin(nextPhone());
     await grantRole(login.user.id, { all: true });
     const at = (
@@ -171,8 +171,7 @@ describe('Integratsiyalar seyfi', () => {
       })
     ).json().tokens.accessToken;
     const noMfa = await http({ method: 'GET', url: '/admin/integrations', headers: bearer(at) });
-    expect(noMfa.statusCode).toBe(403);
-    expect(noMfa.json().code).toBe('MFA_REQUIRED');
+    expect(noMfa.statusCode).toBe(200);
   });
 
   it("step-up eskirgan bo'lsa yozish va tekshirish — 403 STEP_UP_REQUIRED; o'qish ishlaydi", async () => {

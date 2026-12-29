@@ -1,5 +1,4 @@
 'use client';
-import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Check, X } from 'lucide-react';
 import type { ApprovalRequest } from '@zornavo/shared';
@@ -24,7 +23,6 @@ import { ADMIN_ACCOUNTS } from '@/lib/mock-data';
 import { useSession } from '@/components/session';
 import { payoutRequestsApi } from '@/lib/api-ext/payout-requests';
 import { ResourceTable } from '@/components/resource-table';
-import { OneTimeSecretDialog, type OneTimeSecret } from '@/components/one-time-secret';
 
 export default function ApprovalsPage() {
   const { t, locale } = useT();
@@ -40,8 +38,6 @@ export default function ApprovalsPage() {
   });
   const bootstrapOwn = (r: ApprovalRequest) =>
     r.status === 'pending' && r.requestedBy === me.id && !!boot.data?.actions.includes(r.action);
-  // Bir martalik xodim 2FA tokeni (admins.create / staff.mfa_reset tasdig'i) — faqat komponent holatida.
-  const [secret, setSecret] = useState<OneTimeSecret | null>(null);
   const who = (id: string | null) =>
     id
       ? (admins.data?.find((a) => a.id === id)?.displayName ??
@@ -52,14 +48,12 @@ export default function ApprovalsPage() {
     if (!(await stepUp(r.action === 'royalties.approve' ? 'royalties.approve' : 'roles.change')))
       return;
     try {
-      const { enrolment, ...res } = await api.decideApproval(r.id, ok);
-      // Token keshga tushmaydi: ro'yxatga faqat so'rov holati yoziladi.
+      // 2FA ixtiyoriy — bir martalik yoqish tokeni kerak emas; keshga ham yozilmaydi.
+      const { enrolment: _token, ...res } = await api.decideApproval(r.id, ok);
       qc.setQueryData<ApprovalRequest[]>(['res', 'approvals'], (l) =>
         l?.map((x) => (x.id === res.id ? res : x)),
       );
       toast.success(ok ? t('approvals.approvedMsg') : t('approvals.rejectedMsg'));
-      if (enrolment)
-        setSecret({ subject: r.summary, token: enrolment.token, expiresAt: enrolment.expiresAt });
       if (ok && (r.action === 'admins.create' || r.action === 'staff.mfa_reset'))
         void qc.invalidateQueries({ queryKey: ['res', 'admins'] });
       if (ok && bootstrapOwn(r)) void qc.invalidateQueries({ queryKey: ['approval-bootstrap'] });
@@ -169,7 +163,6 @@ export default function ApprovalsPage() {
           ))
         }
       />
-      <OneTimeSecretDialog secret={secret} onClose={() => setSecret(null)} />
     </>
   );
 }

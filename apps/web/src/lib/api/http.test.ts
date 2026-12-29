@@ -234,6 +234,46 @@ describe('SEC2-N01: 2FA — global MFA_REQUIRED va /auth/mfa/verify', () => {
     createdAt: '2026-01-01T00:00:00Z',
   };
 
+  it("401 → refresh server xatosi: sessiya tugagan deb hisoblanmaydi; 401 bo'lsa — tugagan", async () => {
+    let refreshStatus = 500;
+    const seen: Array<[string, boolean | undefined]> = [];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string, init: RequestInit) => {
+        seen.push([url, init.keepalive]);
+        return new Response('{}', { status: url.endsWith('/auth/refresh') ? refreshStatus : 401 });
+      }),
+    );
+    const api = createHttpApi('https://api.test');
+    await expect(api.me()).rejects.toMatchObject({ statusCode: 500 });
+    expect(seen.at(-1)).toEqual(['https://api.test/auth/refresh', true]);
+    refreshStatus = 401;
+    await expect(api.me()).rejects.toMatchObject({ statusCode: 401 });
+  });
+
+  it("token muddati o'tgani ma'lum bo'lsa avval yangilanadi (ortiqcha 401 yo'q)", async () => {
+    localStorage.setItem('zn-session-at', String(Date.now() - 20 * 60_000));
+    document.cookie = `${AUTH_COOKIES.csrf}=tok123; path=/`;
+    const urls: string[] = [];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        urls.push(url);
+        return new Response('{}', { status: 200 });
+      }),
+    );
+    const api = createHttpApi('https://api.test');
+    await api.me().catch(() => undefined);
+    await api.me().catch(() => undefined);
+    expect(urls).toEqual([
+      'https://api.test/auth/refresh',
+      'https://api.test/me',
+      'https://api.test/me',
+    ]);
+    localStorage.clear();
+    document.cookie = `${AUTH_COOKIES.csrf}=; max-age=0; path=/`;
+  });
+
   it("403 MFA_REQUIRED → listener chaqiriladi; tasdiqdan keyin so'rov o'tadi", async () => {
     const { onMfaRequired } = await import('../auth/mfa');
     const seen: string[] = [];

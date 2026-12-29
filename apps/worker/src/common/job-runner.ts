@@ -2,7 +2,7 @@ import { Inject, Injectable, OnApplicationBootstrap, OnModuleDestroy } from '@ne
 import { UnrecoverableError, Worker, type Job } from 'bullmq';
 import type { Redis } from 'ioredis';
 import { randomBytes } from 'node:crypto';
-import { mkdir, mkdtemp, rm } from 'node:fs/promises';
+import { mkdir, mkdtemp, readdir, rm, stat } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { Logger } from 'pino';
 import {
@@ -43,6 +43,10 @@ export interface QueueProcessor {
 export const QUEUE_PROCESSORS = Symbol('QUEUE_PROCESSORS');
 
 /** Media navbatida vazifa uzoq davom etadi (ffmpeg): lock muddati katta, BullMQ uni avtomatik yangilaydi. */
+/** Bir sutkadan beri tegilmagan ish papkasi — uzilib qolgan vazifaniki (eng uzun vazifa ham bundan ancha qisqa). */
+const WORK_DIR_STALE_MS = 24 * 3600_000;
+const WORK_DIR_SWEEP_MS = 6 * 3600_000;
+
 const LOCK_DURATION_MS: Partial<Record<WorkerQueueName, number>> = {
   [QUEUES.mediaProcessing]: 5 * 60_000,
   [QUEUES.privacy]: 2 * 60_000,
@@ -57,6 +61,7 @@ export class JobRunner implements OnApplicationBootstrap, OnModuleDestroy {
   private readonly handlers = new Map<string, JobHandler>();
   private readonly workers: Worker[] = [];
   private readonly connections: Redis[] = [];
+  private sweepTimer: NodeJS.Timeout | null = null;
 
   constructor(
     @Inject(QUEUE_PROCESSORS) processors: QueueProcessor[],
@@ -85,6 +90,9 @@ export class JobRunner implements OnApplicationBootstrap, OnModuleDestroy {
   async onApplicationBootstrap(): Promise<void> {
     if (process.env.WORKER_DISABLE_CONSUMERS === 'true') return;
     await mkdir(this.config.get('WORK_DIR'), { recursive: true });
+    await this.sweepWorkDir();
+    this.sweepTimer = setInterval(() => void this.sweepWorkDir(), WORK_DIR_SWEEP_MS);
+    this.sweepTimer.unref();
     const enabled = this.config.get('WORKER_QUEUE_SET');
     for (const queue of enabled) {
       if (queue === QUEUES.deadLetter) continue; // DLQ'ni odam ko'rib chiqadi — iste'molchi yo'q
@@ -114,7 +122,29 @@ export class JobRunner implements OnApplicationBootstrap, OnModuleDestroy {
     }
   }
 
+  /**
+   * Vazifa papkasi odatda o'zi o'chadi (`process` → finally). Worker majburan to'xtatilsa (OOM, server o'chishi)
+   * papka diskda qoladi — bir sutkadan eskilari shu yerda yig'ishtiriladi, disk to'lib qolmasin.
+   */
+  async sweepWorkDir(now = Date.now()): Promise<number> {
+    const base = this.config.get('WORK_DIR');
+    let removed = 0;
+    for (const name of await readdir(base).catch(() => [] as string[])) {
+      if (!name.startsWith('zv-')) continue;
+      const path = join(base, name);
+      const info = await stat(path).catch(() => null);
+      if (!info?.isDirectory() || now - info.mtimeMs < WORK_DIR_STALE_MS) continue;
+      await rm(path, { recursive: true, force: true }).then(
+        () => removed++,
+        (err) => this.logger.warn({ path, err: errorMessage(err) }, "eski ish papkasi o'chmadi"),
+      );
+    }
+    if (removed) this.logger.info({ removed }, "eski ish papkalari o'chirildi");
+    return removed;
+  }
+
   async onModuleDestroy(): Promise<void> {
+    if (this.sweepTimer) clearInterval(this.sweepTimer);
     // Faol vazifalar tugashini kutadi (docker stop_grace_period); tugamaganlari stalled bo'lib qayta bajariladi.
     await Promise.all(this.workers.map((w) => w.close().catch(() => undefined)));
     await Promise.all(this.connections.map((c) => c.quit().catch(() => c.disconnect())));

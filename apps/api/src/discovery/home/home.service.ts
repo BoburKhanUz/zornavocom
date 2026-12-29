@@ -89,6 +89,18 @@ type SectionDef = {
   config: HomeSectionConfigJson;
 };
 
+/** `config` dagi muharrir maydonlari (buzilgan qiymat — sozlanmagan deb olinadi). */
+function editorConfig(config: unknown): {
+  locales?: string[];
+  order?: Record<string, number>;
+} {
+  const c = (config ?? {}) as { locales?: unknown; order?: unknown };
+  return {
+    locales: Array.isArray(c.locales) ? (c.locales as string[]) : undefined,
+    order: c.order && typeof c.order === 'object' ? (c.order as Record<string, number>) : undefined,
+  };
+}
+
 const defaultLayout = (t: HomeSectionType): HomeFeedSection['layout'] =>
   t === 'hero_banner'
     ? 'hero'
@@ -130,8 +142,17 @@ export class HomeService {
       },
       orderBy: [{ position: 'asc' }, { createdAt: 'asc' }],
     });
+    // Admin panel tillar ro'yxati va har til uchun tartibni `config` ichida saqlaydi (`EditorialService`).
+    const forLocale = all
+      .map((r) => ({ r, ...editorConfig(r.config) }))
+      .filter((x) => !x.locales?.length || x.locales.includes(viewer.locale))
+      .sort(
+        (a, b) =>
+          (a.order?.[viewer.locale] ?? a.r.position) - (b.order?.[viewer.locale] ?? b.r.position),
+      )
+      .map((x) => x.r);
     // Platforma: bo'sh (yoki NULL) — hammasi; aks holda faqat ko'rsatilgan platformalar (platforma noma'lum bo'lsa — ko'rsatilmaydi).
-    const rows = all.filter(
+    const rows = forLocale.filter(
       (r) =>
         !r.platforms?.length ||
         (viewer.platform !== undefined && r.platforms.includes(viewer.platform)),
@@ -291,9 +312,13 @@ export class HomeService {
     return rows.map((p) => this.read.toCollection(p, viewer.locale));
   }
 
-  private featuredWhere(slot: string, viewer: Viewer, now: Date): Prisma.FeaturedItemWhereInput {
+  private featuredWhere(
+    slot: string | string[],
+    viewer: Viewer,
+    now: Date,
+  ): Prisma.FeaturedItemWhereInput {
     return {
-      slot,
+      slot: typeof slot === 'string' ? slot : { in: slot },
       startsAt: { lte: now },
       AND: [
         { OR: [{ endsAt: null }, { endsAt: { gt: now } }] },
@@ -327,7 +352,7 @@ export class HomeService {
   }
 
   private async banners(
-    slot: string,
+    slot: string | string[],
     limit: number,
     viewer: Viewer,
     now: Date,
@@ -348,6 +373,10 @@ export class HomeService {
     const out: HomeItem[] = [];
     for (const r of rows) {
       if (out.length >= limit) break;
+      // Admin banneri qaysi tilda sarlavhaga ega bo'lsa, faqat o'sha tillarda ko'rinadi.
+      const titles = (r.titleI18n ?? {}) as Partial<Record<string, string>>;
+      if (r.slot === 'banner' && Object.values(titles).some(Boolean) && !titles[viewer.locale])
+        continue;
       // Maqsad ko'rinmasa (o'chirilgan, hududda yopiq, explicit) — banner ko'rsatilmaydi.
       let title: string | null = null;
       let fallbackImage: string | null = null;
@@ -402,7 +431,7 @@ export class HomeService {
     const c = def.config;
     switch (def.type) {
       case 'hero_banner':
-        return this.banners(c.slot ?? 'hero', limit, viewer, now);
+        return this.banners(c.slot ?? ['hero', 'banner'], limit, viewer, now);
       case 'premieres': {
         const rows = await this.prisma.featuredItem.findMany({
           where: {

@@ -75,7 +75,7 @@ o'chirishga yo'l qo'ymaydi.
 ### Rollar va admin vakolatlari (RBAC)
 
 - `user_roles.role` (`Role` enum): `listener`, `artist`, `label_member`, `staff`. `staff` — faqat admin panelga
-  kirish belgisi (2FA majburiy).
+  kirish belgisi (2FA ixtiyoriy).
 - Admin vakolatlari **faqat** `admin_roles` → `role_permissions` → `permissions` orqali
   (`admin_role_assignments`). Super admin — `admin_roles.grants_all = true` (seed: `super_admin`).
   Ruxsat kodlari — `packages/shared` `ADMIN_PERMISSIONS` (enums.ts; API, seed va admin UI uchun yagona ro'yxat); endpointlar `@RequirePermission('settings.manage')`.

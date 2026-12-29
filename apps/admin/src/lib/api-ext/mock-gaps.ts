@@ -73,6 +73,9 @@ export const mockGaps = (): GapsApi => {
       createdAt: ago(60 * 24 * 12),
       trackId: 'trk_1',
       artist: 'Shahzoda',
+      artistId: 'art_1',
+      trackTitle: 'Yor-yor',
+      thumbnailUrl: null,
     },
     {
       id: 'vid_2',
@@ -86,6 +89,9 @@ export const mockGaps = (): GapsApi => {
       createdAt: ago(60 * 5),
       trackId: null,
       artist: 'Guruh “Bahor”',
+      artistId: 'art_2',
+      trackTitle: null,
+      thumbnailUrl: null,
     },
     {
       id: 'vid_3',
@@ -99,6 +105,9 @@ export const mockGaps = (): GapsApi => {
       createdAt: ago(60 * 24 * 40),
       trackId: 'trk_7',
       artist: 'DJ Temur',
+      artistId: 'art_3',
+      trackTitle: 'Tun',
+      thumbnailUrl: null,
     },
   ];
   const ringtones: AdminRingtone[] = [
@@ -111,6 +120,8 @@ export const mockGaps = (): GapsApi => {
       downloadCount: 3120,
       trackId: 'trk_1',
       artist: 'Shahzoda',
+      trackTitle: 'Yor-yor',
+      trackDurationMs: 215_000,
     },
     {
       id: 'rt_2',
@@ -121,6 +132,8 @@ export const mockGaps = (): GapsApi => {
       downloadCount: 0,
       trackId: 'trk_3',
       artist: 'Sevara Nazarxon',
+      trackTitle: 'Sevgi',
+      trackDurationMs: 215_000,
     },
   ];
   const advertisers: AdvertiserView[] = [
@@ -389,13 +402,17 @@ export const mockGaps = (): GapsApi => {
         createdAt: nowIso(),
         trackId: b.trackId ?? null,
         artist: ART[Number(b.artistId.split('_')[1] ?? 1) - 1] ?? '—',
+        artistId: b.artistId,
+        trackTitle: null,
+        thumbnailUrl: null,
       };
       videos.unshift(v);
       return wait(v);
     },
     patchVideo: async (id, b) => {
       const v = videos.find((x) => x.id === id);
-      if (v) Object.assign(v, b);
+      const { youtubeUrl, thumbnailAssetId: _, ...rest } = b;
+      if (v) Object.assign(v, rest, youtubeUrl ? { youtubeVideoId: 'mock' } : {});
       return wait(v);
     },
     ringtones: async (q) =>
@@ -414,6 +431,8 @@ export const mockGaps = (): GapsApi => {
         downloadCount: 0,
         trackId: b.trackId,
         artist: '—',
+        trackTitle: null,
+        trackDurationMs: null,
       };
       ringtones.unshift(r);
       return wait(r);

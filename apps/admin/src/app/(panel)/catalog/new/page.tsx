@@ -48,6 +48,7 @@ interface TrackState {
   lyricist: string;
   explicit: boolean;
   ai: boolean;
+  featured: PickOption[];
   durationSec: number;
   uploadId: string | null;
   status: 'uploading' | 'done' | 'error';
@@ -141,6 +142,7 @@ function NewRelease({ onAnother }: { onAnother: () => void }) {
           lyricist: '',
           explicit: false,
           ai: false,
+          featured: [],
           durationSec: 0,
           uploadId: null,
           status: 'uploading',
@@ -219,6 +221,7 @@ function NewRelease({ onAnother }: { onAnother: () => void }) {
             isrc: x.isrc.trim() || undefined,
             durationSec: x.durationSec || undefined,
             audioUploadId: x.uploadId!,
+            featuredArtistIds: x.featured.length ? x.featured.map((f) => f.id) : undefined,
             credits: [
               ...(x.composer.trim()
                 ? [{ role: 'composer' as const, name: x.composer.trim() }]
@@ -333,6 +336,7 @@ function NewRelease({ onAnother }: { onAnother: () => void }) {
                       onChange={(p) => patchTrack(x.key, p)}
                       onMove={(d) => setTracks((l) => moveItem(l, i, d))}
                       errors={{ title: show(err.title), isrc: err.isrc }}
+                      mainArtistId={artist?.id}
                     >
                       <UploadRow
                         name={x.file.name}

@@ -56,6 +56,8 @@ export interface OqimSeedInput {
 }
 
 const MAX_SEEN = 3000;
+/** Qayta aylanishda darhol takrorlanmaydigan oxirgi treklar soni (katalog katta bo'lganda). */
+const RECENT_KEEP = 50;
 const SID_RE = /^[0-9a-f-]{36}$/i;
 const k = {
   session: (u: string, s: string) => `oqim:${u}:${s}`,
@@ -358,8 +360,14 @@ export class OqimService {
         .exec();
     }
     if (tracks.length < Math.min(limit, cfg.minMatches) && !retried && seen.size) {
-      // Katalog tugadi: eski "ko'rilgan"larni tozalab (oxirgi 50 tasi qoladi) qayta aylanamiz — oqim to'xtamaydi.
-      await this.resetSeen(u, sid);
+      // Katalog tugadi: eski "ko'rilgan"larni tozalab qayta aylanamiz — oqim to'xtamaydi. Oxirgi eshitilganlar biroz
+      // kutadi, lekin mavjud treklarning yarmidan ko'pi emas (katalog kichik bo'lsa hammasi chetda qolib ketardi).
+      const available = await this.read.countVisible(
+        viewer,
+        [...excluded, ...disliked],
+        RECENT_KEEP * 2,
+      );
+      await this.resetSeen(u, sid, Math.floor(available / 2));
       const more = await this.batch(viewer, sid, session, cfg, limit - tracks.length, true);
       return {
         ...more,
@@ -378,8 +386,9 @@ export class OqimService {
     };
   }
 
-  private async resetSeen(u: string, sid: string) {
-    const keep = await this.redis.lrange(k.recent(u, sid), 0, 49);
+  private async resetSeen(u: string, sid: string, keepMax = RECENT_KEEP) {
+    const n = Math.min(RECENT_KEEP, keepMax);
+    const keep = n > 0 ? await this.redis.lrange(k.recent(u, sid), 0, n - 1) : [];
     const m = this.redis.multi().del(k.seen(u, sid));
     if (keep.length) m.sadd(k.seen(u, sid), ...keep);
     await m.exec();

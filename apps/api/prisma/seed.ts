@@ -630,7 +630,7 @@ async function seedSuperAdmin() {
       update: {},
     });
   }
-  console.log(`Super admin: ${user.id} (birinchi kirishda 2FA sozlash majburiy)`);
+  console.log(`Super admin: ${user.id} (2FA ixtiyoriy: Hisob xavfsizligi sahifasida yoqiladi)`);
 }
 
 async function seedDemo() {

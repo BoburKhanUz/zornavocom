@@ -26,6 +26,7 @@ import {
 } from '@zornavo/panel-ui';
 import { useT } from '@/lib/i18n';
 import { getApi } from '@/lib/api';
+import { errorText } from '@/lib/api-ext/error-text';
 import { useResource } from '@/lib/hooks';
 import type { EditorialPlaylist } from '@/lib/mock-data';
 
@@ -66,9 +67,15 @@ export default function PlaylistsPage() {
             ? when
             : draft.publishAt,
     };
-    await api.update('playlists', draft.id, next);
+    let saved: EditorialPlaylist;
+    try {
+      saved = (await api.update('playlists', draft.id, next)) ?? next;
+    } catch (e) {
+      toast.error(errorText(e, t));
+      return;
+    }
     qc.setQueryData<EditorialPlaylist[]>(['res', 'playlists'], (l) =>
-      l?.map((p) => (p.id === next.id ? next : p)),
+      l?.map((p) => (p.id === saved.id ? saved : p)),
     );
     toast.success(
       status === 'scheduled'
@@ -86,9 +93,17 @@ export default function PlaylistsPage() {
       publishAt: null,
       followers: 0,
     };
-    await api.create('playlists', p);
-    qc.setQueryData<EditorialPlaylist[]>(['res', 'playlists'], (l) => [p, ...(l ?? [])]);
-    setActiveId(p.id);
+    try {
+      // Haqiqiy id'ni server beradi: qatorni faqat javobdan olamiz, aks holda keyingi saqlash topilmaydi.
+      const saved = await api.create('playlists', p);
+      qc.setQueryData<EditorialPlaylist[]>(['res', 'playlists'], (l) => [
+        saved,
+        ...(l ?? []).filter((x) => x.id !== saved.id),
+      ]);
+      setActiveId(saved.id);
+    } catch (e) {
+      toast.error(errorText(e, t));
+    }
   };
   const total = draft?.trackIds.reduce((s, id) => s + (byId.get(id)?.durationSec ?? 0), 0) ?? 0;
   return (

@@ -292,7 +292,7 @@ export const uz = {
       celebration: 'Bayram/Toʻy',
     },
     isrc: 'ISRC',
-    isrcHint: 'Yoʻq boʻlsa boʻsh qoldiring — oʻzimiz beramiz',
+    isrcHint: 'Kodi boʻlmasa, boʻsh qoldiring',
     noTracks: 'Kamida bitta trek yuklang',
     trackN: '{n}-trek',
     removeTrack: 'Trekni olib tashlash',
@@ -392,6 +392,8 @@ export const uz = {
     preview: 'Ilovada koʻrinishi',
     verified: 'Tasdiqlangan',
     saved: 'Profil saqlandi',
+    sentForReview: 'Saqlandi. Ism va rasmlar tekshiruvdan keyin tinglovchilarga koʻrinadi',
+    pendingReview: 'Yangi ism yoki rasmlar tekshiruvda. Tasdiqlangach tinglovchilarga koʻrinadi.',
     noPermission:
       'Leybl profilni tahrirlash huquqini bermagan. Oʻzgartirish uchun leybl menejeriga murojaat qiling.',
     monthlyListeners: 'oylik tinglovchi',

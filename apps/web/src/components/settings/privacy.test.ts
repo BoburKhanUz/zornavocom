@@ -46,7 +46,7 @@ describe("maxfiylik: qo'llab-quvvatlovchi nishonlari", () => {
 
   it('matnlar 4 tilda', () => {
     for (const m of [uzLatn, uzCyrl, ru, en]) {
-      expect(m.settings.privacy).toBeTruthy();
+      expect(m.settings.publicProfile).toBeTruthy();
       expect(m.settings.supporterBadges).toBeTruthy();
       expect(m.settings.supporterBadgesHint).toContain('#');
     }

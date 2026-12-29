@@ -325,6 +325,22 @@ export class StudioUploadsService {
     return asset;
   }
 
+  /** Jonli sahifadagi rasm faqat tayyor faylga almashadi — aks holda tinglovchi ochilmaydigan havolani ko'rardi. */
+  async attachReadyImage(
+    tx: Prisma.TransactionClient,
+    userId: string,
+    assetId: string,
+    kind: 'cover' | 'avatar' | 'banner',
+    own: { type: string; id: string },
+  ) {
+    const asset = await tx.mediaAsset.findFirst({ where: { id: assetId, uploadedById: userId } });
+    if (asset?.status === 'failed') throw Errors.badRequest('INVALID_COVER_ASSET', 'Rasm yaroqsiz');
+    const ready = await this.requireUploaded(tx, userId, assetId, kind, own);
+    if (ready.status !== 'ready')
+      throw Errors.conflict('COVER_NOT_READY', 'Rasm hali qayta ishlanmoqda');
+    await this.attach(tx, [assetId], own);
+  }
+
   /** Reliz yaratib bo'lmaganda: fayllar qayta ishlatilishi uchun o'chirilgan qoralamadan uziladi. */
   async detach(assetIds: string[]): Promise<void> {
     if (!assetIds.length) return;

@@ -46,6 +46,10 @@ describe('middleware — sessiya cookie kelishuvi (@zornavo/shared)', () => {
     );
   });
 
+  it('access cookie muddati tugagan, sessiya tirik (faqat CSRF cookie qolgan) — /login ga chiqarilmaydi', () => {
+    expect(isLoginRedirect(middleware(req('/releases', { [AUTH_COOKIES.csrf]: 'x' })))).toBe(false);
+  });
+
   it('eski zn_at/zn_rt nomlari sessiya hisoblanmaydi', () => {
     expect(isLoginRedirect(middleware(req('/releases', { zn_at: 'x', zn_rt: 'x' })))).toBe(true);
   });

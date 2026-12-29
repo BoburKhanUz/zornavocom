@@ -239,7 +239,8 @@ export function createPlayerStore(deps: PlayerStoreDeps): PlayerStore {
      */
     const stopAtQueueEnd = async (): Promise<false> => {
       // To'lqin (oqim) navbati fonda to'ldiriladi — oxirgi trekda to'xtatmaymiz, yangi partiya qo'shilgach skip ishlaydi.
-      if (get().playSource === 'oqim') return false;
+      const src = get().playSource;
+      if (src === 'oqim' || src === 'radio') return false;
       if (!get().canSkip()) {
         const oldest = get().skipLog.filter((x) => now() - x < HOUR)[0];
         set({

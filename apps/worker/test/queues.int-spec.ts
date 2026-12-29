@@ -261,7 +261,7 @@ d('navbatlar: API producer → worker consumer (PG + Redis)', () => {
       user: {
         create: {
           displayName: `aw${n}`,
-          preferences: { quietHours: { enabled: false } },
+          preferences: { quietHours: { enabled: false, start: '22:00', end: '08:00' } },
           telegramChat: { create: { telegramId: `88${tag}${n}` } },
         },
       },
@@ -359,7 +359,7 @@ d('navbatlar: API producer → worker consumer (PG + Redis)', () => {
     // Sokin soat bo'lsa ham test natijasi bir xil: xabar kechiktirilmasin.
     await prisma.user.updateMany({
       where: { id: { in: [vip.id, free.id, silent.id] } },
-      data: { preferences: { quietHours: { enabled: false } } },
+      data: { preferences: { quietHours: { enabled: false, start: '22:00', end: '08:00' } } },
     });
     const campaign = await prisma.pushCampaign.create({
       data: {

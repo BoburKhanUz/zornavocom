@@ -1,10 +1,4 @@
 {
-  "links": {
-    "privacy": "Maxfiylik va maʼlumotlar",
-    "privacyHint": "Maʼlumotlarni yuklab olish va hisobni oʻchirish",
-    "support": "Yordam va qoʻllab-quvvatlash",
-    "supportHint": "Savol yoki muammo boʻlsa, bizga yozing"
-  },
   "profile": {
     "title": "Profil",
     "edit": "Profilni tahrirlash",
@@ -25,7 +19,8 @@
     "avatarSaved": "Rasm yangilandi",
     "avatarRemoved": "Rasm olib tashlandi",
     "save": "Saqlash",
-    "cancel": "Bekor qilish"
+    "cancel": "Bekor qilish",
+    "avatarProcessing": "Rasm saqlandi, tayyorlanmoqda. Birozdan soʻng koʻrinadi"
   },
   "privacy": {
     "title": "Maxfiylik va maʼlumotlar",

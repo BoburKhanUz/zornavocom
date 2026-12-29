@@ -1,6 +1,6 @@
 import { JOBS, QUEUES } from '@zornavo/shared';
 import { existsSync } from 'node:fs';
-import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, rm, utimes, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import pino from 'pino';
@@ -53,6 +53,21 @@ describe('JobRunner', () => {
     ).rejects.toBeInstanceOf(PermanentJobError);
     expect(handler).not.toHaveBeenCalled();
     await expect(runner.process(job('no-such-job', {}) as never)).rejects.toThrow(/UNKNOWN_JOB/);
+  });
+
+  it("uzilib qolgan vazifaning eski papkasi o'chadi, yangisi va begona papka qoladi", async () => {
+    const base = await mkdtemp(join(dir, 'sweep-'));
+    const old = new Date(Date.now() - 25 * 3600_000);
+    for (const n of ['zv-media-old', 'zv-media-new', 'clamd-tmp']) await mkdir(join(base, n));
+    await writeFile(join(base, 'zv-media-old', 'a.wav'), 'x');
+    await utimes(join(base, 'zv-media-old'), old, old);
+    await utimes(join(base, 'clamd-tmp'), old, old);
+    const { runner, setWorkDir } = makeRunner([]);
+    setWorkDir(base);
+    expect(await runner.sweepWorkDir()).toBe(1);
+    expect(existsSync(join(base, 'zv-media-old'))).toBe(false);
+    expect(existsSync(join(base, 'zv-media-new'))).toBe(true);
+    expect(existsSync(join(base, 'clamd-tmp'))).toBe(true);
   });
 
   it('handler natijasi, metrika va vaqtinchalik papka tozalanishi', async () => {

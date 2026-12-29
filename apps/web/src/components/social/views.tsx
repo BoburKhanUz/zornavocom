@@ -388,7 +388,7 @@ export function UserProfileView({ id }: { id: string }) {
       />
       <ActionBar>
         {p.isSelf ? (
-          <Link href="/settings" className={buttonClass({ variant: 'secondary' })}>
+          <Link href="/settings/profile" className={buttonClass({ variant: 'secondary' })}>
             {t('account.profile.edit')}
           </Link>
         ) : (

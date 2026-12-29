@@ -233,13 +233,13 @@ describe('PolicyService (IDOR)', () => {
     ).rejects.toThrow();
   });
 
-  it('staff: vakolatlar faqat AdminRole ruxsatlaridan, 2FA shart', async () => {
+  it('staff: vakolatlar faqat AdminRole ruxsatlaridan; yoqilgan 2FA tasdiqlanishi shart', async () => {
     const editor = actor(ids.admin, ['staff']);
     await expect(
       policy.assertContent(editor, 'track', ids.trackA, 'edit'),
     ).resolves.toBeUndefined();
     await denied(policy.assertArtist(editor, ids.artistA, 'view_revenue'));
-    // staff roli bo'lsa ham 2FA'siz sessiya xodim vakolatidan foydalana olmaydi.
+    // 2FA yoqqan xodimning tasdiqlanmagan sessiyasi xodim vakolatidan foydalana olmaydi.
     const noMfa = {
       id: ids.admin,
       sessionId: 's',

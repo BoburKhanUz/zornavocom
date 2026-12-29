@@ -7,7 +7,7 @@ import { ApiError } from '@/api/errors';
 import { TRACKS } from '@/api/mock/data';
 import { i18n } from '@/i18n';
 import { oqimContextId, useOqim } from '@/oqim/core';
-import { DOWNLOADS_CONTEXT, pickOfflineMix } from '@/oqim/offline';
+import { DOWNLOADS_CONTEXT, nextRound, pickOfflineMix } from '@/oqim/offline';
 import { OqimHero } from '@/oqim/OqimHero';
 import { oqim } from '@/oqim/runtime';
 import { playerStore } from '@/player';
@@ -179,4 +179,10 @@ it('pickOfflineMix: nomi noma`lum trek tashlab ketiladi, 18+ yashirilsa chiqmayd
     hideExplicit: true,
   });
   expect(r).toEqual({ tracks: [A], status: 'ok' });
+});
+
+it("nextRound: internetsiz to'lqin qayta aylanganda hozirgi qo'shiq darhol takrorlanmaydi", () => {
+  expect(nextRound([A, B], A.id)).toEqual([B, A]);
+  expect(nextRound([B, A], A.id)).toEqual([B, A]);
+  expect(nextRound([A], A.id)).toEqual([A]);
 });

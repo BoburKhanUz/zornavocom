@@ -8,6 +8,8 @@ const uzLatn = {
   sharePhone: '📱 Raqamni yuborish',
   notYours: 'Bu sizning raqamingiz emas. Pastdagi «Raqamni yuborish» tugmasini bosing.',
   codeDevice: 'Kirish: {device}',
+  codeArtist:
+    '«{artist}» sahifasi hisobingizga biriktiriladi. Kodni faqat ZoʻrNavo xodimiga ayting.',
   copy: 'Kodni nusxalash',
   back: 'Kodni ZoʻrNavo sahifasiga yozing. Kod {minutes} daqiqa ishlaydi.',
   expired: 'Bu havola eskirgan. ZoʻrNavo’da «Telegram orqali kirish» tugmasini qayta bosing.',
@@ -41,6 +43,8 @@ const uzCyrl: BotTexts = {
   sharePhone: '📱 Рақамни юбориш',
   notYours: 'Бу сизнинг рақамингиз эмас. Пастдаги «Рақамни юбориш» тугмасини босинг.',
   codeDevice: 'Кириш: {device}',
+  codeArtist:
+    '«{artist}» саҳифаси ҳисобингизга бириктирилади. Кодни фақат ZoʻrNavo ходимига айтинг.',
   copy: 'Кодни нусхалаш',
   back: 'Кодни ZoʻrNavo саҳифасига ёзинг. Код {minutes} дақиқа ишлайди.',
   expired: 'Бу ҳавола эскирган. ZoʻrNavo’да «Telegram орқали кириш» тугмасини қайта босинг.',
@@ -72,6 +76,8 @@ const ru: BotTexts = {
   sharePhone: '📱 Отправить номер',
   notYours: 'Это не ваш номер. Нажмите кнопку «Отправить номер» ниже.',
   codeDevice: 'Вход: {device}',
+  codeArtist:
+    'Страница «{artist}» будет привязана к вашему аккаунту. Сообщите код только сотруднику ZoʻrNavo.',
   copy: 'Скопировать код',
   back: 'Введите код на странице ZoʻrNavo. Код действует {minutes} мин.',
   expired: 'Ссылка устарела. Нажмите «Войти через Telegram» в ZoʻrNavo ещё раз.',
@@ -103,6 +109,8 @@ const en: BotTexts = {
   sharePhone: '📱 Share my number',
   notYours: 'That isn’t your number. Tap the “Share my number” button below.',
   codeDevice: 'Sign-in: {device}',
+  codeArtist:
+    'The “{artist}” page will be linked to your account. Give the code only to ZoʻrNavo staff.',
   copy: 'Copy code',
   back: 'Enter the code on the ZoʻrNavo page. It works for {minutes} min.',
   expired: 'This link has expired. Tap “Sign in with Telegram” in ZoʻrNavo again.',

@@ -8,6 +8,8 @@ import { bootstrapUz, payoutRequestsUz } from './ext/payout-requests';
 import { oqimUz } from './ext/oqim';
 import { presaleUz } from './ext/presale';
 import { shareUz } from './ext/share';
+import { artistUz } from './ext/artist';
+import { editUz } from './ext/edit';
 import { importTableUz } from './ext/import-table';
 import { aiUz } from './ext/ai';
 import { appPromoUz } from './ext/app-promo';
@@ -104,24 +106,12 @@ export const uz = {
     integrations: 'Integratsiyalar',
   },
   login: {
-    enrolStart: 'Birinchi kirish: 2FA ni sozlash',
-    enrolTokenLabel: 'Enrolment tokeni',
-    enrolTokenHint: 'Bosh admin sizga shaxsan bergan bir martalik token (24 soat amal qiladi).',
-    enrolContinue: 'Davom etish',
-    secretLabel: 'QR skanerlanmasa, kalitni qoʻlda kiriting',
     recoveryTitle: 'Zaxira kodlarni saqlang',
     recoveryBody: 'Bu kodlar faqat hozir koʻrsatiladi. Ularni xavfsiz joyda saqlang.',
-    enrolDone: '2FA yoqildi. Kirish uchun ilovadagi keyingi kodni kiriting.',
-    errEnrolRequired: '2FA ni yoqish uchun bosh admin bergan enrolment tokeni kerak.',
-    errEnrolInvalid: 'Enrolment tokeni notoʻgʻri yoki muddati tugagan.',
-    errAlreadyEnabled: 'Bu akkauntda 2FA allaqachon yoqilgan — ilovadagi kodni kiriting.',
     title: 'Admin panelga kirish',
     subtitle: 'Faqat ZoʻrNavo xodimlari uchun. Barcha harakatlar audit jurnaliga yoziladi.',
     totpTitle: 'Ikki bosqichli tasdiqlash',
     totpBody: 'Autentifikator ilovasidagi 6 xonali kodni kiriting.',
-    totpSetupTitle: '2FA ni sozlang',
-    totpSetupBody:
-      'Admin panelda 2FA majburiy. QR kodni autentifikator ilovasida skanerlang va kodni kiriting.',
     useBackup: 'Zaxira kod bilan kirish',
     backupCode: 'Zaxira kod',
     mockHint: 'Namuna rejim: istalgan email/parol, 2FA kodi — {code}',
@@ -349,9 +339,9 @@ export const uz = {
   },
   catalog: {
     title: 'Katalog',
-    subtitle: 'Sanʼatkorlar, albomlar, treklar va janrlar',
+    subtitle: 'Reliz — chiqarilgan singl yoki albom, trek — uning ichidagi qoʻshiq',
     tabArtists: 'Sanʼatkorlar',
-    tabAlbums: 'Albomlar',
+    tabAlbums: 'Relizlar',
     tabTracks: 'Treklar',
     tabGenres: 'Janrlar',
     addGenre: 'Janr qoʻshish',
@@ -554,6 +544,17 @@ export const uz = {
   },
   /** W35: o'z hisobim xavfsizligi (2FA zaxira kodlari) va foydalanuvchi 2FA holati. */
   accountSecurity: {
+    selfOff:
+      '2FA oʻchirilgan: kirishda va muhim amallarda faqat parol soʻraladi. Yoqsangiz, qoʻshimcha ravishda telefoningizdagi ilova kodi soʻraladi.',
+    selfOn:
+      'Kirishda va muhim amallarda telefoningizdagi ilova kodi soʻraladi. Kerak boʻlmasa oʻchirib qoʻyishingiz mumkin.',
+    enable: '2FA ni yoqish',
+    disable: '2FA ni oʻchirish',
+    scanQr: 'Autentifikator ilovasida (Google Authenticator va h.k.) QR kodni skanerlang',
+    manualKey: 'Yoki kalitni qoʻlda kiriting',
+    enterCode: 'Ilovada chiqqan 6 xonali kodni kiriting',
+    enabledMsg: '2FA yoqildi',
+    disabledMsg: '2FA oʻchirildi',
     title: 'Hisob xavfsizligi',
     subtitle: 'Ikki bosqichli tasdiqlash va zaxira kodlar',
     menu: 'Hisob xavfsizligi',
@@ -1043,6 +1044,8 @@ export const uz = {
   xPresale: presaleUz,
   xUpload: uploadUz,
   xShare: shareUz,
+  xArtist: artistUz,
+  xEdit: editUz,
   xTable: importTableUz,
   xAi: aiUz,
   xAppPromo: appPromoUz,

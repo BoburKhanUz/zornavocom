@@ -1,4 +1,9 @@
-import { createParamDecorator, ExecutionContext, SetMetadata } from '@nestjs/common';
+import {
+  applyDecorators,
+  createParamDecorator,
+  ExecutionContext,
+  SetMetadata,
+} from '@nestjs/common';
 import type { AdminPermission, Role } from '@zornavo/shared';
 import type { AuthUser } from '../security/auth-user';
 
@@ -6,6 +11,7 @@ export const IS_PUBLIC_KEY = 'zv:isPublic';
 export const ROLES_KEY = 'zv:roles';
 export const PERMISSIONS_KEY = 'zv:permissions';
 export const STEP_UP_KEY = 'zv:stepUp';
+export const ROUTINE_STEP_UP_KEY = 'zv:routineStepUp';
 export const REQUIRE_MFA_KEY = 'zv:requireMfa';
 export const SKIP_CSRF_KEY = 'zv:skipCsrf';
 export const ALLOW_MFA_PENDING_KEY = 'zv:allowMfaPending';
@@ -32,6 +38,13 @@ export const RequireMfa = () => SetMetadata(REQUIRE_MFA_KEY, true);
  * Rollarni o'zgartirish, to'lov rekvizitlari, chiqarib olish kabi harakatlar uchun.
  */
 export const StepUp = (maxAgeSec = 300) => SetMetadata(STEP_UP_KEY, maxAgeSec);
+
+/**
+ * Kundalik kontent ishi (katalog, moderatsiya, bosh sahifa) uchun step-up: 2FA yoqqan xodimdan so'raladi, 2FA'ni
+ * o'zi o'chirgan xodimdan — yo'q. Pul, huquqlar, shaxsiy ma'lumot va kalitlar uchun ISHLATILMAYDI (u yerda `StepUp`).
+ */
+export const RoutineStepUp = (maxAgeSec = 1800) =>
+  applyDecorators(SetMetadata(STEP_UP_KEY, maxAgeSec), SetMetadata(ROUTINE_STEP_UP_KEY, true));
 
 /**
  * 2FA yoqilgan foydalanuvchining sessiyasi hali 2FA bilan tasdiqlanmagan bo'lsa ham ruxsat (faqat 2FA'ni yakunlash

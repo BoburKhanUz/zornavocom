@@ -326,6 +326,95 @@ describe('Admin katalog va muharrirlik', () => {
     expect(list.json().some((v: { title: string }) => v.title === 'Klip')).toBe(true);
   });
 
+  it('video: nom, tur, sanʼatkor va YouTube havolasi tahrirlanadi', async () => {
+    const [bir, ikki] = [await fx.artist('Klip Bir'), await fx.artist('Klip Ikki')];
+    const v = (
+      await http({
+        method: 'POST',
+        url: '/admin/catalog/videos',
+        headers: bearer(cat.at),
+        payload: { title: 'Eski', artistId: bir.id, youtubeUrl: 'https://youtu.be/dQw4w9WgXcQ' },
+      })
+    ).json();
+    const patch = (payload: object) =>
+      http({
+        method: 'PATCH',
+        url: `/admin/catalog/videos/${v.id}`,
+        headers: bearer(cat.at),
+        payload,
+      });
+    expect((await patch({ youtubeUrl: 'https://evil.example/x' })).statusCode).toBe(400);
+    const ok = await patch({
+      title: 'Yangi',
+      type: 'live',
+      artistId: ikki.id,
+      youtubeUrl: 'https://youtu.be/aqz-KE-bpKQ',
+    });
+    expect(ok.statusCode).toBe(200);
+    const list = await http({
+      method: 'GET',
+      url: '/admin/catalog/videos',
+      headers: bearer(reader.at),
+    });
+    expect(list.json().find((x: { id: string }) => x.id === v.id)).toMatchObject({
+      title: 'Yangi',
+      type: 'live',
+      artist: 'Klip Ikki',
+      artistId: ikki.id,
+      youtubeVideoId: 'aqz-KE-bpKQ',
+      thumbnailUrl: 'https://i.ytimg.com/vi/aqz-KE-bpKQ/hqdefault.jpg',
+    });
+    expect(await fx.prisma.videoArtist.findMany({ where: { videoId: v.id } })).toMatchObject([
+      { artistId: ikki.id, role: 'primary' },
+    ]);
+  });
+
+  it('rington: boʻlak oʻzgarsa eski kesma bekor boʻladi, trekdan oshsa rad etiladi', async () => {
+    const artist = await fx.artist('Rington Artist');
+    const track = await fx.prisma.track.create({
+      data: {
+        title: 'Uzun',
+        slug: `uzun-${Date.now()}`,
+        durationMs: 60_000,
+        rightsHolderType: 'artist',
+        ownerArtistId: artist.id,
+      },
+    });
+    const r = (
+      await http({
+        method: 'POST',
+        url: '/admin/catalog/ringtones',
+        headers: bearer(cat.at),
+        payload: { title: 'R', trackId: track.id, startMs: 0, durationMs: 20_000 },
+      })
+    ).json();
+    const file = await fx.prisma.mediaAsset.create({
+      data: {
+        kind: 'audio_ringtone',
+        usage: 'ringtone',
+        status: 'ready',
+        bucket: 'm',
+        storageKey: `ringtones/${r.id}/x.mp3`,
+        mimeType: 'audio/mpeg',
+        metadata: { ringtoneId: r.id, startMs: 0 },
+      },
+    });
+    const patch = (payload: object) =>
+      http({
+        method: 'PATCH',
+        url: `/admin/catalog/ringtones/${r.id}`,
+        headers: bearer(cat.at),
+        payload,
+      });
+    const alive = async () =>
+      (await fx.prisma.mediaAsset.findUniqueOrThrow({ where: { id: file.id } })).deletedAt === null;
+    expect((await patch({ title: 'R2', startMs: 0, durationMs: 20_000 })).statusCode).toBe(200);
+    expect(await alive()).toBe(true);
+    expect((await patch({ startMs: 50_000 })).json().code).toBe('RINGTONE_OUT_OF_RANGE');
+    expect((await patch({ startMs: 30_000 })).statusCode).toBe(200);
+    expect(await alive()).toBe(false);
+  });
+
   it("bosh sahifa: bo'lim yaratish, til bo'yicha tartib e'lon qilish", async () => {
     expect(
       (
@@ -476,6 +565,26 @@ describe('Admin katalog va muharrirlik', () => {
       payload: { slug: 'shartlar', title: { 'uz-Latn': 'X' }, body: {} },
     });
     expect(again.statusCode).toBe(409);
+    // Tahrirda ham band manzil — 409 (500 emas); qoralamaga qaytarish ishlaydi.
+    const second = await http({
+      method: 'POST',
+      url: '/admin/editorial/pages',
+      headers: bearer(editor.at),
+      payload: { slug: 'yordam', title: { 'uz-Latn': 'Yordam' }, body: {} },
+    });
+    const patchPage = (id: string, payload: Record<string, unknown>) =>
+      http({
+        method: 'PATCH',
+        url: `/admin/editorial/pages/${id}`,
+        headers: bearer(editor.at),
+        payload,
+      });
+    const clash = await patchPage(second.json().id, { slug: 'shartlar' });
+    expect(clash.statusCode).toBe(409);
+    expect(clash.json().code).toBe('SLUG_TAKEN');
+    const back = await patchPage(ok.json().id, { slug: 'shartlar-2', status: 'draft' });
+    expect(back.statusCode).toBe(200);
+    expect(back.json()).toMatchObject({ slug: 'shartlar-2', status: 'draft' });
     const tr = await http({
       method: 'PATCH',
       url: '/admin/editorial/translations/home.title',

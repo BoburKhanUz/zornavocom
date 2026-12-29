@@ -17,6 +17,7 @@ import { cn } from '@/lib/utils/cn';
 import { toast } from '@/stores/toast';
 import { ImageCropDialog } from './image-crop-dialog';
 import { safeUrl } from '@/lib/utils/safe-url';
+import { waitForImage } from './wait-for-image';
 import { IMAGE_MAX_BYTES, IMAGE_TYPES, imageSrc, validateImage } from './image-crop';
 
 type Visibility = NonNullable<PlaylistPatch['visibility']>;
@@ -52,6 +53,9 @@ export function PlaylistEditDialog({
   const [visibility, setVisibility] = useState<Visibility>(initialVis);
   const [shareToken, setShareToken] = useState(playlist.shareToken ?? null);
   const [coverUrl, setCoverUrl] = useState(playlist.coverUrl);
+  // Hozirgina tanlangan muqova: server tayyorlab berguncha ko'rinadi.
+  const [preview, setPreview] = useState<string | null>(null);
+  useEffect(() => () => void (preview && URL.revokeObjectURL(preview)), [preview]);
   const [file, setFile] = useState<File | null>(null);
   const [uploading, setUploading] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -116,8 +120,14 @@ export function PlaylistEditDialog({
       const assetId = await api.uploadImage(blob, 'playlist_cover', 'cover.jpg');
       const s = await api.library.setPlaylistCover(playlist.id, assetId);
       setCoverUrl(s.coverUrl);
+      setPreview(URL.createObjectURL(blob));
       setFile(null);
       refresh();
+      if (!s.coverUrl)
+        void waitForImage(
+          () => api.playlist(playlist.id),
+          (p) => p.coverUrl,
+        ).then((p) => p && refresh());
     } catch (err) {
       toast({ message: toMessage(err), tone: 'error' });
     } finally {
@@ -127,6 +137,7 @@ export function PlaylistEditDialog({
   const removeCover = async () => {
     try {
       const s = await api.library.setPlaylistCover(playlist.id, null);
+      setPreview(null);
       setCoverUrl(s.coverUrl);
       refresh();
     } catch (err) {
@@ -210,10 +221,10 @@ export function PlaylistEditDialog({
           <div className="flex flex-col gap-5 sm:flex-row">
             <div className="flex flex-col items-center gap-2 sm:w-40">
               <div className="relative size-40 overflow-hidden rounded-xl shadow-pop">
-                {coverUrl?.startsWith('data:') ? (
-                  // eslint-disable-next-line @next/next/no-img-element -- mock rejimdagi lokal rasm
+                {preview || coverUrl?.startsWith('data:') ? (
+                  // eslint-disable-next-line @next/next/no-img-element -- brauzer ichidagi (blob:/data:) rasm
                   <img
-                    src={imageSrc(coverUrl, safeUrl) ?? ''}
+                    src={preview ?? imageSrc(coverUrl, safeUrl) ?? ''}
                     alt=""
                     className="size-40 object-cover"
                   />
@@ -244,7 +255,7 @@ export function PlaylistEditDialog({
                   <Camera className="size-4 shrink-0" aria-hidden />
                   <span>{t('changeCover')}</span>
                 </Button>
-                {coverUrl && playlist.coverUrl && (
+                {(preview || (coverUrl && playlist.coverUrl)) && (
                   <Button
                     size="sm"
                     variant="ghost"

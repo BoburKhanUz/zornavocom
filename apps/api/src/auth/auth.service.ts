@@ -105,7 +105,23 @@ export class AuthService {
       phone: body.phone,
       verified: true,
     });
+    if (!isNew)
+      await this.legal.recordFirstLogin(userId, requestMeta(ctx.req), pickLocale(ctx.req));
     return this.startSession(userId, ctx, isNew);
+  }
+
+  /**
+   * Admin artist sahifasini biriktirayotgan raqam egasi (kod tekshirilgandan KEYIN chaqiriladi). Akkaunt bo'lmasa
+   * ochiladi — egasi keyin shu raqam bilan kirganda aynan shu akkauntga tushadi. Sessiya ochilmaydi.
+   */
+  async accountForVerifiedPhone(phone: string, displayName: string) {
+    const { userId, isNew } = await this.findOrCreateByIdentity('phone', phone, {
+      displayName,
+      phone,
+      verified: true,
+    });
+    await this.users.assertCanLogin(await this.users.findActiveById(userId));
+    return { userId, isNew };
   }
 
   // ------------------------------------------------------------------ Email
@@ -750,8 +766,7 @@ export class AuthService {
   /**
    * 2FA omilini qo'shish/almashtirish huquqi (C1: qayta ro'yxatdan o'tkazish orqali 2FA'ni chetlab o'tishga qarshi):
    * - Tasdiqlangan omil BOR: sessiya 2FA bilan tasdiqlangan (`mfa=true`) + so'nggi 5 daqiqada step-up.
-   * - Omil YO'Q, xodim: admin bergan bir martalik enrolment tokeni; tizimda hali birorta xodimda 2FA bo'lmasa
-   *   (bootstrap — birinchi super admin) birinchi omil bilan step-up yetarli.
+   * - Omil YO'Q, xodim: o'zi yoqadi — so'nggi 5 daqiqada step-up (parol/SMS) yoki admin bergan bir martalik token.
    * - Omil yo'q, oddiy foydalanuvchi: qo'shimcha shart yo'q (ixtiyoriy 2FA).
    */
   private async assertMayEnrol(
@@ -771,18 +786,6 @@ export class AuthService {
           );
         }
         return { replacing: false, viaToken: true };
-      }
-      const anyStaffMfa = await this.prisma.mfaFactor.count({
-        where: {
-          verifiedAt: { not: null },
-          user: { deletedAt: null, roles: { some: { role: 'staff' } } },
-        },
-      });
-      if (anyStaffMfa > 0) {
-        throw Errors.forbidden(
-          "Xodim 2FA'ni faqat admin bergan enrolment tokeni bilan yoqadi",
-          'MFA_ENROLMENT_TOKEN_REQUIRED',
-        );
       }
       await this.assertRecentStepUp(user, MFA_CHANGE_STEP_UP_SEC);
     }
@@ -817,8 +820,9 @@ export class AuthService {
   }
 
   /**
-   * Omilni tasdiqlash. Sessiyaning 2FA/step-up holatini O'ZGARTIRMAYDI: birinchi marta yoqilganda klient
-   * keyingi kod bilan `/auth/mfa/verify` chaqiradi. Almashtirilganda boshqa sessiyalar bekor qilinadi.
+   * Omilni tasdiqlash. Xodim o'zi (step-up bilan) yoqqanda kod hozirgina tekshirilgani uchun joriy sessiya 2FA bilan
+   * tasdiqlangan bo'ladi; token bilan yoki oddiy foydalanuvchi yoqqanda klient keyingi kod bilan `/auth/mfa/verify`
+   * chaqiradi. Almashtirilganda sessiya holati o'zgarmaydi, boshqa sessiyalar bekor qilinadi.
    */
   async confirmTotpSetup(
     user: AuthUser,
@@ -832,6 +836,8 @@ export class AuthService {
       replaceExisting: replacing,
     });
     if (viaToken) await this.enrolment.consume(user.id);
+    else if (!replacing && isStaff(await this.users.rolesOf(user.id)))
+      await this.sessions.touch(user.sessionId, { mfaVerifiedAt: new Date() });
     if (replacing) await this.sessions.revokeAllForUser(user.id, 'user_revoked', user.sessionId);
     const action = replacing ? 'auth.mfa.replace' : 'auth.mfa.enable';
     await this.audit.log({
@@ -882,8 +888,6 @@ export class AuthService {
   }
 
   async disableMfa(user: AuthUser, req: FastifyRequest): Promise<void> {
-    if (isStaff(user.roles))
-      throw Errors.forbidden('Xodimlar uchun 2FA majburiy', 'MFA_REQUIRED_FOR_STAFF');
     await this.mfa.disable(user.id);
     await this.audit.log({
       actorUserId: user.id,
@@ -1177,7 +1181,6 @@ export class AuthService {
     const mfaVerified = Boolean(
       session.mfaVerifiedAt && Date.now() - session.mfaVerifiedAt.getTime() < MFA_VALIDITY_MS,
     );
-    const mfaRelevant = user.mfaEnabled || isStaff(me.roles);
     const accessToken = this.tokens.signAccess({
       sub: user.id,
       sid: session.id,
@@ -1190,7 +1193,7 @@ export class AuthService {
       user: me,
       tokens: null,
       transport,
-      mfaRequired: mfaRelevant && !mfaVerified,
+      mfaRequired: user.mfaEnabled && !mfaVerified,
       ...(isNewUser !== undefined ? { isNewUser } : {}),
     };
     if (transport === 'cookie') {

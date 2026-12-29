@@ -2,12 +2,15 @@
 
 import { create } from 'zustand';
 import {
+  createWaveGate,
+  isWaveSessionGone,
   OQIM_DEFAULT_SETTINGS,
   type OqimFeedbackKind,
   type OqimFilterGroup,
   type OqimSettings,
   type TrackSummary,
   type WaveSeed,
+  waveAppend,
 } from '@zornavo/shared';
 import { api } from '@/lib/api';
 import type { PlayerState } from '@/stores/player';
@@ -129,23 +132,32 @@ export async function startOqimFromSeed(
   }
 }
 
+const gate = createWaveGate();
+
 export async function topUpOqim(): Promise<void> {
   const o = useOqim.getState();
   const player = getPlayerStore().getState();
   if (!o.sessionId || o.fetching || !isOqimPlaying(player)) return;
   if (player.queue.length - player.index - 1 > OQIM_LOW_WATER) return;
+  const at = player.queue[player.index]?.key ?? '';
+  if (!gate.ready(at)) return;
   const sid = o.sessionId;
   o.set({ fetching: true });
   try {
     const batch = await api.oqim.next(sid);
     const p = getPlayerStore().getState();
     if (useOqim.getState().sessionId !== sid || !isOqimPlaying(p)) return;
-    const queued = new Set(p.queue.slice(p.index).map((q) => q.track.id));
-    for (const t of batch.tracks) if (!queued.has(t.id)) p.addToQueue(t);
+    const more = waveAppend(
+      batch.tracks,
+      p.queue.slice(p.index).map((q) => q.track.id),
+    );
+    if (!more.length) gate.miss(at);
+    for (const t of more) p.addToQueue(t);
     useOqim.getState().set({ relaxed: batch.relaxed });
-  } catch {
-    // Sessiya muddati tugagan / huquq yo'q — oqim to'xtaydi, navbat odatdagidek tugaydi.
-    useOqim.getState().set({ sessionId: null });
+  } catch (e) {
+    // Sessiya muddati tugagan / huquq yo'q — oqim to'xtaydi; aloqa uzilishi — birozdan keyin qayta so'raladi.
+    if (isWaveSessionGone(e)) useOqim.getState().set({ sessionId: null });
+    else gate.miss(at);
   } finally {
     useOqim.getState().set({ fetching: false });
   }

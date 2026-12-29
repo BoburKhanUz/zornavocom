@@ -8,6 +8,8 @@ import { bootstrapEn, payoutRequestsEn } from './ext/payout-requests';
 import { oqimEn } from './ext/oqim';
 import { presaleEn } from './ext/presale';
 import { shareEn } from './ext/share';
+import { artistEn } from './ext/artist';
+import { editEn } from './ext/edit';
 import { importTableEn } from './ext/import-table';
 import { aiEn } from './ext/ai';
 import { appPromoEn } from './ext/app-promo';
@@ -104,24 +106,12 @@ export const en: DeepStrings<AdminMessages> = {
     integrations: 'Integrations',
   },
   login: {
-    enrolStart: 'First sign-in: set up 2FA',
-    enrolTokenLabel: 'Enrolment token',
-    enrolTokenHint: 'One-time token handed to you in person by a super admin (valid for 24 hours).',
-    enrolContinue: 'Continue',
-    secretLabel: "If the QR code doesn't scan, enter this key manually",
     recoveryTitle: 'Save your backup codes',
     recoveryBody: 'These codes are shown only once. Keep them somewhere safe.',
-    enrolDone: '2FA is on. Enter the next code from your app to sign in.',
-    errEnrolRequired: 'You need an enrolment token from a super admin to turn on 2FA.',
-    errEnrolInvalid: 'The enrolment token is invalid or has expired.',
-    errAlreadyEnabled: '2FA is already on for this account — enter the code from your app.',
     title: 'Sign in to Admin',
     subtitle: 'ZoʻrNavo staff only. Every action is recorded in the audit log.',
     totpTitle: 'Two-step verification',
     totpBody: 'Enter the 6-digit code from your authenticator app.',
-    totpSetupTitle: 'Set up 2FA',
-    totpSetupBody:
-      '2FA is mandatory for the admin panel. Scan the QR code in your authenticator app and enter the code.',
     useBackup: 'Use a backup code',
     backupCode: 'Backup code',
     mockHint: 'Demo mode: any email/password, 2FA code — {code}',
@@ -357,7 +347,7 @@ export const en: DeepStrings<AdminMessages> = {
     title: 'Catalog',
     subtitle: 'Artists, albums, tracks and genres',
     tabArtists: 'Artists',
-    tabAlbums: 'Albums',
+    tabAlbums: 'Releases',
     tabTracks: 'Tracks',
     tabGenres: 'Genres',
     addGenre: 'Add genre',
@@ -560,6 +550,17 @@ export const en: DeepStrings<AdminMessages> = {
     filled: '{count} Cyrillic translations filled',
   },
   accountSecurity: {
+    selfOff:
+      '2FA is off: signing in and sensitive actions only ask for your password. Turn it on to also require a code from your phone.',
+    selfOn:
+      'Signing in and sensitive actions ask for a code from your phone. You can turn this off if you do not need it.',
+    enable: 'Turn on 2FA',
+    disable: 'Turn off 2FA',
+    scanQr: 'Scan the QR code in an authenticator app (such as Google Authenticator)',
+    manualKey: 'Or enter the key manually',
+    enterCode: 'Enter the 6-digit code from the app',
+    enabledMsg: '2FA is on',
+    disabledMsg: '2FA is off',
     title: 'Account security',
     subtitle: 'Two-step verification and recovery codes',
     menu: 'Account security',
@@ -1049,6 +1050,8 @@ export const en: DeepStrings<AdminMessages> = {
   xPresale: presaleEn,
   xUpload: uploadEn,
   xShare: shareEn,
+  xArtist: artistEn,
+  xEdit: editEn,
   xTable: importTableEn,
   xAi: aiEn,
   xAppPromo: appPromoEn,

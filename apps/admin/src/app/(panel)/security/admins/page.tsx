@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { useQuery } from '@tanstack/react-query';
-import { KeyRound, RotateCcw, ShieldCheck, ShieldOff, UserMinus, UserPlus } from 'lucide-react';
+import { RotateCcw, ShieldCheck, ShieldOff, UserMinus, UserPlus } from 'lucide-react';
 import { BUILTIN_ADMIN_ROLES, type BuiltinAdminRole } from '@zornavo/shared';
 import {
   Badge,
@@ -25,10 +25,10 @@ import { useT } from '@/lib/i18n';
 import { useInvalidate, useResource } from '@/lib/hooks';
 import { opsApi } from '@/lib/api-ext/ops';
 import { gapsApi } from '@/lib/api-ext/gaps';
-import { OneTimeSecretDialog, type OneTimeSecret } from '@/components/one-time-secret';
 import { errorText } from '@/lib/api-ext/error-text';
 import { useSession } from '@/components/session';
 import { payoutRequestsApi } from '@/lib/api-ext/payout-requests';
+import { CheckGroup, EditButton, FormDialog } from '@/components/edit-form';
 import { ResourceTable } from '@/components/resource-table';
 import type { AdminAccountRow } from '@/lib/mock-data';
 
@@ -47,24 +47,12 @@ export default function AdminsPage() {
   const [invite, setInvite] = useState(false);
   const [email, setEmail] = useState('');
   const [role, setRole] = useState<string>('');
+  const [rolesFor, setRolesFor] = useState<AdminAccountRow | null>(null);
   const [disable, setDisable] = useState<AdminAccountRow | null>(null);
-  // Xodim 2FA: bir martalik enrolment tokeni (faqat holatda) va yo'qolgan qurilma uchun tiklash so'rovi.
-  const [secret, setSecret] = useState<OneTimeSecret | null>(null);
+  // 2FA qurilmasini yo'qotgan xodim uchun tiklash so'rovi.
   const [reset, setReset] = useState<AdminAccountRow | null>(null);
   const [resetReason, setResetReason] = useState('');
   const [busy, setBusy] = useState<string | null>(null);
-  const issueToken = async (a: AdminAccountRow) => {
-    if (!(await stepUp('admins.create'))) return;
-    setBusy(a.id);
-    try {
-      const r = await gapsApi().issueEnrolmentToken(a.id);
-      setSecret({ subject: a.displayName, token: r.token, expiresAt: r.expiresAt });
-    } catch (e) {
-      toast.error(errorText(e, t));
-    } finally {
-      setBusy(null);
-    }
-  };
   const requestReset = async () => {
     if (!reset || resetReason.trim().length < 10 || !(await stepUp('admins.create'))) return;
     setBusy(reset.id);
@@ -203,35 +191,41 @@ export default function AdminsPage() {
           },
         ]}
         rowActions={(a) =>
-          can('admins.manage') &&
+          (can('admins.manage') || can('roles.manage')) &&
           a.id !== me.id &&
           a.status === 'active' && (
-            <span className="flex flex-wrap gap-1">
-              {a.totp ? (
+            <span className="flex gap-1">
+              {can('roles.manage') && (
+                <EditButton
+                  title={t('xEdit.admins.roles')}
+                  name={a.displayName}
+                  onClick={() => setRolesFor(a)}
+                />
+              )}
+              {!can('admins.manage') ? null : a.totp ? (
                 <Button
-                  size="sm"
+                  size="icon-sm"
                   variant="ghost"
+                  title={t('xGaps.staffMfa.reset')}
+                  aria-label={`${t('xGaps.staffMfa.reset')}: ${a.displayName}`}
                   disabled={busy === a.id}
                   onClick={() => {
                     setReset(a);
                     setResetReason('');
                   }}
                 >
-                  <RotateCcw /> {t('xGaps.staffMfa.reset')}
+                  <RotateCcw />
                 </Button>
-              ) : (
+              ) : null}
+              {can('admins.manage') && canDisable(a) && (
                 <Button
-                  size="sm"
-                  variant="secondary"
-                  loading={busy === a.id}
-                  onClick={() => void issueToken(a)}
+                  size="icon-sm"
+                  variant="danger-ghost"
+                  title={t('admins.disable')}
+                  aria-label={`${t('admins.disable')}: ${a.displayName}`}
+                  onClick={() => setDisable(a)}
                 >
-                  <KeyRound /> {t('xGaps.staffMfa.issue')}
-                </Button>
-              )}
-              {canDisable(a) && (
-                <Button size="sm" variant="danger-ghost" onClick={() => setDisable(a)}>
-                  <UserMinus /> {t('admins.disable')}
+                  <UserMinus />
                 </Button>
               )}
             </span>
@@ -315,7 +309,14 @@ export default function AdminsPage() {
           </div>
         </DialogContent>
       </Dialog>
-      <OneTimeSecretDialog secret={secret} onClose={() => setSecret(null)} />
+      {rolesFor && (
+        <AdminRolesDialog
+          key={rolesFor.id}
+          admin={rolesFor}
+          options={roleOptions}
+          onClose={() => setRolesFor(null)}
+        />
+      )}
       <ConfirmDialog
         open={!!disable}
         onOpenChange={(o) => !o && setDisable(null)}
@@ -337,5 +338,60 @@ export default function AdminsPage() {
         }}
       />
     </>
+  );
+}
+
+/** Xodim rollari: server har doim to'rt ko'z so'rovi ochadi, rollar boshqa admin tasdiqlagach almashadi. */
+function AdminRolesDialog({
+  admin,
+  options,
+  onClose,
+}: {
+  admin: AdminAccountRow;
+  options: { value: string; label: string }[];
+  onClose: () => void;
+}) {
+  const { t } = useT();
+  const invalidate = useInvalidate();
+  const [roleIds, setRoleIds] = useState(admin.roleIds);
+  const [reason, setReason] = useState('');
+  const changed =
+    roleIds.length !== admin.roleIds.length || roleIds.some((r) => !admin.roleIds.includes(r));
+  const reasonOk = reason.trim().length >= 3;
+  const save = async () => {
+    const r = await opsApi().setAdminRoles(admin.id, roleIds, reason.trim());
+    if (r?.approvalRequired)
+      toast.success(t('xOps.approvalSent'), { description: t('xEdit.admins.sent') });
+    else toast.success(t('common.saved'));
+    await Promise.all([invalidate('admins'), invalidate('approvals')]);
+  };
+  return (
+    <FormDialog
+      title={t('xEdit.admins.title', { name: admin.displayName })}
+      description={t('settings.fourEyes')}
+      valid={changed && roleIds.length > 0 && roleIds.length <= 10 && reasonOk}
+      saveLabel={t('xEdit.admins.submit')}
+      onSave={save}
+      onClose={onClose}
+    >
+      <CheckGroup
+        legend={t('cols.roles')}
+        hint={roleIds.length ? undefined : t('xEdit.admins.atLeastOne')}
+        options={options}
+        value={roleIds}
+        onChange={setRoleIds}
+      />
+      <Field
+        label={t('xGaps.common.reason')}
+        error={reason && !reasonOk ? t('xGaps.common.reasonMin', { n: 3 }) : undefined}
+      >
+        <Textarea
+          rows={3}
+          maxLength={500}
+          value={reason}
+          onChange={(e) => setReason(e.target.value)}
+        />
+      </Field>
+    </FormDialog>
   );
 }

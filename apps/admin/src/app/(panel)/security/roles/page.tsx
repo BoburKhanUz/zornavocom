@@ -1,5 +1,6 @@
 'use client';
-import { Fragment, useEffect, useMemo, useState } from 'react';
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { Lock, Plus, Save } from 'lucide-react';
 import { ADMIN_PERMISSIONS, type AdminPermission, type AdminRole } from '@zornavo/shared';
 import {
@@ -7,8 +8,7 @@ import {
   Button,
   Card,
   Checkbox,
-  Dialog,
-  DialogContent,
+  ConfirmDialog,
   Field,
   Input,
   PageHeader,
@@ -18,7 +18,9 @@ import {
   useStepUp,
 } from '@zornavo/panel-ui';
 import { useT } from '@/lib/i18n';
+import { changedFields, isEmptyPatch, mergeRoles } from '@/lib/edit-forms';
 import { useInvalidate, useResource } from '@/lib/hooks';
+import { DeleteButton, EditButton, FormDialog } from '@/components/edit-form';
 import { opsApi } from '@/lib/api-ext/ops';
 import { errorText } from '@/lib/api-ext/error-text';
 import { useSession } from '@/components/session';
@@ -28,13 +30,62 @@ export default function RolesPage() {
   const { can } = useSession();
   const stepUp = useStepUp();
   const invalidate = useInvalidate();
+  const qc = useQueryClient();
   const q = useResource('roles');
   const [roles, setRoles] = useState<AdminRole[]>([]);
-  const [open, setOpen] = useState(false);
-  const [draft, setDraft] = useState({ name: '', description: '' });
+  const [editing, setEditing] = useState<AdminRole | 'new' | null>(null);
+  const [deleting, setDeleting] = useState<AdminRole | null>(null);
+  const server = useRef<AdminRole[] | undefined>(undefined);
   useEffect(() => {
-    if (q.data) setRoles(q.data);
+    if (!q.data) return;
+    const next = q.data;
+    const prev = server.current;
+    server.current = next;
+    setRoles((local) => mergeRoles(prev, local, next));
   }, [q.data]);
+  /** Hali saqlanmagan (faqat shu sahifadagi) rol — serverga yuborilmaydi. */
+  const isLocal = (r: AdminRole) => !q.data?.some((x) => x.id === r.id);
+  const saveInfo = async (role: AdminRole | null, name: string, description: string) => {
+    if (!role) {
+      setRoles((l) => [
+        ...l,
+        {
+          id: `custom_${Date.now()}`,
+          name,
+          description,
+          builtin: false,
+          permissions: ['dashboard.view'],
+          memberCount: 0,
+        },
+      ]);
+      return;
+    }
+    if (isLocal(role)) {
+      setRoles((l) => l.map((r) => (r.id === role.id ? { ...r, name, description } : r)));
+      return;
+    }
+    const patch = changedFields(
+      { name: role.name, description: role.description },
+      { name, description },
+    );
+    if (isEmptyPatch(patch)) return;
+    await opsApi().updateRole(role.id, patch);
+    toast.success(t('common.saved'));
+    await invalidate('roles');
+  };
+  const remove = async (role: AdminRole) => {
+    try {
+      if (!isLocal(role)) {
+        await opsApi().deleteRole(role.id);
+        await invalidate('roles');
+      }
+      setRoles((l) => l.filter((r) => r.id !== role.id));
+      toast.success(t('xEdit.deleted'));
+      setDeleting(null);
+    } catch (e) {
+      toast.error(errorText(e, t));
+    }
+  };
   const groups = useMemo(() => {
     const m = new Map<string, AdminPermission[]>();
     for (const p of ADMIN_PERMISSIONS) {
@@ -100,6 +151,9 @@ export default function RolesPage() {
       toast.error(errorText(e, t));
     }
     await Promise.all([invalidate('roles'), invalidate('approvals')]);
+    // Saqlangach serverdagi holat ko'rsatiladi (tasdiq kutayotgan ruxsatlar hali qo'llanmagan).
+    const fresh = qc.getQueryData<AdminRole[]>(['res', 'roles']);
+    if (fresh) setRoles(fresh);
   };
   return (
     <>
@@ -109,7 +163,7 @@ export default function RolesPage() {
         actions={
           editable && (
             <>
-              <Button variant="secondary" onClick={() => setOpen(true)}>
+              <Button variant="secondary" onClick={() => setEditing('new')}>
                 <Plus /> {t('rolesPage.newRole')}
               </Button>
               <Button disabled={!changes} onClick={() => void save()}>
@@ -144,6 +198,12 @@ export default function RolesPage() {
                         <Badge className="gap-1 text-[10px]">
                           <Lock className="size-3" /> {t('rolesPage.builtin')}
                         </Badge>
+                      )}
+                      {!r.builtin && editable && (
+                        <span className="flex">
+                          <EditButton name={r.name} onClick={() => setEditing(r)} />
+                          <DeleteButton name={r.name} onClick={() => setDeleting(r)} />
+                        </span>
                       )}
                     </span>
                   </th>
@@ -191,57 +251,58 @@ export default function RolesPage() {
           </table>
         )}
       </Card>
-      <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent
-          title={t('rolesPage.newRole')}
-          closeLabel={t('common.close')}
-          footer={
-            <>
-              <Button variant="secondary" onClick={() => setOpen(false)}>
-                {t('common.cancel')}
-              </Button>
-              <Button
-                disabled={draft.name.trim().length < 3}
-                onClick={() => {
-                  setRoles((l) => [
-                    ...l,
-                    {
-                      id: `custom_${Date.now()}`,
-                      name: draft.name.trim(),
-                      description: draft.description.trim(),
-                      builtin: false,
-                      permissions: ['dashboard.view'],
-                      memberCount: 0,
-                    },
-                  ]);
-                  setDraft({ name: '', description: '' });
-                  setOpen(false);
-                }}
-              >
-                {t('common.create')}
-              </Button>
-            </>
-          }
-        >
-          <div className="grid gap-4">
-            <Field label={t('rolesPage.roleName')}>
-              <Input
-                value={draft.name}
-                maxLength={40}
-                onChange={(e) => setDraft({ ...draft, name: e.target.value })}
-              />
-            </Field>
-            <Field label={t('cols.description')} optionalLabel={t('common.optional')}>
-              <Textarea
-                rows={2}
-                maxLength={200}
-                value={draft.description}
-                onChange={(e) => setDraft({ ...draft, description: e.target.value })}
-              />
-            </Field>
-          </div>
-        </DialogContent>
-      </Dialog>
+      {editing && (
+        <RoleDialog
+          key={editing === 'new' ? 'new' : editing.id}
+          role={editing === 'new' ? null : editing}
+          onSave={saveInfo}
+          onClose={() => setEditing(null)}
+        />
+      )}
+      <ConfirmDialog
+        open={!!deleting}
+        onOpenChange={(o) => !o && setDeleting(null)}
+        title={t('xEdit.deleteTitle', { name: deleting?.name ?? '' })}
+        description={t('xEdit.roles.deleteBody')}
+        confirmLabel={t('common.delete')}
+        cancelLabel={t('common.cancel')}
+        onConfirm={() => deleting && remove(deleting)}
+      />
     </>
+  );
+}
+
+function RoleDialog({
+  role,
+  onSave,
+  onClose,
+}: {
+  role: AdminRole | null;
+  onSave: (role: AdminRole | null, name: string, description: string) => Promise<void>;
+  onClose: () => void;
+}) {
+  const { t } = useT();
+  const [name, setName] = useState(role?.name ?? '');
+  const [description, setDescription] = useState(role?.description ?? '');
+  return (
+    <FormDialog
+      title={role ? t('xEdit.roles.edit') : t('rolesPage.newRole')}
+      isNew={!role}
+      valid={name.trim().length >= 3 || (!!role && name === role.name)}
+      onSave={() => onSave(role, name.trim(), description.trim())}
+      onClose={onClose}
+    >
+      <Field label={t('rolesPage.roleName')}>
+        <Input value={name} maxLength={40} onChange={(e) => setName(e.target.value)} />
+      </Field>
+      <Field label={t('cols.description')} optionalLabel={t('common.optional')}>
+        <Textarea
+          rows={2}
+          maxLength={200}
+          value={description}
+          onChange={(e) => setDescription(e.target.value)}
+        />
+      </Field>
+    </FormDialog>
   );
 }

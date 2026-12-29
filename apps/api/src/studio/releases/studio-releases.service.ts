@@ -33,7 +33,10 @@ const OPEN_ITEM = ['pending', 'in_review', 'escalated', 'changes_requested'] as 
 const TRACK_INCLUDE = {
   audio: { select: { id: true, status: true, originalFilename: true } },
   credits: { orderBy: { position: 'asc' } },
-  artists: { orderBy: { position: 'asc' } },
+  artists: {
+    orderBy: { position: 'asc' },
+    include: { artist: { select: { name: true } } },
+  },
   moods: { select: { moodId: true } },
   activities: { select: { activity: true } },
   lyrics: { where: { deletedAt: null } },
@@ -338,6 +341,9 @@ export class StudioReleasesService {
             : null,
           credits: t.credits.map((c) => ({ role: c.role, name: c.name, artistId: c.artistId })),
           featuredArtistIds: t.artists.filter((x) => x.role === 'featured').map((x) => x.artistId),
+          featuredArtists: t.artists
+            .filter((x) => x.role === 'featured')
+            .map((x) => ({ id: x.artistId, name: x.artist.name })),
           moodIds: t.moods.map((m) => m.moodId),
           activities: t.activities.map((x) => x.activity as OqimActivity),
           lyrics: t.lyrics.map((l) => ({

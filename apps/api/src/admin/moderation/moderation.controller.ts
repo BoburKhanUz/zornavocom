@@ -7,7 +7,11 @@ import {
   type ModerationQueueQuery,
 } from '@zornavo/shared';
 import { z } from 'zod';
-import { CurrentUser, RequirePermission, StepUp } from '../../common/decorators/auth.decorators';
+import {
+  CurrentUser,
+  RequirePermission,
+  RoutineStepUp,
+} from '../../common/decorators/auth.decorators';
 import {
   ApiZodBody,
   ApiZodQuery,
@@ -75,7 +79,7 @@ export class ModerationController {
 
   /** Bir yoki bir nechta element bo'yicha qaror. Har bir element natijasi alohida (qisman muvaffaqiyat). */
   @RequirePermission('moderation.review')
-  @StepUp(1800)
+  @RoutineStepUp(1800)
   @Post('decisions')
   @HttpCode(200)
   @ApiZodBody(moderationDecideSchema)

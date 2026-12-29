@@ -21,6 +21,8 @@ import {
 } from '../domain-enums';
 import { REJECTION_REASONS } from '../admin';
 import { RELEASE_LANGUAGES, studioTrackInputSchema, studioUploadCreateSchema } from './studio';
+import { otpCodeSchema, uzPhoneSchema } from '../schemas';
+import { labelApplicationSchema, socialLinksSchema } from '../studio';
 
 const uuid = z.string().uuid();
 const isoDate = z.string().datetime({ offset: true });
@@ -168,6 +170,11 @@ export const catalogArtistPatchSchema = z
     name: z.string().trim().min(1).max(200),
     slug: z.string().regex(/^[a-z0-9-]{2,120}$/),
     bio: z.string().max(5000).nullable(),
+    city: z.string().trim().max(100).nullable(),
+    socials: socialLinksSchema,
+    /** Yangi rasmlar; qayta ishlanib bo'lmaguncha `COVER_NOT_READY`. */
+    avatarUploadId: uuid,
+    bannerUploadId: uuid,
     verified: z.boolean(),
     ai: z.boolean(),
     autoApprove: z.boolean(),
@@ -176,6 +183,40 @@ export const catalogArtistPatchSchema = z
   })
   .partial()
   .strict();
+export type CatalogArtistPatch = z.infer<typeof catalogArtistPatchSchema>;
+
+/** Artistni tahrirlash sahifasi. `account` — sahifa egasi (telefon maskalangan). */
+export const adminArtistDetailSchema = z.object({
+  id: uuid,
+  name: z.string(),
+  slug: z.string(),
+  bio: z.string(),
+  city: z.string().nullable(),
+  socials: socialLinksSchema,
+  avatarUrl: z.string().nullable(),
+  bannerUrl: z.string().nullable(),
+  verified: z.boolean(),
+  ai: z.boolean(),
+  status: z.enum(['published', 'taken_down']),
+  tracks: z.number().int(),
+  account: z
+    .object({ userId: uuid, name: z.string(), phone: z.string(), since: z.string() })
+    .nullable(),
+});
+export type AdminArtistDetail = z.infer<typeof adminArtistDetailSchema>;
+
+/** Artist sahifasini akkauntga biriktirish: telefonga kod yuboriladi, kod to'g'ri bo'lsa sahifa o'sha akkauntniki. */
+export const artistAccountCodeSchema = z.object({ phone: uzPhoneSchema }).strict();
+export const artistAccountLinkSchema = z
+  .object({ phone: uzPhoneSchema, code: otpCodeSchema })
+  .strict();
+export const artistAccountLinkResultSchema = z.object({
+  account: adminArtistDetailSchema.shape.account.unwrap(),
+  /** Bu raqamda akkaunt yo'q edi — yangisi ochildi. */
+  created: z.boolean(),
+});
+export type ArtistAccountLinkResult = z.infer<typeof artistAccountLinkResultSchema>;
+
 export const catalogAlbumPatchSchema = z
   .object({
     title: z.string().trim().min(1).max(255),
@@ -276,9 +317,18 @@ export const videoPatchSchema = z
     explicit: z.boolean(),
     status: z.enum(['published', 'taken_down']),
     trackId: uuid.nullable(),
+    type: z.enum(VIDEO_TYPES),
+    artistId: uuid,
+    /** Faqat YouTube manbali video uchun. */
+    youtubeUrl: z.string().max(300),
+    thumbnailAssetId: uuid.nullable(),
   })
   .partial()
-  .strict();
+  .strict()
+  .refine((v) => v.youtubeUrl === undefined || parseYoutubeId(v.youtubeUrl) !== null, {
+    message: "YouTube havolasi noto'g'ri",
+    path: ['youtubeUrl'],
+  });
 
 export const ringtoneCreateSchema = z.object({
   title: z.string().trim().min(1).max(255),
@@ -288,7 +338,13 @@ export const ringtoneCreateSchema = z.object({
   publish: z.boolean().default(false),
 });
 export const ringtonePatchSchema = z
-  .object({ title: z.string().trim().min(1).max(255), status: z.enum(['published', 'taken_down']) })
+  .object({
+    title: z.string().trim().min(1).max(255),
+    status: z.enum(['published', 'taken_down']),
+    /** Bo'lak o'zgarsa, fayl qaytadan kesiladi. */
+    startMs: z.number().int().min(0).max(3_600_000),
+    durationMs: z.number().int().min(5_000).max(40_000),
+  })
   .partial()
   .strict();
 
@@ -343,7 +399,7 @@ export type BulkImportReport = z.infer<typeof bulkImportReportSchema>;
 // ---------- Admin reliz yuklash ("Qo'shiq qo'shish") ----------
 /** Admin yuklaydigan fayl turlari (yuklash bileti — studiyadagi bilan bir xil). */
 export const adminReleaseUploadSchema = studioUploadCreateSchema.extend({
-  kind: z.enum(['audio', 'cover']),
+  kind: z.enum(['audio', 'cover', 'avatar', 'banner']),
 });
 export type AdminReleaseUpload = z.infer<typeof adminReleaseUploadSchema>;
 
@@ -424,6 +480,8 @@ export const adminReleaseUpdateSchema = z
             /** Bir nechta ism vergul bilan; bo'sh satr — olib tashlash. */
             composer: z.string().trim().max(400),
             lyricist: z.string().trim().max(400),
+            /** Ishtirokchi artistlar (feat.) — ro'yxat to'liq almashtiriladi, asosiy artist kirmaydi. */
+            featuredArtistIds: z.array(uuid).max(10),
           })
           .partial()
           .required({ id: true })
@@ -612,6 +670,18 @@ export const claimDecisionSchema = z.object({
   decision: z.enum(['approve', 'reject']),
   note: z.string().max(2000).optional(),
 });
+/** Leybl tahriri: nom va STIR arizadagi (`labelApplicationSchema`) bilan bir xil tekshiriladi. Ega bu yerda almashmaydi. */
+export const labelPatchSchema = z
+  .object({
+    name: z.string().trim().pipe(labelApplicationSchema.shape.companyName).optional(),
+    inn: labelApplicationSchema.shape.inn.optional(),
+    status: z.enum(['active', 'suspended']).optional(),
+    verified: z.boolean().optional(),
+    autoApprove: z.boolean().optional(),
+  })
+  .strict();
+export type LabelPatch = z.infer<typeof labelPatchSchema>;
+
 export const labelArtistLinkSchema = z.object({
   labelId: uuid,
   artistId: uuid,

@@ -4,15 +4,19 @@ import { Injectable } from '@nestjs/common';
 import { Prisma, type ApplicationStatus } from '@prisma/client';
 import {
   LOCALES,
+  type ArtistAccountLinkResult,
   type applicationDecisionSchema,
   type claimDecisionSchema,
   type contractTemplateCreateSchema,
   type contractVersionDraftSchema,
   type labelArtistLinkSchema,
+  type LabelPatch,
   type Locale,
 } from '@zornavo/shared';
 import { createHash } from 'node:crypto';
 import type { z } from 'zod';
+import { AuthService } from '../../auth/auth.service';
+import { OtpService } from '../../auth/otp.service';
 import { AuditService } from '../../audit/audit.service';
 import { Errors } from '../../common/errors/app-exception';
 import type { AuthUser } from '../../common/security/auth-user';
@@ -29,6 +33,8 @@ import { PrivateFilesService } from '../common/private-files.service';
 
 const OPEN_APP: ApplicationStatus[] = ['submitted', 'in_review'];
 const sha256 = (s: string) => createHash('sha256').update(s, 'utf8').digest('hex');
+/** STIR faqat yashirilgan ko'rinishda chiqadi: 305***56. */
+const maskInn = (v: string | null) => (v ? `${v.slice(0, 3)}***${v.slice(-2)}` : '');
 const HTML_TAG = /<\s*\/?\s*[a-z!?][^>]*>/i;
 
 /**
@@ -47,6 +53,8 @@ export class PartnersAdminService {
     private readonly permissions: PermissionService,
     private readonly legal: LegalPublishPolicy,
     private readonly enc: FieldEncryptionService,
+    private readonly otp: OtpService,
+    private readonly auth: AuthService,
   ) {}
 
   // ------------------------------------------------------------------ arizalar
@@ -392,20 +400,11 @@ export class PartnersAdminService {
       if (res.count !== 1)
         throw Errors.conflict('CLAIM_NOT_PENDING', "Da'vo allaqachon ko'rib chiqilgan");
       if (body.decision === 'approve') {
-        await tx.artistMember.upsert({
-          where: { artistId_userId: { artistId: c.artistId, userId: c.userId } },
-          create: { artistId: c.artistId, userId: c.userId, role: 'owner' },
-          update: { role: 'owner' },
-        });
-        await tx.userRole.upsert({
-          where: { userId_role: { userId: c.userId, role: 'artist' } },
-          create: { userId: c.userId, role: 'artist' },
-          update: {},
-        });
         await tx.artist.update({
           where: { id: c.artistId },
           data: { isClaimable: false, verifiedAt: now },
         });
+        await this.makeOwner(tx, c.artistId, c.userId);
         await tx.artistProfileClaim.updateMany({
           where: { artistId: c.artistId, status: 'pending', id: { not: id } },
           data: {
@@ -427,11 +426,121 @@ export class PartnersAdminService {
     return { id, status: body.decision === 'approve' ? 'approved' : 'rejected' };
   }
 
+  private async makeOwner(tx: Prisma.TransactionClient, artistId: string, userId: string) {
+    await tx.artistMember.upsert({
+      where: { artistId_userId: { artistId, userId } },
+      create: { artistId, userId, role: 'owner' },
+      update: { role: 'owner' },
+    });
+    await tx.userRole.upsert({
+      where: { userId_role: { userId, role: 'artist' } },
+      create: { userId, role: 'artist' },
+      update: {},
+    });
+  }
+
+  // ------------------------------------------------------------------ artistni akkauntga biriktirish
+
+  /** Egasi yo'q sahifa. Bor bo'lsa almashtirilmaydi: daromad ham o'sha akkauntga ko'rinadi. */
+  private async ownerless(artistId: string) {
+    const a = await this.prisma.artist.findFirst({
+      where: { id: artistId, deletedAt: null },
+      select: { name: true, _count: { select: { members: { where: { role: 'owner' } } } } },
+    });
+    if (!a) throw Errors.notFound('Artist topilmadi');
+    if (a._count.members)
+      throw Errors.conflict('ARTIST_HAS_OWNER', 'Sahifa boshqa akkauntga biriktirilgan');
+    return a;
+  }
+
+  /** 1-qadam: artistning telefoniga kod (Telegram botga ulangan bo'lsa o'sha yerga, aks holda SMS). */
+  async sendAccountCode(artistId: string, phone: string, user: AuthUser) {
+    const a = await this.ownerless(artistId);
+    // Xodimning IP/qurilmasi berilmaydi: cheklov telefon bo'yicha, xabarda ham xodim qurilmasi ko'rinmaydi.
+    const res = await this.otp.request(
+      phone,
+      'artist_link',
+      { ip: null, userAgent: null, deviceInstallId: null },
+      { userId: user.id, artistName: a.name },
+    );
+    await this.audit.log({
+      actorUserId: user.id,
+      action: 'partner.artist.account.code',
+      entityType: 'artist',
+      entityId: artistId,
+      meta: { phone: maskPhone(phone) },
+    });
+    return res;
+  }
+
+  /** 2-qadam: kod to'g'ri bo'lsa sahifa shu raqam akkauntiniki (akkaunt bo'lmasa ochiladi). */
+  async linkAccount(
+    artistId: string,
+    body: { phone: string; code: string },
+    user: AuthUser,
+  ): Promise<ArtistAccountLinkResult> {
+    const { name } = await this.ownerless(artistId);
+    await this.otp.verify(body.phone, 'artist_link', body.code, { userId: user.id });
+    const { userId, isNew } = await this.auth.accountForVerifiedPhone(
+      body.phone,
+      name.slice(0, 80),
+    );
+    const now = new Date();
+    await this.prisma.$transaction(async (tx) => {
+      // Avval artist qatori yangilanadi (qulflanadi), keyin egasi tekshiriladi: parallel so'rovlar ikki ega yaratmaydi.
+      const a = await tx.artist.update({ where: { id: artistId }, data: { isClaimable: false } });
+      if (await tx.artistMember.count({ where: { artistId, role: 'owner' } }))
+        throw Errors.conflict('ARTIST_HAS_OWNER', 'Sahifa boshqa akkauntga biriktirilgan');
+      if (!a.isAi && !a.verifiedAt)
+        await tx.artist.update({ where: { id: artistId }, data: { verifiedAt: now } });
+      await this.makeOwner(tx, artistId, userId);
+      const reviewed = { reviewedById: user.id, reviewedAt: now };
+      await tx.artistProfileClaim.updateMany({
+        where: { artistId, status: 'pending', userId },
+        data: { ...reviewed, status: 'approved' },
+      });
+      await tx.artistProfileClaim.updateMany({
+        where: { artistId, status: 'pending' },
+        data: { ...reviewed, status: 'rejected', decisionNote: 'Sahifa boshqa akkauntga berildi' },
+      });
+    });
+    await this.audit.log({
+      actorUserId: user.id,
+      action: 'partner.artist.account.link',
+      entityType: 'artist',
+      entityId: artistId,
+      meta: { userId, phone: maskPhone(body.phone), created: isNew },
+    });
+    await this.jobs.searchIndex({
+      op: 'upsert',
+      entityType: 'artist',
+      entityIds: [artistId],
+      reason: 'admin_edit',
+    });
+    const u = await this.prisma.user.findUniqueOrThrow({
+      where: { id: userId },
+      select: { displayName: true },
+    });
+    return {
+      account: {
+        userId,
+        name: u.displayName,
+        phone: maskPhone(body.phone) ?? '',
+        since: now.toISOString(),
+      },
+      created: isNew,
+    };
+  }
+
   // ------------------------------------------------------------------ leybllar va bog'lanishlar
 
-  async labels(q: { limit: number; offset: number; q?: string }) {
+  async labels(q: { limit: number; offset: number; q?: string; id?: string }) {
     const rows = await this.prisma.label.findMany({
-      where: { deletedAt: null, ...(q.q ? { name: { contains: q.q, mode: 'insensitive' } } : {}) },
+      where: {
+        deletedAt: null,
+        ...(q.id ? { id: q.id } : {}),
+        ...(q.q ? { name: { contains: q.q, mode: 'insensitive' } } : {}),
+      },
       orderBy: { createdAt: 'desc' },
       take: q.limit,
       skip: q.offset,
@@ -447,7 +556,7 @@ export class PartnersAdminService {
     return rows.map((l) => ({
       id: l.id,
       name: l.name,
-      inn: l.taxId ? `${l.taxId.slice(0, 3)}***${l.taxId.slice(-2)}` : '',
+      inn: maskInn(l.taxId),
       artists: l._count.artists,
       owner: l.members[0]?.user.displayName ?? '—',
       status:
@@ -461,32 +570,37 @@ export class PartnersAdminService {
     }));
   }
 
-  async patchLabel(
-    id: string,
-    body: { status?: 'active' | 'suspended'; verified?: boolean; autoApprove?: boolean },
-    user: AuthUser,
-  ) {
+  async patchLabel(id: string, body: LabelPatch, user: AuthUser) {
     const l = await this.prisma.label.findFirst({ where: { id, deletedAt: null } });
     if (!l) throw Errors.notFound('Leybl topilmadi');
     const data: Prisma.LabelUpdateInput = {};
+    if (body.name !== undefined) data.name = body.name;
+    if (body.inn !== undefined) data.taxId = body.inn;
     if (body.status) data.status = body.status;
     if (body.verified !== undefined)
       data.verifiedAt = body.verified ? (l.verifiedAt ?? new Date()) : null;
     if (body.autoApprove !== undefined) data.autoApprove = body.autoApprove;
+    // Auditda STIR faqat yashirilgan ko'rinishda.
+    const before: Record<string, unknown> = {
+      name: l.name,
+      innMasked: maskInn(l.taxId),
+      status: l.status,
+      verified: Boolean(l.verifiedAt),
+      autoApprove: l.autoApprove,
+    };
+    const { inn, ...rest } = body;
+    const after = { ...rest, ...(inn === undefined ? {} : { innMasked: maskInn(inn) }) };
     await this.prisma.label.update({ where: { id }, data });
     await this.audit.recordChange({
       entityType: 'label',
       entityId: id,
       diff: Object.fromEntries(
-        Object.entries(body).map(([k, v]) => [
-          k,
-          { from: k === 'status' ? l.status : null, to: v },
-        ]),
+        Object.entries(after).map(([k, v]) => [k, { from: before[k] ?? null, to: v }]),
       ),
       actorUserId: user.id,
       source: 'admin',
     });
-    return (await this.labels({ limit: 200, offset: 0, q: l.name })).find((x) => x.id === id);
+    return (await this.labels({ limit: 1, offset: 0, id }))[0];
   }
 
   async labelArtists(labelId?: string) {

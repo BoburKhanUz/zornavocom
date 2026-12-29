@@ -1,6 +1,6 @@
 'use client';
 
-import type { RadioSeedType } from '@zornavo/shared';
+import { createWaveGate, isWaveSessionGone, waveAppend, type RadioSeedType } from '@zornavo/shared';
 import { useEffect } from 'react';
 import { create } from 'zustand';
 import { api } from '@/lib/api';
@@ -58,6 +58,8 @@ export function isRadioPlaying(
   return Boolean(sid) && p.source === 'radio' && p.contextId === radioContextId(sid!);
 }
 
+const gate = createWaveGate();
+
 /** Navbatni kuzatadi; joriy radio sessiyasi ijro etilayotgan bo'lsa va oz qolsa — davomini qo'shadi. */
 export async function topUpRadio(): Promise<void> {
   const radio = useRadio.getState();
@@ -65,17 +67,24 @@ export async function topUpRadio(): Promise<void> {
   if (!radio.sessionId || radio.fetching) return;
   if (player.source !== 'radio' || player.contextId !== radioContextId(radio.sessionId)) return;
   if (player.queue.length - player.index - 1 > LOW_WATER) return;
+  const at = player.queue[player.index]?.key ?? '';
+  if (!gate.ready(at)) return;
   const sid = radio.sessionId;
   radio.set({ fetching: true });
   try {
     const batch = await api.social.radioNext(sid);
     const p = getPlayerStore().getState();
     if (useRadio.getState().sessionId !== sid || p.contextId !== radioContextId(sid)) return;
-    const queued = new Set(p.queue.slice(p.index).map((q) => q.track.id));
-    for (const t of batch.tracks) if (!queued.has(t.id)) p.addToQueue(t);
-  } catch {
-    // sessiya muddati tugagan bo'lsa — radio to'xtaydi (navbat odatdagidek tugaydi)
-    useRadio.getState().set({ sessionId: null });
+    const more = waveAppend(
+      batch.tracks,
+      p.queue.slice(p.index).map((q) => q.track.id),
+    );
+    if (!more.length) gate.miss(at);
+    for (const t of more) p.addToQueue(t);
+  } catch (e) {
+    // Sessiya muddati tugagan bo'lsa — radio to'xtaydi; aloqa uzilishi — birozdan keyin qayta so'raladi.
+    if (isWaveSessionGone(e)) useRadio.getState().set({ sessionId: null });
+    else gate.miss(at);
   } finally {
     useRadio.getState().set({ fetching: false });
   }

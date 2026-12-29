@@ -16,8 +16,9 @@ export function webHref(t: NotificationTarget | null): WebLink | null {
     case 'subscription':
       return { href: '/account/subscription', external: false };
     case 'privacy':
+      return { href: '/settings/privacy', external: false };
     case 'security':
-      return { href: '/settings', external: false };
+      return { href: '/settings/security', external: false };
     case 'url':
       return { href: t.url, external: true };
     default:

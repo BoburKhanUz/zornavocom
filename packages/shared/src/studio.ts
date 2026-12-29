@@ -389,6 +389,8 @@ export const artistProfileSchema = z.object({
   verified: z.boolean(),
   /** San'atkor bir vaqtda bir nechta leyblda faol bo'lishi mumkin. */
   labels: z.array(z.object({ id: z.string(), name: z.string() })),
+  /** E'lon qilingan artistda ism va rasmlar avval moderatsiyadan o'tadi. */
+  pendingChanges: z.object({ submittedAt: z.string() }).passthrough().nullish(),
 });
 export type ArtistProfile = z.infer<typeof artistProfileSchema>;
 

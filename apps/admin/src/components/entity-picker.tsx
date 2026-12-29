@@ -17,13 +17,19 @@ export function EntityPicker({
   search,
   placeholder,
   className,
+  exclude,
+  label,
 }: {
-  kind: 'artist' | 'track' | 'album' | 'label';
+  kind: 'artist' | 'track' | 'album' | 'video' | 'label';
   value: PickOption | null;
   onChange: (v: PickOption | null) => void;
   search: (q: string) => Promise<PickOption[]>;
   placeholder?: string;
   className?: string;
+  /** Roʻyxatda koʻrsatilmaydiganlar (allaqachon tanlangan). */
+  exclude?: string[];
+  /** Ekran oʻquvchi uchun nom (yonida yorligʻi boʻlmasa). */
+  label?: string;
 }) {
   const { t } = useT();
   const listId = useId();
@@ -40,7 +46,7 @@ export function EntityPicker({
     queryFn: () => search(q),
     enabled: open && !value,
   });
-  const opts = res.data ?? [];
+  const opts = (res.data ?? []).filter((o) => !exclude?.includes(o.id));
   if (value) {
     return (
       <div
@@ -55,7 +61,7 @@ export function EntityPicker({
         </span>
         <button
           type="button"
-          className="inline-flex size-8 items-center justify-center rounded-md text-fg-subtle hover:bg-bg-hover hover:text-fg"
+          className="-mr-2 inline-flex size-8 items-center justify-center [@media(pointer:coarse)]:size-11 rounded-md text-fg-subtle hover:bg-bg-hover hover:text-fg"
           aria-label={t('xGaps.common.clear')}
           onClick={() => {
             onChange(null);
@@ -82,6 +88,7 @@ export function EntityPicker({
         aria-expanded={open}
         aria-controls={listId}
         aria-autocomplete="list"
+        aria-label={label}
         className="pl-9"
         value={text}
         placeholder={placeholder}
@@ -124,7 +131,7 @@ export function EntityPicker({
                 onMouseDown={(e) => e.preventDefault()}
                 onClick={() => pick(o)}
                 className={cn(
-                  'flex w-full min-h-10 items-center gap-2 px-3 text-left text-sm',
+                  'flex w-full min-h-10 [@media(pointer:coarse)]:min-h-11 items-center gap-2 px-3 text-left text-sm',
                   i === hi ? 'bg-accent/10 text-fg' : 'text-fg-muted hover:bg-white/[0.04]',
                 )}
               >

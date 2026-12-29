@@ -5,6 +5,8 @@ import { playlistEditApi, sharedPlaylistUrl, uploadImage, type PlaylistPatch } f
 import { useAccountT } from '@/account/i18n';
 import { i18n } from '@/i18n';
 import { IMAGE_MAX_BYTES, pickSquareImage } from '@/account/image';
+import { api } from '@/api';
+import { waitForImage } from '@/account/waitForImage';
 import { AccountScreen, Card, Choice, Field, accountStyles, useErrorText } from '@/account/ui';
 import { Button } from '@/components/ui/Button';
 import { Cover } from '@/components/ui/Cover';
@@ -100,7 +102,13 @@ export default function PlaylistEditScreen() {
     try {
       const assetId = await uploadImage(r.file, 'playlist_cover');
       const s = await playlistEditApi.setCover(remoteId, assetId);
-      apply(p.id, { coverUrl: s.coverUrl });
+      // Server tayyorlab berguncha telefondagi rasm ko'rinadi, keyin CDN havolasiga almashadi.
+      apply(p.id, { coverUrl: s.coverUrl ?? r.file.uri });
+      if (!s.coverUrl)
+        void waitForImage(
+          () => api.playlists.get(remoteId),
+          (v) => v.coverUrl,
+        ).then((v) => apply(p.id, { coverUrl: v?.coverUrl ?? null }));
     } catch (e) {
       toast({ message: errorText(e), tone: 'error' });
     } finally {

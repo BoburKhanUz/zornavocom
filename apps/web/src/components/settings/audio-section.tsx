@@ -11,7 +11,7 @@ import { cn } from '@/lib/utils/cn';
 import { useAuth } from '@/stores/auth';
 import { useSettings } from '@/stores/settings';
 import { toast } from '@/stores/toast';
-import { Section, Switch } from './controls';
+import { RadioRow, Section, Switch } from './controls';
 import { openPremiumUpsell } from '@/stores/free-tier';
 
 const rank = (q: AudioQuality) => AUDIO_QUALITIES.indexOf(q);
@@ -65,52 +65,30 @@ export function AudioSection() {
   };
 
   return (
-    <Section title={t('audio')}>
-      <p className="-mt-2 mb-4 text-sm text-fg-2">{t('qualityHint')}</p>
-      <div role="radiogroup" aria-label={t('quality')} className="space-y-2">
-        {AUDIO_QUALITIES.map((q) => {
-          const locked = !allowedQuality(q, maxQuality);
-          const active = q === audioQuality && !locked;
-          return (
-            <button
-              key={q}
-              type="button"
-              role="radio"
-              aria-checked={active}
-              aria-disabled={locked}
-              data-testid={`quality-${q}`}
-              onClick={() =>
-                locked ? q !== 'lossless' && openPremiumUpsell('quality') : chooseQuality(q)
-              }
-              className={cn(
-                'flex min-h-14 w-full items-center gap-4 rounded-xl border px-4 py-2 text-left transition-colors',
-                active ? 'border-accent bg-accent/10' : 'border-white/10',
-                locked ? 'cursor-not-allowed opacity-60' : 'hover:border-white/25',
-              )}
-            >
-              <span
-                className={cn(
-                  'flex size-5 shrink-0 items-center justify-center rounded-full border-2',
-                  active ? 'border-accent' : 'border-white/30',
-                )}
-              >
-                {active && <span className="size-2.5 rounded-full bg-accent" />}
-              </span>
-              <span className="min-w-0 flex-1">
-                <span className="block font-semibold">{t(`q.${q}`)}</span>
-                <span className="block text-sm text-fg-2">{t(`qDesc.${q}`)}</span>
-              </span>
-              {locked && (
-                <span className="rounded-full bg-gradient-to-r from-accent to-accent-deep px-2.5 py-0.5 text-[11px] font-bold text-on-accent">
-                  {q === 'lossless' ? t('soon') : t('premium')}
-                </span>
-              )}
-            </button>
-          );
-        })}
+    <>
+      <div role="radiogroup" aria-label={t('quality')}>
+        <Section title={t('quality')} hint={t('qualityHint')}>
+          {AUDIO_QUALITIES.map((q) => {
+            const locked = !allowedQuality(q, maxQuality);
+            return (
+              <RadioRow
+                key={q}
+                testId={`quality-${q}`}
+                active={q === audioQuality && !locked}
+                locked={locked}
+                label={t(`q.${q}`)}
+                hint={t(`qDesc.${q}`)}
+                badge={locked ? t(q === 'lossless' ? 'soon' : 'premium') : undefined}
+                onClick={() =>
+                  locked ? q !== 'lossless' && openPremiumUpsell('quality') : chooseQuality(q)
+                }
+              />
+            );
+          })}
+        </Section>
       </div>
 
-      <div className="mt-6 space-y-5 border-t border-white/[0.06] pt-5">
+      <Section title={t('sound')}>
         <Switch
           checked={normalize}
           onChange={setNormalize}
@@ -123,16 +101,19 @@ export function AudioSection() {
           label={t('gapless')}
           hint={t('gaplessHint')}
         />
-        <div>
+        <div className="py-4">
           <div className="flex items-center justify-between gap-4">
             <label htmlFor={crossfadeId} className="font-medium">
               {t('crossfade')}
             </label>
-            <output htmlFor={crossfadeId} className="text-sm tabular-nums text-fg-2">
+            <output
+              htmlFor={crossfadeId}
+              className="shrink-0 text-sm font-semibold tabular-nums text-fg-2"
+            >
               {crossfadeSec === 0 ? t('off') : t('seconds', { count: crossfadeSec })}
             </output>
           </div>
-          <p className="mt-1 text-sm text-fg-2">{t('crossfadeHint')}</p>
+          <p className="mt-0.5 text-sm text-fg-2">{t('crossfadeHint')}</p>
           <input
             id={crossfadeId}
             type="range"
@@ -142,17 +123,17 @@ export function AudioSection() {
             value={crossfadeSec}
             onChange={(e) => setCrossfade(Number(e.target.value))}
             aria-valuetext={crossfadeSec === 0 ? t('off') : t('seconds', { count: crossfadeSec })}
-            className="zn-range mt-3 w-full"
+            className="zn-range zn-range-form mt-3 w-full"
             style={
               { '--fill': `${(crossfadeSec / CROSSFADE_MAX_SEC) * 100}%` } as React.CSSProperties
             }
           />
         </div>
-        <div>
+        <div className="py-4">
           <p id={eqId} className="font-medium">
             {t('eq')}
           </p>
-          <p className="mt-1 text-sm text-fg-2">{t('eqHint')}</p>
+          <p className="mt-0.5 text-sm text-fg-2">{t('eqHint')}</p>
           <div role="radiogroup" aria-labelledby={eqId} className="mt-3 flex flex-wrap gap-2">
             {EQ_PRESET_IDS.map((p: EqPreset) => (
               <button
@@ -163,10 +144,10 @@ export function AudioSection() {
                 data-testid={`eq-${p}`}
                 onClick={() => setEq(p)}
                 className={cn(
-                  'h-9 rounded-full border px-4 text-sm font-semibold transition-colors',
+                  'h-9 rounded-full px-4 text-sm font-semibold transition-colors pointer-coarse:h-11',
                   eq === p
-                    ? 'border-accent bg-accent text-on-accent'
-                    : 'border-white/15 text-fg-2 hover:border-white/30 hover:text-fg',
+                    ? 'bg-accent text-on-accent'
+                    : 'bg-white/[0.06] text-fg-2 hover:bg-white/10 hover:text-fg',
                 )}
               >
                 {t(`eqPresets.${p}`)}
@@ -174,7 +155,7 @@ export function AudioSection() {
             ))}
           </div>
         </div>
-      </div>
-    </Section>
+      </Section>
+    </>
   );
 }

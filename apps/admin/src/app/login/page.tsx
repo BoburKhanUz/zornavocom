@@ -1,6 +1,5 @@
 'use client';
 import { Suspense, useEffect, useState } from 'react';
-import QRCode from 'qrcode';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -17,17 +16,16 @@ import {
   Input,
   LocaleSwitcher,
   MfaCodeEntry,
-  OtpInput,
-  RecoveryCodesList,
   Turnstile,
   cn,
   publicEnv,
+  readCookie,
   safeNextPath,
 } from '@zornavo/panel-ui';
+import { CSRF_COOKIE } from '@zornavo/panel-ui/security';
 import { useT } from '@/lib/i18n';
 import { DEMO_LOGIN, getApi, MOCK_TOTP, PERSONAS, type Persona } from '@/lib/api';
 import { errorCode } from '@/lib/errors';
-import { enrolErrorKey, withBootstrapStepUp } from '@/lib/mfa-errors';
 
 function LoginInner() {
   const { t } = useT();
@@ -36,17 +34,9 @@ function LoginInner() {
   const qc = useQueryClient();
   const params = useSearchParams();
   const next = safeNextPath(params.get('next'));
-  const [stage, setStage] = useState<'password' | 'totp' | 'enrol'>('password');
-  // Birinchi 2FA omili (xodim): token → QR → kod → zaxira kodlar → keyingi kod bilan /auth/mfa/verify.
-  const [enrolToken, setEnrolToken] = useState('');
-  const [setup, setSetup] = useState<{ secret: string; otpauthUrl: string } | null>(null);
-  const [qr, setQr] = useState<string | null>(null);
-  const [recovery, setRecovery] = useState<string[] | null>(null);
-  const [info, setInfo] = useState<string | null>(null);
-  const [mfaToken, setMfaToken] = useState('');
+  const [stage, setStage] = useState<'password' | 'totp'>('password');
   const [persona, setPersona] = useState<Persona>('super_admin');
   const [captcha, setCaptcha] = useState<string | null>(null);
-  const [code, setCode] = useState('');
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const needsCaptcha = !publicEnv.useMocks && !!publicEnv.turnstileSiteKey;
@@ -65,85 +55,45 @@ function LoginInner() {
     setErr(null);
     try {
       const r = await api.login(v.email, v.password, persona, captcha ?? undefined);
-      setMfaToken(r.mfaToken);
-      setStage('totp');
+      if (r.mfaRequired) setStage('totp');
+      else {
+        qc.setQueryData(['admin-me'], await api.me());
+        router.replace(next);
+        return;
+      }
     } catch (e) {
       setErr(errorCode(e) === 'RATE_LIMITED' ? t('login.locked') : t('auth.invalidCredentials'));
     } finally {
       setBusy(false);
     }
   });
+  // Sessiya hali tirik bo'lsa parol qayta so'ralmaydi: 2FA amalda — panelga, muddati (12 soat) tugagan — faqat kod.
   useEffect(() => {
-    if (setup)
-      void QRCode.toDataURL(setup.otpauthUrl, {
-        margin: 1,
-        width: 200,
-        color: { dark: '#09090b', light: '#ffffff' },
-      }).then(setQr);
-  }, [setup]);
-  const enrolFail = (e: unknown) => {
-    const k = enrolErrorKey(errorCode(e));
-    if (k === 'login.errAlreadyEnabled') setStage('totp');
-    setErr(t(k));
-  };
-  // Bootstrap (birinchi super admin): parol bilan step-up — parol hozirgina 1-bosqichda kiritilgan.
-  const bootstrapOpts = () => ({
-    enrolToken: enrolToken.trim() || undefined,
-    password: form.getValues('password'),
-    stepUpPassword: (p: string) => api.stepUpPassword(p),
-  });
-  const startEnrol = async () => {
-    setBusy(true);
-    setErr(null);
-    try {
-      setSetup(
-        await withBootstrapStepUp(
-          () => api.totpSetup(enrolToken.trim() || undefined),
-          bootstrapOpts(),
-        ),
-      );
-    } catch (e) {
-      enrolFail(e);
-    } finally {
-      setBusy(false);
-    }
-  };
-  const confirmEnrol = async (c: string) => {
-    setBusy(true);
-    setErr(null);
-    try {
-      const r = await withBootstrapStepUp(
-        () => api.totpConfirm(c, enrolToken.trim() || undefined),
-        bootstrapOpts(),
-      );
-      setRecovery(r.recoveryCodes);
-    } catch (e) {
-      enrolFail(e);
-      setCode('');
-    } finally {
-      setBusy(false);
-    }
-  };
-  const finishEnrol = () => {
-    // Tasdiqlash sessiyani 2FA bilan belgilamaydi: keyingi TOTP kod bilan odatdagi tasdiqlash.
-    setSetup(null);
-    setQr(null);
-    setRecovery(null);
-    setEnrolToken('');
-    setCode('');
-    setInfo(t('login.enrolDone'));
-    setStage('totp');
-  };
+    if (publicEnv.useMocks || !readCookie(CSRF_COOKIE)) return;
+    let live = true;
+    getApi()
+      .me()
+      .then((me) => {
+        if (!live) return;
+        qc.setQueryData(['admin-me'], me);
+        router.replace(next);
+      })
+      .catch((e: unknown) => {
+        if (live && errorCode(e) === 'MFA_REQUIRED') setStage('totp');
+      });
+    return () => {
+      live = false;
+    };
+  }, [qc, router, next]);
   const verify = async (c: string) => {
     setBusy(true);
     setErr(null);
     try {
-      const me = await api.verifyTotp(mfaToken, c);
+      const me = await api.verifyTotp(c);
       qc.setQueryData(['admin-me'], me);
       router.replace(next);
     } catch (e) {
       setErr(errorCode(e) === 'RATE_LIMITED' ? t('login.locked') : t('auth.invalidCode'));
-      setCode('');
       setBusy(false);
     }
   };
@@ -217,99 +167,6 @@ function LoginInner() {
                   </Button>
                 </form>
               </>
-            ) : stage === 'enrol' ? (
-              <>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setStage('totp');
-                    setErr(null);
-                    setCode('');
-                    setSetup(null);
-                    setRecovery(null);
-                  }}
-                  className="inline-flex items-center gap-1.5 self-start rounded text-sm text-fg-muted hover:text-fg"
-                >
-                  <ArrowLeft className="size-4" /> {t('common.back')}
-                </button>
-                <div>
-                  <h1 className="text-2xl font-bold tracking-tight text-fg">
-                    {recovery ? t('login.recoveryTitle') : t('login.totpSetupTitle')}
-                  </h1>
-                  <p className="mt-1.5 text-sm text-fg-muted">
-                    {recovery
-                      ? t('login.recoveryBody')
-                      : setup
-                        ? t('login.totpSetupBody')
-                        : t('login.enrolTokenHint')}
-                  </p>
-                </div>
-                {recovery ? (
-                  // W35: kodlar faqat shu yerda bir marta ko'rsatiladi — nusxa / .txt yuklab olish, "saqladim" tasdig'idan keyin davom.
-                  <RecoveryCodesList codes={recovery} product="Admin" onDone={finishEnrol} />
-                ) : setup ? (
-                  <>
-                    {qr && (
-                      <img
-                        src={qr}
-                        alt="QR"
-                        width={200}
-                        height={200}
-                        className="self-center rounded-lg"
-                      />
-                    )}
-                    <Field label={t('login.secretLabel')}>
-                      <Input
-                        readOnly
-                        value={setup.secret}
-                        className="font-mono"
-                        onFocus={(e) => e.currentTarget.select()}
-                      />
-                    </Field>
-                    <OtpInput
-                      value={code}
-                      onChange={setCode}
-                      label={t('auth.code')}
-                      invalid={!!err}
-                      disabled={busy}
-                      onComplete={(v) => void confirmEnrol(v)}
-                    />
-                    {err && (
-                      <p role="alert" className="text-sm text-red-400">
-                        {err}
-                      </p>
-                    )}
-                    <Button
-                      size="lg"
-                      loading={busy}
-                      disabled={code.length !== 6}
-                      onClick={() => void confirmEnrol(code)}
-                    >
-                      {t('common.confirm')}
-                    </Button>
-                  </>
-                ) : (
-                  <>
-                    <Field label={t('login.enrolTokenLabel')}>
-                      <Input
-                        value={enrolToken}
-                        onChange={(e) => setEnrolToken(e.target.value)}
-                        autoComplete="off"
-                        spellCheck={false}
-                        autoFocus
-                      />
-                    </Field>
-                    {err && (
-                      <p role="alert" className="text-sm text-red-400">
-                        {err}
-                      </p>
-                    )}
-                    <Button size="lg" loading={busy} onClick={() => void startEnrol()}>
-                      {t('login.enrolContinue')}
-                    </Button>
-                  </>
-                )}
-              </>
             ) : (
               <>
                 <button
@@ -317,8 +174,6 @@ function LoginInner() {
                   onClick={() => {
                     setStage('password');
                     setErr(null);
-                    setInfo(null);
-                    setCode('');
                   }}
                   className="inline-flex items-center gap-1.5 self-start rounded text-sm text-fg-muted hover:text-fg"
                 >
@@ -333,7 +188,6 @@ function LoginInner() {
                   </h1>
                   <p className="mt-1.5 text-sm text-fg-muted">{t('login.totpBody')}</p>
                 </div>
-                {info && <Callout tone="success">{info}</Callout>}
                 {/* W35: autentifikator kodi yoki bir martalik zaxira kod (API audit + email xabar yuboradi). */}
                 <MfaCodeEntry
                   label={t('auth.code')}
@@ -342,18 +196,6 @@ function LoginInner() {
                   error={err}
                   onSubmit={(v) => void verify(v)}
                 />
-                <button
-                  type="button"
-                  onClick={() => {
-                    setStage('enrol');
-                    setErr(null);
-                    setInfo(null);
-                    setCode('');
-                  }}
-                  className="self-start rounded text-sm text-accent hover:underline"
-                >
-                  {t('login.enrolStart')}
-                </button>
               </>
             )}
             {publicEnv.useMocks && (

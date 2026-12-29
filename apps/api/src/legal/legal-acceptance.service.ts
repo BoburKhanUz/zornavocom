@@ -110,6 +110,12 @@ export class LegalAcceptanceService {
     return res.count;
   }
 
+  /** Akkauntni admin ochgan (artistga biriktirish): rozilik egasining birinchi kirishida yoziladi. */
+  async recordFirstLogin(userId: string, meta: AcceptanceMeta, locale?: string): Promise<void> {
+    if (await this.prisma.userTermsAcceptance.count({ where: { userId } })) return;
+    await this.recordRegistration(userId, meta, locale);
+  }
+
   /** Ro'yxatdan o'tish: xato ro'yxatdan o'tishni buzmaydi (log). */
   async recordRegistration(userId: string, meta: AcceptanceMeta, locale?: string): Promise<void> {
     try {

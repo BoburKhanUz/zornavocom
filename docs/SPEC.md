@@ -141,7 +141,7 @@ Ikkala kabinet bitta Next.js ilovasida yoziladi va domenga qarab menyu o’zgara
 
 ## Admin panel
 
-`admin.zornavo.com` platformadagi hamma narsani boshqaradi. Har bir admin harakati audit jurnaliga yoziladi, kirish uchun ikki bosqichli tasdiq (2FA) majburiy.
+`admin.zornavo.com` platformadagi hamma narsani boshqaradi. Har bir admin harakati audit jurnaliga yoziladi, ikki bosqichli tasdiqni (2FA) har bir admin o'zi yoqadi yoki o'chiradi (ixtiyoriy).
 
 | Bo’lim | Nimalarni boshqaradi |
 | --- | --- |
@@ -365,7 +365,7 @@ Shaxsiy ma’lumotlar O’zbekistondagi serverda saqlanadi, kontent shifrlangan 
 
 **Texnik xavfsizlik**
 
-- Autentifikatsiya: qisqa muddatli access token (15 daqiqa) va yangilanadigan refresh token; adminlar uchun 2FA majburiy.
+- Autentifikatsiya: qisqa muddatli access token (15 daqiqa) va yangilanadigan refresh token; adminlar uchun 2FA ixtiyoriy; muhim amallar (pul, huquqlar, kalitlar) parol yoki kod bilan qayta tasdiqlanadi.
 - SMS kodlar: 5 daqiqa amal qiladi, raqam va IP bo’yicha urinishlar cheklanadi (SMS-bombing’ga qarshi).
 - API: so’rovlar chastotasi cheklovi, kiruvchi ma’lumotlarni sxema bo’yicha tekshirish, CORS faqat Zornavo domenlariga.
 - Frontend: XSS’ga qarshi barcha matnlar ekranlanadi (shablondagi `innerHTML` muammosi takrorlanmaydi), Content Security Policy.

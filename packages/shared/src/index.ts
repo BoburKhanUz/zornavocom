@@ -31,6 +31,7 @@ export * from './contracts/listener-parity';
 export * from './contracts/play-reporting';
 export * from './contracts/account';
 export * from './contracts/oqim';
+export * from './wave-queue';
 export * from './contracts/audio-effects';
 export * from './contracts/validation-codes';
 export * from './contracts/usernames';

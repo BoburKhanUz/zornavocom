@@ -8,6 +8,8 @@ import { bootstrapRu, payoutRequestsRu } from './ext/payout-requests';
 import { oqimRu } from './ext/oqim';
 import { presaleRu } from './ext/presale';
 import { shareRu } from './ext/share';
+import { artistRu } from './ext/artist';
+import { editRu } from './ext/edit';
 import { importTableRu } from './ext/import-table';
 import { aiRu } from './ext/ai';
 import { appPromoRu } from './ext/app-promo';
@@ -104,25 +106,12 @@ export const ru: DeepStrings<AdminMessages> = {
     integrations: 'Интеграции',
   },
   login: {
-    enrolStart: 'Первый вход: настроить 2FA',
-    enrolTokenLabel: 'Токен подключения',
-    enrolTokenHint:
-      'Одноразовый токен, который лично выдал главный администратор (действует 24 часа).',
-    enrolContinue: 'Продолжить',
-    secretLabel: 'Если QR не сканируется, введите ключ вручную',
     recoveryTitle: 'Сохраните резервные коды',
     recoveryBody: 'Коды показываются только сейчас. Храните их в надёжном месте.',
-    enrolDone: '2FA включена. Для входа введите следующий код из приложения.',
-    errEnrolRequired: 'Чтобы включить 2FA, нужен токен подключения от главного администратора.',
-    errEnrolInvalid: 'Токен подключения неверный или истёк.',
-    errAlreadyEnabled: 'На этом аккаунте 2FA уже включена — введите код из приложения.',
     title: 'Вход в админ-панель',
     subtitle: 'Только для сотрудников ZoʻrNavo. Все действия записываются в журнал аудита.',
     totpTitle: 'Двухфакторная проверка',
     totpBody: 'Введите 6-значный код из приложения-аутентификатора.',
-    totpSetupTitle: 'Настройте 2FA',
-    totpSetupBody:
-      'В админ-панели 2FA обязательна. Отсканируйте QR-код в приложении-аутентификаторе и введите код.',
     useBackup: 'Войти с резервным кодом',
     backupCode: 'Резервный код',
     mockHint: 'Демо-режим: любой email/пароль, код 2FA — {code}',
@@ -358,7 +347,7 @@ export const ru: DeepStrings<AdminMessages> = {
     title: 'Каталог',
     subtitle: 'Артисты, альбомы, треки и жанры',
     tabArtists: 'Артисты',
-    tabAlbums: 'Альбомы',
+    tabAlbums: 'Релизы',
     tabTracks: 'Треки',
     tabGenres: 'Жанры',
     addGenre: 'Добавить жанр',
@@ -560,6 +549,17 @@ export const ru: DeepStrings<AdminMessages> = {
     filled: 'Заполнено кириллических переводов: {count}',
   },
   accountSecurity: {
+    selfOff:
+      '2FA выключена: при входе и важных действиях запрашивается только пароль. Если включить, дополнительно потребуется код из приложения на телефоне.',
+    selfOn:
+      'При входе и важных действиях запрашивается код из приложения на телефоне. Если это не нужно, 2FA можно отключить.',
+    enable: 'Включить 2FA',
+    disable: 'Отключить 2FA',
+    scanQr: 'Отсканируйте QR-код в приложении-аутентификаторе (например, Google Authenticator)',
+    manualKey: 'Или введите ключ вручную',
+    enterCode: 'Введите 6-значный код из приложения',
+    enabledMsg: '2FA включена',
+    disabledMsg: '2FA отключена',
     title: 'Безопасность аккаунта',
     subtitle: 'Двухэтапная проверка и резервные коды',
     menu: 'Безопасность аккаунта',
@@ -1050,6 +1050,8 @@ export const ru: DeepStrings<AdminMessages> = {
   xPresale: presaleRu,
   xUpload: uploadRu,
   xShare: shareRu,
+  xArtist: artistRu,
+  xEdit: editRu,
   xTable: importTableRu,
   xAi: aiRu,
   xAppPromo: appPromoRu,

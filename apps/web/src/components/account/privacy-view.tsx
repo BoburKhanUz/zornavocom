@@ -2,12 +2,14 @@
 
 import type { AccountDeletionStatus, DataRequestView, ReauthMethod } from '@zornavo/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { AlertTriangle, ArrowLeft, Download, FileArchive, ShieldAlert, Trash2 } from 'lucide-react';
+import { AlertTriangle, ChevronRight, Download, Trash2 } from 'lucide-react';
 import Link from 'next/link';
 import { useLocale, useTranslations } from 'next-intl';
-import { useId, useState, type FormEvent, type ReactNode } from 'react';
+import { useId, useState, type FormEvent } from 'react';
 import { useErrorMessage } from '@/components/auth/auth-form';
-import { usePageChrome } from '@/components/layout/page-chrome';
+import { Section } from '@/components/settings/controls';
+import { PrivacySection } from '@/components/settings/privacy-section';
+import { GuestCard, SettingsPage } from '@/components/settings/settings-shell';
 import { Button } from '@/components/ui/button';
 import { Modal } from '@/components/ui/modal';
 import { ErrorState } from '@/components/ui/states';
@@ -29,35 +31,6 @@ export const accountKeys = {
 const inputClass =
   'h-12 w-full rounded-xl border border-white/10 bg-white/[0.04] px-4 text-base outline-none focus:border-accent';
 
-function Card({
-  title,
-  icon,
-  children,
-  tone,
-}: {
-  title: string;
-  icon: ReactNode;
-  children: ReactNode;
-  tone?: 'danger';
-}) {
-  const id = useId();
-  return (
-    <section
-      aria-labelledby={id}
-      className={cn(
-        'rounded-2xl border bg-surface p-5 md:p-6',
-        tone === 'danger' ? 'border-danger/30' : 'border-white/[0.06]',
-      )}
-    >
-      <h2 id={id} className="mb-3 flex items-center gap-2 text-lg font-bold">
-        {icon}
-        {title}
-      </h2>
-      {children}
-    </section>
-  );
-}
-
 function RequestRow({ r }: { r: DataRequestView }) {
   const t = useTranslations('account.privacy');
   const locale = useLocale();
@@ -77,7 +50,7 @@ function RequestRow({ r }: { r: DataRequestView }) {
   const expired = r.type === 'export' && r.status === 'completed' && !r.downloadReady;
   return (
     <li className="flex flex-wrap items-center gap-3 py-3" data-testid="data-request-row">
-      <span className="min-w-0 flex-1">
+      <span className="min-w-0 flex-1 max-sm:basis-full">
         <span className="block font-medium">
           {r.type === 'export' ? t('typeExport') : t('typeDelete')}
         </span>
@@ -345,7 +318,6 @@ export function PrivacyView() {
   const user = useAuth((s) => s.user);
   const status = useAuth((s) => s.status);
   const [deleteOpen, setDeleteOpen] = useState(false);
-  usePageChrome(t('title'));
   const requests = useQuery({
     queryKey: accountKeys.dataRequests,
     queryFn: () => accountApi().dataRequests(),
@@ -374,29 +346,11 @@ export function PrivacyView() {
     onError: (e) => toast({ message: toMessage(e), tone: 'error' }),
   });
 
-  const header = (
-    <>
-      <Link
-        href="/settings"
-        className="mb-3 inline-flex items-center gap-1.5 text-sm text-fg-2 hover:text-fg"
-      >
-        <ArrowLeft className="size-4" aria-hidden />
-        {t('back')}
-      </Link>
-      <h1 className="text-3xl font-extrabold tracking-tight md:text-4xl">{t('title')}</h1>
-      <p className="mb-6 mt-2 text-fg-2">{t('subtitle')}</p>
-    </>
-  );
-
   if (status !== 'unknown' && !user)
     return (
-      <div className="mx-auto max-w-3xl px-4 pb-12 pt-2 md:px-6 lg:px-8">
-        {header}
-        <div className="rounded-2xl border border-white/[0.06] bg-surface p-6">
-          <p className="mb-4 text-fg-2">{t('signInRequired')}</p>
-          <Button onClick={() => useUi.getState().openLogin('generic')}>{t('signIn')}</Button>
-        </div>
-      </div>
+      <SettingsPage title={t('title')} hint={t('subtitle')}>
+        <GuestCard />
+      </SettingsPage>
     );
 
   const pending = deletion.data?.pending;
@@ -404,105 +358,99 @@ export function PrivacyView() {
     (r) => r.type === 'export' && (r.status === 'pending' || r.status === 'processing'),
   );
   return (
-    <div className="mx-auto max-w-3xl px-4 pb-12 pt-2 md:px-6 lg:px-8" data-testid="privacy-view">
-      {header}
-      <div className="space-y-4">
-        {pending && (
-          <div
-            role="status"
-            className="flex flex-col gap-4 rounded-2xl border border-danger/40 bg-danger/10 p-5 sm:flex-row sm:items-center"
-            data-testid="deletion-pending"
-          >
-            <AlertTriangle className="size-6 shrink-0 text-danger" aria-hidden />
-            <div className="min-w-0 flex-1">
-              <p className="font-bold">{t('pendingTitle')}</p>
-              <p className="text-sm text-fg-2">
-                {t('pendingHint', { date: formatDate(pending.scheduledFor, locale) })}
-              </p>
-            </div>
-            <Button variant="secondary" loading={cancel.isPending} onClick={() => cancel.mutate()}>
-              {t('cancelDeletion')}
-            </Button>
-          </div>
-        )}
-
-        <Card
-          title={t('exportTitle')}
-          icon={<FileArchive className="size-5 text-accent" aria-hidden />}
+    <SettingsPage title={t('title')} hint={t('subtitle')} testId="privacy-view">
+      {pending && (
+        <div
+          role="status"
+          className="flex flex-col gap-4 rounded-2xl border border-danger/40 bg-danger/10 p-5 sm:flex-row sm:items-center"
+          data-testid="deletion-pending"
         >
-          <p className="mb-4 text-sm text-fg-2">{t('exportHint')}</p>
+          <AlertTriangle className="size-6 shrink-0 text-danger" aria-hidden />
+          <div className="min-w-0 flex-1">
+            <p className="font-bold">{t('pendingTitle')}</p>
+            <p className="text-sm text-fg-2">
+              {t('pendingHint', { date: formatDate(pending.scheduledFor, locale) })}
+            </p>
+          </div>
+          <Button variant="secondary" loading={cancel.isPending} onClick={() => cancel.mutate()}>
+            {t('cancelDeletion')}
+          </Button>
+        </div>
+      )}
+
+      <PrivacySection />
+
+      <Section title={t('exportTitle')} hint={t('exportHint')}>
+        {requests.isError ? (
+          <ErrorState onRetry={() => void requests.refetch()} />
+        ) : requests.isLoading ? (
+          <div className="skeleton my-4 h-16 rounded-xl" />
+        ) : requests.data?.length ? (
+          <ul className="divide-y divide-white/[0.06]" aria-label={t('history')}>
+            {requests.data.map((r) => (
+              <RequestRow key={r.id} r={r} />
+            ))}
+          </ul>
+        ) : null}
+        <div className="py-4">
           <Button
+            variant="outline"
             onClick={() => exportReq.mutate()}
             loading={exportReq.isPending}
             disabled={exportBusy}
           >
             {t('exportRequest')}
           </Button>
-          <h3 className="mb-1 mt-6 text-sm font-semibold uppercase tracking-wide text-fg-3">
-            {t('history')}
-          </h3>
-          {requests.isError ? (
-            <ErrorState onRetry={() => void requests.refetch()} />
-          ) : requests.isLoading ? (
-            <div className="skeleton h-16 rounded-xl" />
-          ) : requests.data?.length ? (
-            <ul className="divide-y divide-white/[0.06]">
-              {requests.data.map((r) => (
-                <RequestRow key={r.id} r={r} />
-              ))}
-            </ul>
-          ) : (
-            <p className="py-3 text-sm text-fg-3">{t('historyEmpty')}</p>
-          )}
-        </Card>
+        </div>
+      </Section>
 
-        {!pending && deletion.data && (
-          <Card
-            title={t('deleteTitle')}
-            icon={<ShieldAlert className="size-5 text-danger" aria-hidden />}
-            tone="danger"
+      <Section title={t('legalTitle')}>
+        {(
+          [
+            ['/privacy', 'privacyPolicy'],
+            ['/terms', 'terms'],
+          ] as const
+        ).map(([href, key]) => (
+          <Link
+            key={href}
+            href={href}
+            className="flex min-h-14 items-center justify-between gap-3 font-medium hover:text-accent"
           >
-            <p className="text-sm text-fg-2">{t('deleteHint')}</p>
-            <ul className="my-3 list-disc space-y-1 pl-5 text-sm">
+            {t(key)}
+            <ChevronRight className="size-5 shrink-0 text-fg-3" aria-hidden />
+          </Link>
+        ))}
+      </Section>
+
+      {!pending && deletion.data && (
+        <Section title={t('deleteTitle')} hint={t('deleteHint')}>
+          <div className="py-4 text-sm">
+            <ul className="list-disc space-y-1 pl-5">
               {(['deleteItem1', 'deleteItem2', 'deleteItem3', 'deleteItem4'] as const).map((k) => (
                 <li key={k}>{t(k)}</li>
               ))}
             </ul>
-            <p className="mb-2 text-sm">{t('grace', { days: deletion.data.graceDays })}</p>
-            <p className="mb-2 text-sm text-fg-3">{t('deleteLegal')}</p>
-            <p className="mb-4 text-sm text-fg-3">{t('exportFirst')}</p>
+            <p className="mt-3">{t('grace', { days: deletion.data.graceDays })}</p>
+            <p className="mt-2 text-fg-2">
+              {t('deleteLegal')} {t('exportFirst')}
+            </p>
             <Button
               variant="outline"
               onClick={() => setDeleteOpen(true)}
-              className="border-danger/50 text-danger hover:border-danger hover:bg-danger/10"
+              className="mt-4 border-danger/50 text-danger hover:border-danger hover:bg-danger/10"
               data-testid="delete-account"
             >
               <Trash2 className="size-4" aria-hidden />
               {t('deleteStart')}
             </Button>
-            <DeleteDialog
-              open={deleteOpen}
-              status={deletion.data}
-              onClose={() => setDeleteOpen(false)}
-            />
-          </Card>
-        )}
-
-        <Card title={t('legalTitle')} icon={null}>
-          <ul className="flex flex-wrap gap-x-6 gap-y-2 text-sm">
-            <li>
-              <Link href="/privacy" className="text-accent underline-offset-4 hover:underline">
-                {t('privacyPolicy')}
-              </Link>
-            </li>
-            <li>
-              <Link href="/terms" className="text-accent underline-offset-4 hover:underline">
-                {t('terms')}
-              </Link>
-            </li>
-          </ul>
-        </Card>
-      </div>
-    </div>
+          </div>
+          <DeleteDialog
+            open={deleteOpen}
+            status={deletion.data}
+            onClose={() => setDeleteOpen(false)}
+          />
+        </Section>
+      )}
+    </SettingsPage>
   );
 }

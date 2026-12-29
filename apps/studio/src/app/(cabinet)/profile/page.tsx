@@ -23,8 +23,14 @@ import {
   toast,
 } from '@zornavo/panel-ui';
 import { useT } from '@/lib/i18n';
-import { getApi } from '@/lib/api';
+import { errorMessage, getApi } from '@/lib/api';
+import { studioUpload } from '@/lib/upload';
 import { useSession } from '@/components/session';
+
+interface Picked {
+  file: File;
+  url: string;
+}
 
 export default function ProfilePage() {
   const { t, locale } = useT();
@@ -59,8 +65,10 @@ export default function ProfilePage() {
   });
   type Form = z.infer<typeof schema>;
   const form = useForm<Form>({ resolver: zodResolver(schema), mode: 'onBlur' });
-  const [avatar, setAvatar] = useState<string | null>(null);
-  const [banner, setBanner] = useState<string | null>(null);
+  const [avatarPick, setAvatar] = useState<Picked | null>(null);
+  const [bannerPick, setBanner] = useState<Picked | null>(null);
+  const avatar = avatarPick?.url ?? q.data?.avatarUrl ?? null;
+  const banner = bannerPick?.url ?? q.data?.bannerUrl ?? null;
   useEffect(() => {
     if (q.data)
       form.reset({
@@ -71,8 +79,14 @@ export default function ProfilePage() {
       } as Form);
   }, [q.data, form]);
   const m = useMutation({
-    mutationFn: (v: Form) =>
-      api.updateProfile({
+    mutationFn: async (v: Form) => {
+      const [av, bn] = await Promise.all([
+        avatarPick && studioUpload({ file: avatarPick.file, kind: 'avatar' }),
+        bannerPick && studioUpload({ file: bannerPick.file, kind: 'banner' }),
+      ]);
+      return api.updateProfile({
+        ...(av ? { avatarUploadId: av.uploadId } : {}),
+        ...(bn ? { bannerUploadId: bn.uploadId } : {}),
         stageName: v.stageName,
         bio: v.bio,
         socials: {
@@ -82,20 +96,24 @@ export default function ProfilePage() {
           tiktok: v.tiktok,
           website: v.website,
         },
-      }),
+      });
+    },
     onSuccess: (p) => {
       qc.setQueryData(['profile'], p);
       form.reset(form.getValues());
-      toast.success(t('profile.saved'));
+      setAvatar(null);
+      setBanner(null);
+      toast.success(t(p.pendingChanges ? 'profile.sentForReview' : 'profile.saved'));
     },
+    onError: (e) => toast.error(errorMessage(t, e)),
   });
   const bio = form.watch('bio') ?? '';
   const stageName = form.watch('stageName') ?? '';
-  const pick = (set: (v: string) => void) => async (files: File[]) => {
+  const pick = (set: (v: Picked) => void) => async (files: File[]) => {
     const f = files[0];
     if (!f) return;
     await readImageSize(f).catch(() => null);
-    set(URL.createObjectURL(f));
+    set({ file: f, url: URL.createObjectURL(f) });
   };
   const socials = [
     ['instagram', Instagram, 'https://instagram.com/…'],
@@ -115,7 +133,7 @@ export default function ProfilePage() {
             <Button
               type="submit"
               loading={m.isPending}
-              disabled={!form.formState.isDirty && !avatar && !banner}
+              disabled={!form.formState.isDirty && !avatarPick && !bannerPick}
             >
               {t('common.save')}
             </Button>
@@ -125,6 +143,11 @@ export default function ProfilePage() {
       {!editable && (
         <Callout tone="info" icon={<Lock />} className="mb-4">
           {t('profile.noPermission')}
+        </Callout>
+      )}
+      {q.data?.pendingChanges && (
+        <Callout tone="info" className="mb-4">
+          {t('profile.pendingReview')}
         </Callout>
       )}
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">

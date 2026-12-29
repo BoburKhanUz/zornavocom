@@ -14,6 +14,8 @@ import { PopularityService } from './popularity.service';
 
 const SESSION_TTL_SEC = 6 * 3600;
 const MAX_SEEN = 2000;
+/** Qayta aylanishda darhol takrorlanmaydigan oxirgi treklar soni (katalog katta bo'lganda). */
+const RECENT_KEEP = 50;
 const sessionKey = (userId: string, sid: string) => `radio:${userId}:${sid}`;
 const seenKey = (userId: string, sid: string) => `radio:${userId}:${sid}:seen`;
 const recentKey = (userId: string, sid: string) => `radio:${userId}:${sid}:recent`;
@@ -47,7 +49,7 @@ function shuffleWithin<T>(xs: T[], chunk = 8): T[] {
  * foydalanuvchi sessiyasi 404). Nomzodlar: co-occurrence qo'shnilari (urug' + oxirgi ijro etilganlar),
  * o'xshash artistlar, shu artistlar, janr mashhurlari, umumiy mashhurlar. Takrorlanmaydi (seen to'plami),
  * explicit filtri va hudud qoidalari qo'llanadi; bitta paketda bir artistdan `radioMaxPerArtist` dan ko'p emas.
- * Hamma nomzod tugasa, eski "ko'rilgan"lar tozalanadi (oxirgi 50 tasi saqlanadi) — navbat tugamaydi.
+ * Hamma nomzod tugasa, eski "ko'rilgan"lar tozalanadi (oxirgilari saqlanadi) — navbat tugamaydi.
  */
 @Injectable()
 export class RadioService {
@@ -181,8 +183,19 @@ export class RadioService {
       .sadd(seenKey(userId, sid), ...ids)
       .expire(seenKey(userId, sid), SESSION_TTL_SEC)
       .lpush(recentKey(userId, sid), ...ids)
-      .ltrim(recentKey(userId, sid), 0, 49)
+      .ltrim(recentKey(userId, sid), 0, RECENT_KEEP - 1)
       .expire(recentKey(userId, sid), SESSION_TTL_SEC)
+      .exec();
+  }
+
+  private async resetSeen(userId: string, sid: string, keepMax = RECENT_KEEP) {
+    const n = Math.min(RECENT_KEEP, keepMax);
+    const keep = n > 0 ? await this.redis.lrange(recentKey(userId, sid), 0, n - 1) : [];
+    await this.redis
+      .multi()
+      .del(seenKey(userId, sid))
+      .sadd(seenKey(userId, sid), ...(keep.length ? keep : ['-']))
+      .expire(seenKey(userId, sid), SESSION_TTL_SEC)
       .exec();
   }
 
@@ -290,23 +303,19 @@ export class RadioService {
       out.map((t) => t.id),
     );
     if (out.length < limit && !retried) {
-      // Katalog tugadi: eski "ko'rilgan"larni tozalab qayta aylanamiz (oxirgi 50 tasi takrorlanmaydi).
-      const keep = await this.redis.lrange(recentKey(viewer.userId, sid), 0, 49);
-      await this.redis
-        .multi()
-        .del(seenKey(viewer.userId, sid))
-        .sadd(seenKey(viewer.userId, sid), ...(keep.length ? keep : ['-']))
-        .exec();
+      // Katalog tugadi: eski "ko'rilgan"larni tozalab qayta aylanamiz.
+      // Oxirgi eshitilganlar kutadi, lekin mavjud treklarning yarmidan ko'pi emas — katalog kichik bo'lsa ham to'xtamaydi.
+      const available = await this.read.countVisible(
+        viewer,
+        [...(await this.dislikes.ids(viewer.userId))],
+        RECENT_KEEP * 2,
+      );
+      await this.resetSeen(viewer.userId, sid, Math.floor(available / 2));
       const more = await this.generate(viewer, sid, session, limit - out.length, true);
       out.push(...more);
     }
     if ((await this.redis.scard(seenKey(viewer.userId, sid))) > MAX_SEEN) {
-      const keep = await this.redis.lrange(recentKey(viewer.userId, sid), 0, 49);
-      await this.redis
-        .multi()
-        .del(seenKey(viewer.userId, sid))
-        .sadd(seenKey(viewer.userId, sid), ...(keep.length ? keep : ['-']))
-        .exec();
+      await this.resetSeen(viewer.userId, sid);
     }
     return out;
   }

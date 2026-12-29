@@ -1,16 +1,11 @@
 'use client';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { useQueryClient } from '@tanstack/react-query';
 import { BadgeCheck, Disc3, EyeOff, Pencil, Plus, RotateCcw, Tags, Zap } from 'lucide-react';
 import { LOCALES, type Genre } from '@zornavo/shared';
 import {
   Badge,
   Button,
-  Dialog,
-  DialogContent,
-  Field,
-  Input,
   LOCALE_LABELS,
   PageHeader,
   StatusBadge,
@@ -24,78 +19,16 @@ import {
   formatCompact,
   formatDate,
   formatDuration,
-  toast,
   type FilterDef,
 } from '@zornavo/panel-ui';
 import { useT } from '@/lib/i18n';
-import { getApi } from '@/lib/api';
 import { useUpdateRow } from '@/lib/hooks';
 import { useSession } from '@/components/session';
 import { ResourceTable } from '@/components/resource-table';
+import { EditButton } from '@/components/edit-form';
 import { TrackTagsDialog } from '@/components/oqim/track-tags-dialog';
 import type { CatalogAlbum, CatalogArtist, CatalogTrack } from '@/lib/mock-data';
-
-function GenreDialog({ genre, onClose }: { genre: Genre | 'new' | null; onClose: () => void }) {
-  const { t } = useT();
-  const qc = useQueryClient();
-  const api = getApi();
-  const initial =
-    genre && genre !== 'new' ? genre.names : { 'uz-Latn': '', 'uz-Cyrl': '', ru: '', en: '' };
-  const [names, setNames] = useState<Record<string, string>>(initial);
-  const [touched, setTouched] = useState(false);
-  const valid = LOCALES.every((l) => names[l]?.trim());
-  const save = async () => {
-    setTouched(true);
-    if (!valid) return;
-    if (genre === 'new')
-      await api.create('genres', {
-        id: `gen_${Date.now()}`,
-        slug: names.en!.toLowerCase().replace(/[^a-z0-9]+/g, '-'),
-        names: names as Genre['names'],
-        trackCount: 0,
-        active: true,
-      });
-    else if (genre) await api.update('genres', genre.id, { names: names as Genre['names'] });
-    await qc.invalidateQueries({ queryKey: ['res', 'genres'] });
-    toast.success(t('catalog.genreSaved'));
-    onClose();
-  };
-  return (
-    <Dialog open={!!genre} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent
-        key={genre === 'new' ? 'new' : genre?.id}
-        title={genre === 'new' ? t('catalog.addGenre') : t('common.edit')}
-        description={t('catalog.genreNames')}
-        closeLabel={t('common.close')}
-        footer={
-          <>
-            <Button variant="secondary" onClick={onClose}>
-              {t('common.cancel')}
-            </Button>
-            <Button onClick={() => void save()}>{t('common.save')}</Button>
-          </>
-        }
-      >
-        <div className="grid gap-4 sm:grid-cols-2">
-          {LOCALES.map((l) => (
-            <Field
-              key={l}
-              label={LOCALE_LABELS[l].name}
-              error={touched && !names[l]?.trim() ? t('validation.required') : undefined}
-            >
-              <Input
-                value={names[l] ?? ''}
-                maxLength={80}
-                onChange={(e) => setNames((n) => ({ ...n, [l]: e.target.value }))}
-                lang={l}
-              />
-            </Field>
-          ))}
-        </div>
-      </DialogContent>
-    </Dialog>
-  );
-}
+import { GenreDialog, TrackDialog } from './edit-dialogs';
 
 const TABS = ['artists', 'albums', 'tracks', 'genres'];
 
@@ -107,6 +40,7 @@ export default function CatalogPage() {
   const updTrack = useUpdateRow('tracks');
   const updGenre = useUpdateRow('genres');
   const [genre, setGenre] = useState<Genre | 'new' | null>(null);
+  const [track, setTrack] = useState<CatalogTrack | null>(null);
   const [tagsFor, setTagsFor] = useState<{ id: string; title: string } | null>(null);
   // Bo'lim manzilda turadi: tahrirlashdan qaytganda va sahifa yangilanganda o'sha bo'lim ochiladi.
   const [tab, setTab] = useState('artists');
@@ -159,6 +93,21 @@ export default function CatalogPage() {
             searchText={(a) => `${a.name} ${a.labels.join(' ')}`}
             filters={statusFilter<CatalogArtist>()}
             initialSort={{ id: 'listeners', dir: 'desc' }}
+            rowActions={
+              edit
+                ? (a) => (
+                    <Button size="icon-sm" variant="ghost" asChild>
+                      <Link
+                        href={`/artists/${a.id}/edit`}
+                        aria-label={`${t('common.edit')}: ${a.name}`}
+                        title={t('common.edit')}
+                      >
+                        <Pencil />
+                      </Link>
+                    </Button>
+                  )
+                : undefined
+            }
             columns={[
               {
                 id: 'name',
@@ -166,23 +115,29 @@ export default function CatalogPage() {
                 primary: true,
                 sortValue: (a) => a.name,
                 cell: (a) => (
-                  <span className="flex items-center gap-1.5 font-medium text-fg">
-                    {a.name}
-                    {a.verified && (
-                      <BadgeCheck
-                        className="size-4 text-accent"
-                        aria-label={t('catalog.verified')}
-                      />
+                  <>
+                    <span className="flex items-center gap-1.5 font-medium text-fg">
+                      {edit ? (
+                        <Link href={`/artists/${a.id}/edit`} className="hover:underline">
+                          {a.name}
+                        </Link>
+                      ) : (
+                        a.name
+                      )}
+                      {a.verified && (
+                        <BadgeCheck
+                          className="size-4 text-accent"
+                          aria-label={t('catalog.verified')}
+                        />
+                      )}
+                      {a.ai && <Badge className="px-1 py-0 text-[10px]">AI</Badge>}
+                    </span>
+                    {/* Leybl nom ostida: alohida ustun bilan tahrirlash tugmasi 1280 px da ko'rinmay qolardi. */}
+                    {a.labels.length > 0 && (
+                      <span className="block text-xs text-fg-subtle">{a.labels.join(', ')}</span>
                     )}
-                    {a.ai && <Badge className="px-1 py-0 text-[10px]">AI</Badge>}
-                  </span>
+                  </>
                 ),
-              },
-              {
-                id: 'label',
-                header: t('cols.label'),
-                cell: (a) => (a.labels.length ? a.labels.join(', ') : '—'),
-                hideOnMobile: true,
               },
               {
                 id: 'listeners',
@@ -243,8 +198,8 @@ export default function CatalogPage() {
                 id: 'auto',
                 header: (
                   <Tooltip content={t('artists.autoApproveHint')}>
-                    <span className="inline-flex items-center gap-1">
-                      <Zap className="size-3.5" /> {t('artists.autoApprove')}
+                    <span className="inline-flex max-w-28 items-center gap-1 whitespace-normal">
+                      <Zap className="size-3.5 shrink-0" /> {t('artists.autoApprove')}
                     </span>
                   </Tooltip>
                 ),
@@ -316,7 +271,7 @@ export default function CatalogPage() {
               {
                 id: 'type',
                 header: t('cols.type'),
-                cell: (a) => <Badge>{a.type.toUpperCase()}</Badge>,
+                cell: (a) => <Badge>{t(`xUpload.types.${a.type}`)}</Badge>,
                 hideOnMobile: true,
               },
               {
@@ -398,18 +353,26 @@ export default function CatalogPage() {
                 sortValue: (a) => a.artist,
                 cell: (a) => a.artist,
               },
-              { id: 'genre', header: t('cols.genre'), cell: (a) => a.genre, hideOnMobile: true },
               {
-                id: 'dur',
-                header: t('cols.duration'),
-                align: 'right',
-                cell: (a) => formatDuration(a.durationSec),
+                id: 'genre',
+                header: t('cols.genre'),
+                // Davomiylik janr ostida: alohida ustun 1280 px da jadvalni yon tomonga siljitardi.
+                cell: (a) => (
+                  <span className="flex flex-col whitespace-nowrap">
+                    {a.genre || '—'}
+                    <span className="tabular text-xs text-fg-subtle" title={t('cols.duration')}>
+                      {formatDuration(a.durationSec)}
+                    </span>
+                  </span>
+                ),
                 hideOnMobile: true,
               },
               {
                 id: 'isrc',
                 header: 'ISRC',
-                cell: (a) => <span className="font-mono text-xs">{a.isrc}</span>,
+                cell: (a) => (
+                  <span className="whitespace-nowrap font-mono text-xs">{a.isrc || '—'}</span>
+                ),
                 hideOnMobile: true,
               },
               {
@@ -428,7 +391,9 @@ export default function CatalogPage() {
             rowActions={(a) =>
               edit && (
                 <>
-                  {a.albumId && (
+                  {!a.albumId ? (
+                    <EditButton name={a.title} onClick={() => setTrack(a)} />
+                  ) : (
                     <Button size="icon-sm" variant="ghost" asChild>
                       <Link
                         href={`/catalog/${a.albumId}/edit?track=${a.id}`}
@@ -443,6 +408,7 @@ export default function CatalogPage() {
                     size="icon-sm"
                     variant="ghost"
                     aria-label={`${t('xOqim.tags')}: ${a.title}`}
+                    title={t('xOqim.tags')}
                     onClick={() => setTagsFor({ id: a.id, title: a.title })}
                   >
                     <Tags />
@@ -467,8 +433,10 @@ export default function CatalogPage() {
                   </Button>
                   {a.status === 'published' ? (
                     <Button
-                      size="sm"
+                      size="icon-sm"
                       variant="ghost"
+                      aria-label={`${t('catalog.takeDown')}: ${a.title}`}
+                      title={t('catalog.takeDown')}
                       onClick={() =>
                         updTrack(
                           a.id,
@@ -481,17 +449,19 @@ export default function CatalogPage() {
                         )
                       }
                     >
-                      <EyeOff /> {t('catalog.takeDown')}
+                      <EyeOff />
                     </Button>
                   ) : (
                     <Button
-                      size="sm"
+                      size="icon-sm"
                       variant="ghost"
+                      aria-label={`${t('catalog.restore')}: ${a.title}`}
+                      title={t('catalog.restore')}
                       onClick={() =>
                         updTrack(a.id, { status: 'published' }, { message: t('common.updated') })
                       }
                     >
-                      <RotateCcw /> {t('catalog.restore')}
+                      <RotateCcw />
                     </Button>
                   )}
                 </>
@@ -556,21 +526,19 @@ export default function CatalogPage() {
               },
             ]}
             rowActions={(g) =>
-              edit && (
-                <Button
-                  size="icon-sm"
-                  variant="ghost"
-                  aria-label={`${t('common.edit')}: ${g.names[locale]}`}
-                  onClick={() => setGenre(g)}
-                >
-                  <Pencil />
-                </Button>
-              )
+              edit && <EditButton name={g.names[locale]} onClick={() => setGenre(g)} />
             }
           />
         </TabsContent>
       </Tabs>
-      <GenreDialog genre={genre} onClose={() => setGenre(null)} />
+      {genre && (
+        <GenreDialog
+          key={genre === 'new' ? 'new' : genre.id}
+          genre={genre === 'new' ? null : genre}
+          onClose={() => setGenre(null)}
+        />
+      )}
+      {track && <TrackDialog key={track.id} track={track} onClose={() => setTrack(null)} />}
       <TrackTagsDialog track={tagsFor} onClose={() => setTagsFor(null)} />
     </>
   );

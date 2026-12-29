@@ -27,6 +27,7 @@ import {
   availableProviders,
 } from '@/components/auth/social-buttons';
 import { Button } from '@/components/ui/button';
+import { Section } from './controls';
 import { Modal } from '@/components/ui/modal';
 import { Tabs } from '@/components/ui/tabs';
 import { api, isApiError } from '@/lib/api';
@@ -542,11 +543,10 @@ function IdentityRow({
   const t = useTranslations('settings.loginMethods');
   const locale = useLocale() as Locale;
   const name = t(`provider.${identity.provider}`);
-  const hintId = useId();
   const detail = identity.privateRelay ? t('privateRelay') : (identity.detail ?? null);
   const unverified = identity.verified === false;
   return (
-    <li className="flex items-start gap-3 py-3" data-testid={`identity-${identity.provider}`}>
+    <li className="flex items-start gap-3 py-4" data-testid={`identity-${identity.provider}`}>
       <ProviderIcon provider={identity.provider} />
       <div className="min-w-0 flex-1">
         <p className="flex flex-wrap items-center gap-x-2 font-medium">
@@ -562,24 +562,20 @@ function IdentityRow({
           {t('linkedOn', { date: formatDate(identity.createdAt, locale) })}
         </p>
         {unverified && <p className="mt-1 text-xs text-amber-200/80">{t('unverifiedHint')}</p>}
-        {!unlinkable && (
-          <p id={hintId} className="mt-1 text-xs text-fg-3">
-            {t('lastMethod')}
-          </p>
-        )}
+        {!unlinkable && <p className="mt-1 text-xs text-fg-3">{t('lastMethod')}</p>}
       </div>
-      <Button
-        variant="ghost"
-        size="sm"
-        className="shrink-0 text-danger hover:text-danger"
-        disabled={!unlinkable}
-        loading={busy}
-        aria-describedby={!unlinkable ? hintId : undefined}
-        aria-label={t('unlinkNamed', { name })}
-        onClick={onUnlink}
-      >
-        {t('unlink')}
-      </Button>
+      {unlinkable && (
+        <Button
+          variant="ghost"
+          size="sm"
+          className="shrink-0 text-danger hover:text-danger"
+          loading={busy}
+          aria-label={t('unlinkNamed', { name })}
+          onClick={onUnlink}
+        >
+          {t('unlink')}
+        </Button>
+      )}
     </li>
   );
 }
@@ -590,7 +586,6 @@ export function LoginMethodsSection() {
   const toMessage = useErrorMessage();
   const user = useAuth((s) => s.user);
   const qc = useQueryClient();
-  const titleId = useId();
   const query = useQuery({
     queryKey: qk.identities,
     queryFn: () => api.auth.identities(),
@@ -633,23 +628,15 @@ export function LoginMethodsSection() {
   if (!user) return null;
   const missing = missingProviders(list, available);
   return (
-    <section
-      aria-labelledby={titleId}
-      className="rounded-2xl border border-white/[0.06] bg-surface p-5 md:p-6"
-      data-testid="login-methods"
-    >
-      <h2 id={titleId} className="mb-1 text-lg font-bold">
-        {t('title')}
-      </h2>
-      <p className="mb-3 text-sm text-fg-2">{t('hint')}</p>
+    <Section title={t('title')} hint={t('hint')} testId="login-methods">
       {query.isLoading ? (
-        <div className="space-y-2" aria-busy>
+        <div className="space-y-2 py-4" aria-busy>
           {[0, 1].map((i) => (
             <div key={i} className="h-16 animate-pulse rounded-xl bg-white/[0.04]" />
           ))}
         </div>
       ) : query.isError ? (
-        <p role="alert" className="text-sm text-danger">
+        <p role="alert" className="py-4 text-sm text-danger">
           {toMessage(query.error)}
         </p>
       ) : (
@@ -669,14 +656,14 @@ export function LoginMethodsSection() {
       )}
 
       {query.isSuccess && (
-        <div className="mt-5">
+        <div className="py-4">
           <h3 className="mb-3 text-sm font-semibold text-fg-2">{t('addTitle')}</h3>
           {missing.length === 0 ? (
             <p className="text-sm text-fg-3">{t('allLinked')}</p>
           ) : (
-            <div className="grid gap-2.5 sm:grid-cols-2">
+            <div className="grid grid-cols-2 gap-2.5">
               {missing.map((p) => {
-                const label = t('linkNamed', { name: t(`provider.${p}`) });
+                const label = t(`provider.${p}`);
                 if (p === 'phone' || p === 'email')
                   return (
                     <ProviderButton
@@ -772,6 +759,6 @@ export function LoginMethodsSection() {
         </div>
       </Modal>
       {dialog}
-    </section>
+    </Section>
   );
 }

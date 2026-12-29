@@ -282,7 +282,7 @@ export const ru: DeepStrings<StudioMessages> = {
       celebration: 'Праздник/той',
     },
     isrc: 'ISRC',
-    isrcHint: 'Если нет — оставьте пустым, мы присвоим сами',
+    isrcHint: 'Если кода нет, оставьте пустым',
     noTracks: 'Загрузите хотя бы один трек',
     trackN: 'Трек {n}',
     removeTrack: 'Удалить трек',
@@ -379,6 +379,8 @@ export const ru: DeepStrings<StudioMessages> = {
     preview: 'Как выглядит в приложении',
     verified: 'Подтверждён',
     saved: 'Профиль сохранён',
+    sentForReview: 'Сохранено. Имя и изображения появятся у слушателей после проверки',
+    pendingReview: 'Новое имя или изображения на проверке. Слушатели увидят их после одобрения.',
     noPermission:
       'Лейбл не дал права редактировать профиль. Для изменений обратитесь к менеджеру лейбла.',
     monthlyListeners: 'слушателей в месяц',

@@ -195,6 +195,26 @@ describe('oqim — klient holati', () => {
     expect(oqim.next).not.toHaveBeenCalled();
   });
 
+  it("kichik katalog: yangi trek yo'q — oxirgi trekda takror qo'shiladi, to'lqin to'xtamaydi", async () => {
+    oqim.start.mockResolvedValue(batch('s9', [1, 2, 3]));
+    await m.startOqim({ activity: null, familiarity: 'mixed', moods: [], languages: [] });
+    oqim.next.mockClear();
+    oqim.next.mockResolvedValue(batch('s9', [2, 3]));
+    await m.topUpOqim();
+    await m.topUpOqim();
+    expect(oqim.next).toHaveBeenCalledTimes(1);
+    store.setState({ index: 2 });
+    oqim.next.mockRejectedValueOnce({ statusCode: 503 }); // vaqtinchalik xato — sessiya saqlanadi
+    await m.topUpOqim();
+    expect(m.useOqim.getState().sessionId).toBe('s9');
+    store.setState((s) => ({
+      queue: s.queue.map((q, i) => (i === 2 ? { ...q, key: 'again' } : q)),
+    }));
+    oqim.next.mockResolvedValue(batch('s9', [1, 2]));
+    await m.topUpOqim();
+    expect(store.getState().queue.map((q) => q.track.id)).toEqual(['t1', 't2', 't3', 't1', 't2']);
+  });
+
   it("o'tishlar: tugasa — complete, qo'lda — skip (pozitsiya ms); skip limiti rad etsa — yuborilmaydi", async () => {
     oqim.start.mockResolvedValue(batch('s3', [1, 2, 3, 4, 5, 6]));
     await m.startOqim({ activity: null, familiarity: 'mixed', moods: [], languages: [] });

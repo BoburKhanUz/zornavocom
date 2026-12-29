@@ -37,7 +37,12 @@ export class TelegramOtpSender {
   async send(
     phone: string,
     code: string,
-    opts: { ttlSeconds: number; userAgent?: string | null },
+    opts: {
+      ttlSeconds: number;
+      userAgent?: string | null;
+      /** Kirish emas: admin shu artist sahifasini akkauntga biriktirmoqda (kod xodimga aytiladi). */
+      artistName?: string;
+    },
   ): Promise<boolean> {
     try {
       if (!(await this.settings.get('otp_telegram_first'))) return false;
@@ -62,8 +67,12 @@ export class TelegramOtpSender {
           text: [
             otpSmsText(code, locale).replace(code, `<code>${code}</code>`),
             '',
-            fill(t.back, { minutes: Math.max(1, Math.floor(opts.ttlSeconds / 60)) }),
-            ...(device ? [fill(t.codeDevice, { device: tgEscape(device) })] : []),
+            ...(opts.artistName
+              ? [fill(t.codeArtist, { artist: tgEscape(opts.artistName) })]
+              : [
+                  fill(t.back, { minutes: Math.max(1, Math.floor(opts.ttlSeconds / 60)) }),
+                  ...(device ? [fill(t.codeDevice, { device: tgEscape(device) })] : []),
+                ]),
           ].join('\n'),
           reply_markup: { inline_keyboard: [[{ text: t.copy, copy_text: { text: code } }]] },
         },

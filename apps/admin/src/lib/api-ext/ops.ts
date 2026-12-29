@@ -122,6 +122,32 @@ async function downloadFromApi(
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
 
+/** Mock: push kampaniyaning ro'yxatda ko'rinmaydigan maydonlari (4 til, havola, kanallar). */
+const pushStore = new Map<string, PushCompose>();
+async function pushDetail(api: ReturnType<typeof getApi>, id: string): Promise<PushCampaignDetail> {
+  const row = (await api.list('pushCampaigns')).find((x) => x.id === id);
+  if (!row) throw new ApiRequestError(404, 'NOT_FOUND', 'mock');
+  const saved = pushStore.get(id);
+  return {
+    id,
+    name: saved?.name ?? row.title,
+    title: saved?.title ?? { 'uz-Latn': row.title },
+    body: saved?.body ?? { 'uz-Latn': row.body },
+    deepLink: saved?.deepLink ?? null,
+    audience: saved?.audience ?? {
+      segment: row.segment,
+      locales: [],
+      platforms: [],
+      plans: [],
+    },
+    channels: saved?.channels ?? ['push'],
+    status: row.status,
+    scheduledAt: row.status === 'scheduled' ? row.sendAt : null,
+    sentAt: row.status === 'sent' ? row.sendAt : null,
+    stats: { targeted: row.reach, sent: row.reach, delivered: 0, opened: row.opened, failed: 0 },
+  };
+}
+
 const real = () => {
   const c = adminHttp();
   return {
@@ -191,6 +217,10 @@ const real = () => {
         byPlatform: Record<string, number>;
       }>('/admin/push-campaigns/preview', a),
     createPush: (b: PushCompose) => c.post<PushCampaignDetail>('/admin/push-campaigns', b),
+    getPush: (id: string) => c.get<PushCampaignDetail>(`/admin/push-campaigns/${id}`),
+    /** Faqat qoralama (server boshqasini 409 CAMPAIGN_NOT_EDITABLE bilan rad etadi). */
+    updatePush: (id: string, b: Partial<Omit<PushCompose, 'scheduledAt'>>) =>
+      c.patch<PushCampaignDetail>(`/admin/push-campaigns/${id}`, b),
     schedulePush: (id: string, sendAt: string | null) =>
       c.post<PushCampaignDetail>(`/admin/push-campaigns/${id}/schedule`, { sendAt }),
     cancelPush: (id: string) =>
@@ -227,8 +257,8 @@ const real = () => {
       c.post<ApprovalAck>('/admin/security/ip-allowlist/enforcement', { enabled }),
     createAdmin: (b: { email?: string; phone?: string; roleIds: string[]; reason?: string }) =>
       c.post<ApprovalAck>('/admin/admins', b),
-    setAdminRoles: (id: string, roleIds: string[]) =>
-      c.post<ApprovalAck>(`/admin/admins/${id}/roles`, { roleIds }),
+    setAdminRoles: (id: string, roleIds: string[], reason: string) =>
+      c.post<ApprovalAck>(`/admin/admins/${id}/roles`, { roleIds, reason }),
     /** SEC2-N12: super admin uchun 202 `ApprovalAck` (to'rt ko'z), oddiy xodim — darhol. */
     deactivateAdmin: (id: string) =>
       c.patch<ApprovalAck | { id: string; status: 'inactive' }>(`/admin/admins/${id}`, {
@@ -238,6 +268,7 @@ const real = () => {
       c.post('/admin/roles', b),
     updateRole: (id: string, b: { name?: string; description?: string; permissions?: string[] }) =>
       c.patch<ApprovalAck | Record<string, unknown>>(`/admin/roles/${id}`, b),
+    deleteRole: (id: string) => c.delete<unknown>(`/admin/roles/${id}`),
     // ---- audit
     audit: (q: AuditQuery) =>
       c.get<
@@ -601,62 +632,43 @@ const mock = (): OpsApi => {
         byPlatform: { android: 210_000, ios: 74_000, web: 17_200 },
       }),
     createPush: async (b) => {
-      const row = {
-        id: `pc_${Date.now()}`,
+      const id = `pc_${Date.now()}`;
+      await api.create('pushCampaigns', {
+        id,
         title: b.title['uz-Latn'] ?? b.name,
         body: b.body['uz-Latn'] ?? '',
         segment: b.audience.segment,
-        status: 'draft' as const,
+        status: 'draft',
         sendAt: b.scheduledAt ?? new Date().toISOString(),
         reach: 0,
         opened: 0,
-      };
-      await api.create('pushCampaigns', row);
-      return {
-        id: row.id,
-        name: b.name,
-        title: b.title,
-        body: b.body,
-        deepLink: b.deepLink ?? null,
-        audience: b.audience,
-        status: 'draft',
-        scheduledAt: null,
-        sentAt: null,
-        stats: { targeted: 0, sent: 0, delivered: 0, opened: 0, failed: 0 },
-      };
+      });
+      const { scheduledAt: _s, ...rest } = b;
+      pushStore.set(id, rest);
+      return pushDetail(api, id);
+    },
+    getPush: (id) => pushDetail(api, id),
+    updatePush: async (id, b) => {
+      const cur = await pushDetail(api, id);
+      if (cur.status !== 'draft') throw new ApiRequestError(409, 'CAMPAIGN_NOT_EDITABLE', 'mock');
+      pushStore.set(id, { ...(pushStore.get(id) ?? cur), ...b } as PushCompose);
+      await api.update('pushCampaigns', id, {
+        ...(b.title ? { title: b.title['uz-Latn'] ?? '' } : {}),
+        ...(b.body ? { body: b.body['uz-Latn'] ?? '' } : {}),
+        ...(b.audience ? { segment: b.audience.segment } : {}),
+      });
+      return pushDetail(api, id);
     },
     schedulePush: async (id, sendAt) => {
       await api.update('pushCampaigns', id, {
         status: 'scheduled',
         sendAt: sendAt ?? new Date().toISOString(),
       });
-      return {
-        id,
-        name: '',
-        title: {},
-        body: {},
-        deepLink: null,
-        audience: { segment: 'all', locales: [], platforms: [], plans: [] },
-        status: 'scheduled',
-        scheduledAt: sendAt,
-        sentAt: null,
-        stats: { targeted: 0, sent: 0, delivered: 0, opened: 0, failed: 0 },
-      };
+      return pushDetail(api, id);
     },
     cancelPush: async (id) => {
       await api.update('pushCampaigns', id, { status: 'draft' });
-      return {
-        id,
-        name: '',
-        title: {},
-        body: {},
-        deepLink: null,
-        audience: { segment: 'all', locales: [], platforms: [], plans: [] },
-        status: 'cancelled',
-        scheduledAt: null,
-        sentAt: null,
-        stats: { targeted: 0, sent: 0, delivered: 0, opened: 0, failed: 0 },
-      };
+      return pushDetail(api, id);
     },
     retryJob: async (id) => {
       await api.action('jobs.retry', { target: id });
@@ -725,8 +737,12 @@ const mock = (): OpsApi => {
       );
       return mockAck('admins.create');
     },
-    setAdminRoles: async (id, roleIds) => {
-      await api.requestApproval('roles.grant', `${id} → ${roleIds.join(', ')}`, { id, roleIds });
+    setAdminRoles: async (id, roleIds, reason) => {
+      await api.requestApproval('roles.grant', `${id} → ${roleIds.join(', ')}`, {
+        id,
+        roleIds,
+        reason,
+      });
       return mockAck('roles.grant');
     },
     deactivateAdmin: async (id) => {
@@ -742,8 +758,21 @@ const mock = (): OpsApi => {
         permissions: b.permissions as never,
       }),
     updateRole: async (id, b) => {
+      // API kabi: nom/tavsif darhol, ruxsatlar — to'rt ko'z tasdig'i orqali.
+      if (!b.permissions)
+        return {
+          ...(await api.update('roles', id, {
+            ...(b.name !== undefined ? { name: b.name } : {}),
+            ...(b.description !== undefined ? { description: b.description } : {}),
+          })),
+        };
       await api.requestApproval('roles.grant', id, b);
       return mockAck('roles.grant');
+    },
+    deleteRole: async (id) => {
+      const inUse = (await api.list('admins')).some((a) => a.roleIds.includes(id));
+      if (inUse) throw new ApiRequestError(409, 'ROLE_IN_USE', 'mock');
+      return api.remove('roles', id);
     },
     audit: async (q) => {
       const rows = await api.list('audit');

@@ -743,6 +743,21 @@ describe('Admin operatsiyalari', () => {
     });
     expect(c.statusCode).toBe(201);
     const id = c.json().id;
+    // Qoralama tahriri: kanallar javobda qaytadi (tahrir oynasi ularni yo'qotmasligi uchun).
+    const ed = await http({
+      method: 'PATCH',
+      url: `/admin/push-campaigns/${id}`,
+      headers: bearer(pusher.at),
+      payload: { name: 'Albom 2', channels: ['push', 'telegram'] },
+    });
+    expect(ed.statusCode).toBe(200);
+    expect(ed.json()).toMatchObject({ name: 'Albom 2', channels: ['push', 'telegram'] });
+    await http({
+      method: 'PATCH',
+      url: `/admin/push-campaigns/${id}`,
+      headers: bearer(pusher.at),
+      payload: { channels: ['push'] },
+    });
     const sendAt = new Date(Date.now() + 3600_000).toISOString();
     const sc = await http({
       method: 'POST',

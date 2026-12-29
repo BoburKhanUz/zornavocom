@@ -3,16 +3,19 @@
  * Mock rejimda hammasi xotirada taqlid qilinadi.
  */
 import type {
+  AdminArtistDetail,
   AdminReleaseCreate,
   AdminReleaseUpdate,
+  ArtistAccountLinkResult,
   BulkImportReport,
+  CatalogArtistPatch,
   ReleaseDetail,
   ReleaseSubmitResult,
   ReleaseType,
 } from '@zornavo/shared';
 import { ApiRequestError, ticketUpload } from '@zornavo/panel-ui';
 import { adminHttp, getApi, isMockMode } from '../api';
-import { ARTISTS, catalogAlbums, catalogTracks, genres } from '../mock-data';
+import { ARTISTS, catalogAlbums, catalogArtists, catalogTracks, genres } from '../mock-data';
 
 const BASE = '/admin/catalog';
 const enc = encodeURIComponent;
@@ -31,12 +34,17 @@ export function audioState(r: Pick<ReleaseDetail, 'tracks'>): AudioState {
 
 export interface ReleaseUploadApi {
   upload(
-    kind: 'audio' | 'cover',
+    kind: 'audio' | 'cover' | 'avatar' | 'banner',
     file: File,
     onProgress?: (f: number) => void,
     signal?: AbortSignal,
   ): Promise<string>;
   createArtist(name: string, ai?: boolean): Promise<{ id: string; name: string }>;
+  artist(id: string): Promise<AdminArtistDetail>;
+  updateArtist(id: string, body: CatalogArtistPatch): Promise<unknown>;
+  /** Hisobga biriktirish: kod sanʼatkorning telefoniga boradi. */
+  artistAccountCode(id: string, phone: string): Promise<{ retryAfterSec: number }>;
+  linkArtistAccount(id: string, phone: string, code: string): Promise<ArtistAccountLinkResult>;
   createRelease(body: AdminReleaseCreate): Promise<ReleaseSubmitResult>;
   release(id: string): Promise<ReleaseDetail>;
   updateRelease(id: string, body: AdminReleaseUpdate): Promise<ReleaseDetail>;
@@ -60,6 +68,12 @@ function real(): ReleaseUploadApi {
         })
       ).uploadId,
     createArtist: (name, ai) => c.post(`${BASE}/artists`, { name, ai }),
+    artist: (id) => c.get(`${BASE}/artists/${enc(id)}`),
+    updateArtist: (id, body) => c.patch(`${BASE}/artists/${enc(id)}`, body),
+    artistAccountCode: (id, phone) =>
+      c.post(`/admin/partners/artists/${enc(id)}/account/code`, { phone }),
+    linkArtistAccount: (id, phone, code) =>
+      c.post(`/admin/partners/artists/${enc(id)}/account`, { phone, code }),
     createRelease: (body) => c.post(`${BASE}/releases`, body),
     release: (id) => c.get(`${BASE}/releases/${enc(id)}`),
     updateRelease: (id, body) => c.patch(`${BASE}/releases/${enc(id)}`, body),
@@ -84,6 +98,54 @@ function mock(): ReleaseUploadApi {
     upload: async (kind, file, onProgress, signal) =>
       (await ticketUpload({ file, kind, api: null, onProgress, signal, basePath: '' })).uploadId,
     createArtist: (name) => wait({ id: id('art'), name }),
+    artist: (aid) => {
+      const a = mockArtist(aid);
+      return wait({
+        id: a.id,
+        name: a.name,
+        slug: a.id,
+        bio: 'Estrada xonandasi.',
+        city: 'Toshkent',
+        socials: { instagram: 'https://instagram.com/zornavo' },
+        ...artistExtra.get(aid),
+        avatarUrl: null,
+        bannerUrl: null,
+        verified: a.verified,
+        ai: a.ai,
+        status: a.status,
+        tracks: a.tracks,
+        account: a.account
+          ? {
+              userId: `u_${a.id}`,
+              name: a.account,
+              phone: '+998 90 *** ** 67',
+              since: '2026-10-05T09:00:00.000Z',
+            }
+          : null,
+      });
+    },
+    updateArtist: async (aid, b) => {
+      const { avatarUploadId: _a, bannerUploadId: _b, ...rest } = b;
+      artistExtra.set(aid, { ...artistExtra.get(aid), ...(rest as Partial<AdminArtistDetail>) });
+      if (b.name) await getApi().update('catalogArtists', aid, { name: b.name });
+      return wait(null);
+    },
+    artistAccountCode: () => wait({ retryAfterSec: 60 }),
+    linkArtistAccount: async (aid, phone, code) => {
+      if (code === '000000') throw new ApiRequestError(400, 'OTP_INVALID', 'Kod xato');
+      const a = mockArtist(aid);
+      await getApi().update('catalogArtists', aid, { account: a.name });
+      a.account = a.name;
+      return wait({
+        account: {
+          userId: `u_${aid}`,
+          name: a.name,
+          phone: `${phone.slice(0, 4)} ${phone.slice(4, 6)} *** ** ${phone.slice(-2)}`,
+          since: new Date().toISOString(),
+        },
+        created: !phone.endsWith('1'),
+      });
+    },
     createRelease: (b) => {
       const rel = {
         id: id('alb'),
@@ -118,7 +180,12 @@ function mock(): ReleaseUploadApi {
         ...x.r,
         ...rest,
         tracks: (tracks ?? x.r.tracks.map((tr) => ({ id: tr.id }))).map((p) => {
-          const { composer: _co, lyricist: _ly, ...d } = p as NonNullable<typeof tracks>[number];
+          const {
+            composer: _co,
+            lyricist: _ly,
+            featuredArtistIds: _f,
+            ...d
+          } = p as NonNullable<typeof tracks>[number];
           return { ...byId.get(p.id)!, ...d };
         }),
       };
@@ -142,6 +209,13 @@ function mock(): ReleaseUploadApi {
         rows: [],
       }),
   };
+}
+
+const artistExtra = new Map<string, Partial<AdminArtistDetail>>();
+function mockArtist(aid: string) {
+  const a = catalogArtists.find((x) => x.id === aid);
+  if (!a) throw new ApiRequestError(404, 'ARTIST_NOT_FOUND', 'Artist topilmadi');
+  return a;
 }
 
 /** Mock: katalog ro'yxatidagi relizning to'liq ko'rinishi. */
