@@ -27,10 +27,12 @@ import { audioState, releaseTypeFor, releaseUploadApi } from '@/lib/api-ext/rele
 import { EntityPicker } from '@/components/entity-picker';
 import {
   CoverCard,
+  FeaturedPicker,
   FormError,
   ReleaseInfoCard,
   ReleaseLayout,
   TrackFields,
+  applyCoArtists,
   moveItem,
   useCoverUpload,
   useUnsavedGuard,
@@ -74,6 +76,8 @@ function NewRelease({ onAnother }: { onAnother: () => void }) {
   const { can } = useSession();
   const api = releaseUploadApi();
   const [artist, setArtist] = useState<PickOption | null>(null);
+  /** Birga aytganlar (duet): har bir qoʻshiqqa qoʻshiladi, qoʻshiqning oʻzida oʻzgartirsa boʻladi. */
+  const [co, setCo] = useState<PickOption[]>([]);
   const [newArtist, setNewArtist] = useState<string | null>(null);
   const [newArtistAi, setNewArtistAi] = useState(false);
   const [creating, setCreating] = useState(false);
@@ -111,6 +115,18 @@ function NewRelease({ onAnother }: { onAnother: () => void }) {
     aborts.current.set(key, c);
     return c.signal;
   };
+  const changeCo = (next: PickOption[]) => {
+    setTracks((l) => l.map((x) => ({ ...x, featured: applyCoArtists(x.featured, co, next) })));
+    setCo(next);
+  };
+  const changeArtist = (a: PickOption | null) => {
+    setArtist(a);
+    // Asosiy sanʼatkor bir vaqtda ishtirokchi boʻla olmaydi
+    if (a) {
+      setCo((l) => l.filter((x) => x.id !== a.id));
+      setTracks((l) => l.map((x) => ({ ...x, featured: x.featured.filter((f) => f.id !== a.id) })));
+    }
+  };
   const uploadTrack = async (key: string, file: File) => {
     const signal = signalFor(key);
     patchTrack(key, { status: 'uploading', progress: 0 });
@@ -142,7 +158,7 @@ function NewRelease({ onAnother }: { onAnother: () => void }) {
           lyricist: '',
           explicit: false,
           ai: false,
-          featured: [],
+          featured: co,
           durationSec: 0,
           uploadId: null,
           status: 'uploading',
@@ -163,7 +179,9 @@ function NewRelease({ onAnother }: { onAnother: () => void }) {
     setCreating(true);
     try {
       const a = await api.createArtist(name, newArtistAi);
-      setArtist({ id: a.id, name: a.name });
+      const created = { id: a.id, name: a.name };
+      if (artist) changeCo([...co, created]);
+      else changeArtist(created);
       setNewArtist(null);
       setNewArtistAi(false);
       toast.success(t('xUpload.artistCreated', { name: a.name }));
@@ -268,12 +286,21 @@ function NewRelease({ onAnother }: { onAnother: () => void }) {
                 <EntityPicker
                   kind="artist"
                   value={artist}
-                  onChange={setArtist}
+                  onChange={changeArtist}
                   search={gapsApi().searchArtists}
                   placeholder={t('xUpload.artistSearch')}
                 />
                 <FormError>{show(errors.artist)}</FormError>
-                {!artist &&
+                {artist && (
+                  <FeaturedPicker
+                    value={co}
+                    onChange={changeCo}
+                    mainArtistId={artist.id}
+                    title={t('xArtist.co')}
+                    hint={t('xArtist.coHint')}
+                  />
+                )}
+                {(!artist || co.length < 10) &&
                   (newArtist === null ? (
                     <p className="flex flex-wrap items-center gap-2 text-sm text-fg-muted">
                       {t('xUpload.artistMissing')}
