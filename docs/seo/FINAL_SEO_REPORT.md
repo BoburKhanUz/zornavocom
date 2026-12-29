@@ -1,6 +1,6 @@
 # Yakuniy SEO, AI qidiruv va tezlik hisoboti
 
-2026-12-29. Oldingi hisobotlarning davomi. **Hali saytga chiqarilmagan.** Loyiha Next.js/React (Laravel/Alpine.js emas) —
+2026-12-29. Oldingi hisobotlarning davomi. Saytga 2026-12-29 da chiqarildi (natijasi 8-bo'limda). Loyiha Next.js/React (Laravel/Alpine.js emas) —
 topshiriqdagi Alpine.js bandlari React gidratsiyasi va JavaScript bo'laklariga nisbatan bajarildi.
 
 ## 1. Bajarilgan o'zgarishlar
@@ -97,8 +97,8 @@ foydalanishini tasdiqlamagan, sitemap va tayyor HTML shu vazifani bajaradi.
 
 ## 6. Bajarilmagan tekshiruvlar
 
-Jonli saytdagi yangi versiya; haqiqiy telefon; INP; Google Rich Results va Search Console; Telegram, Facebook, WhatsApp, X'dagi haqiqiy
-ko'rinish; to'liq API e2e (CI'da ishlaydi); jonli katalog sitemap'i (API qismi hali chiqarilmagan, oldin e2e'da tekshirilgan).
+Haqiqiy telefon; INP; Google Rich Results va Search Console; Telegram, Facebook, WhatsApp, X'dagi haqiqiy
+ko'rinish; to'liq API e2e (CI'da ishlaydi).
 AI yoki Google'dagi ko'rinish o'lchanmagan va kafolatlanmaydi.
 
 ## 7. Chiqarish uchun
@@ -107,3 +107,12 @@ AI yoki Google'dagi ko'rinish o'lchanmagan va kafolatlanmaydi.
 2. Google Search Console, Bing, Yandex'da tasdiqlash; `https://zornavo.com/sitemap.xml` yuborish.
 3. Cloudflare: `cdn.zornavo.com/img/*` uchun Cache Rule (hozir `DYNAMIC`, ya'ni keshlanmayapti).
 4. Chiqqach: 404 statuslar, sitemap va Lighthouse jonli saytda qayta o'lchanadi.
+
+## 8. Jonli saytda tekshirildi (chiqarilgandan keyin)
+
+- Yo'q trek, albom, artist, pleylist, janr, klip — 404. Sitemap: 5 fayl, 58 manzil, hammasi 200, canonical va hreflang xatosiz.
+- Brauzerda (390 va 1440 px) bosh, trek, artist, albom, 404 sahifalari va bosh sahifadan artistga o'tish — xatosiz.
+- Lighthouse, bosh sahifa, 2 marta: performance 53–54, LCP 4,2–4,4 s, TBT 2,7–3,7 s (GPU'siz sinov mashinasi, WebGL fon
+  protsessorda chiziladi). Laboratoriyadagi 1,4 s jonli saytda **tasdiqlanmadi**.
+- Trek uchun jonli Lighthouse yaroqsiz: sinov muhiti proksisi URL'dagi qavslarni o'zgartirib, sahifa skriptiga 404 oldi
+  (begona saytda ham takrorlandi). Uni PageSpeed Insights bilan o'lchash kerak.
