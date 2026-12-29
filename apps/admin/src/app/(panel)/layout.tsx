@@ -162,8 +162,11 @@ function Shell({ children }: { children: ReactNode }) {
   );
 }
 
+/** 2FA'ni o'chirgan xodimdan kundalik kontent ishida parol qayta so'ralmaydi (API: `RoutineStepUp`). */
+const ROUTINE_ACTIONS = ['partners.link', 'partners.decide'] as const;
+
 /**
- * Qayta tasdiqlash: xodimda 2FA doim yoqilgan (kirish TOTP'siz ochilmaydi) — autentifikator kodi yoki
+ * Qayta tasdiqlash: 2FA yoqilmagan bo'lsa — parol; yoqilgan bo'lsa — autentifikator kodi yoki
  * "Tiklash kodi bilan tasdiqlash" (bir martalik zaxira kod; API uni `totp` usulida qabul qiladi).
  */
 function StepUp({ children }: { children: ReactNode }) {
@@ -171,9 +174,10 @@ function StepUp({ children }: { children: ReactNode }) {
   const { me } = useSession();
   return (
     <StepUpProvider
-      method="totp"
+      method={me.totpEnabled ? 'totp' : 'password'}
+      skipActions={me.totpEnabled ? undefined : ROUTINE_ACTIONS}
       mock={publicEnv.useMocks}
-      verify={(code, action) => api.stepUp(code, action, 'totp')}
+      verify={(code, action) => api.stepUp(code, action, me.totpEnabled ? 'totp' : 'password')}
       verifyRecovery={
         me.totpEnabled ? (code, action) => api.stepUp(code, action, 'recovery') : undefined
       }

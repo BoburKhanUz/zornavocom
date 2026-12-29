@@ -51,7 +51,7 @@ export class PolicyService {
   ) {}
 
   /**
-   * Xodim ruxsati amalni qoplaydimi (xodim bo'lmasa yoki sessiya 2FA'siz bo'lsa — false).
+   * Xodim ruxsati amalni qoplaydimi (xodim bo'lmasa yoki 2FA yoqilgan-u sessiya tasdiqlanmagan bo'lsa — false).
    * `manage_members` (artist egasi) va `label_owner` — pul (rekvizit, chiqarib olish, daromad bo'linishi), shartnoma
    * imzosi va a'zolik amallari: katalog ruxsati (`catalog.write`) ularni bermaydi, faqat super admin (grantsAll).
    */
@@ -59,7 +59,7 @@ export class PolicyService {
     user: AuthUser,
     action: ArtistAction | ContentAction | 'label_view' | 'label_manage' | 'label_owner',
   ): Promise<boolean> {
-    if (!user.mfa) return false;
+    if (user.mfaEnabled && !user.mfa) return false;
     const p = await this.permissions.forUser(user);
     if (p.all) return true;
     switch (action) {

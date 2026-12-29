@@ -10,7 +10,12 @@ import {
 } from '@zornavo/shared';
 import type { FastifyReply } from 'fastify';
 import { z } from 'zod';
-import { CurrentUser, RequirePermission, StepUp } from '../../common/decorators/auth.decorators';
+import {
+  CurrentUser,
+  RequirePermission,
+  RoutineStepUp,
+  StepUp,
+} from '../../common/decorators/auth.decorators';
 import {
   ApiZodBody,
   ApiZodQuery,
@@ -62,7 +67,7 @@ export class TrustAdminController {
   }
 
   @RequirePermission('copyright.manage')
-  @StepUp(1800)
+  @RoutineStepUp(1800)
   @Post('takedowns')
   @ApiZodBody(takedownCreateSchema)
   createTakedown(
@@ -74,7 +79,7 @@ export class TrustAdminController {
 
   /** hide | counter_notice | uphold | reject | restore. Yashirilgan kontentni qaytarish — 202 + to'rt ko'z so'rovi. */
   @RequirePermission('copyright.manage')
-  @StepUp(1800)
+  @RoutineStepUp(1800)
   @Post('takedowns/:id/actions')
   @ApiZodBody(takedownActionSchema)
   async takedownAction(

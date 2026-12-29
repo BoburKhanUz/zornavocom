@@ -314,7 +314,7 @@ describe('Auth e2e: telefon → /me → refresh → logout', () => {
     expect(res.json().code).toBe('INVALID_TELEGRAM_HASH');
   });
 
-  it('xodim: 2FA majburiy, step-up, audit (append-only)', async () => {
+  it("xodim: 2FA ixtiyoriy (o'zi yoqadi va o'chiradi), step-up, audit (append-only)", async () => {
     const login = (await phoneLogin('+998901000006')).json();
     const userId = login.user.id;
     // Admin vakolatlari faqat AdminRole + Permission orqali; `staff` — faqat kirish belgisi.
@@ -333,17 +333,21 @@ describe('Auth e2e: telefon → /me → refresh → logout', () => {
         payload: { refreshToken: login.tokens.refreshToken },
       })
     ).json();
-    expect(r1.mfaRequired).toBe(true);
+    expect(r1.mfaRequired).toBe(false);
+    const readSettings = (token: string) =>
+      http({ method: 'GET', url: '/admin/settings', headers: bearer(token) });
+    const putSetting = (token: string) =>
+      http({
+        method: 'PUT',
+        url: '/admin/settings/min_play_seconds',
+        headers: bearer(token),
+        payload: { value: 30 },
+      });
+    // 2FA'siz xodim panelga kiradi, lekin sezgir amal baribir qayta tasdiqlashni talab qiladi.
+    expect((await readSettings(r1.tokens.accessToken)).statusCode).toBe(200);
+    expect((await putSetting(r1.tokens.accessToken)).json().code).toBe('STEP_UP_REQUIRED');
 
-    const denied = await http({
-      method: 'GET',
-      url: '/admin/settings',
-      headers: bearer(r1.tokens.accessToken),
-    });
-    expect(denied.statusCode).toBe(403);
-    expect(denied.json().code).toBe('MFA_REQUIRED');
-
-    // Bootstrap: tizimda hali hech bir xodimda 2FA yo'q — birinchi omil bilan step-up (SMS) yetarli.
+    // 2FA'ni xodim o'zi yoqadi: faqat step-up (parol/SMS) bilan.
     const noStepUp = await http({
       method: 'POST',
       url: '/auth/mfa/totp/setup',
@@ -389,17 +393,13 @@ describe('Auth e2e: telefon → /me → refresh → logout', () => {
     expect(confirm.statusCode).toBe(200);
     const { recoveryCodes, auth: a2 } = confirm.json();
     expect(recoveryCodes).toHaveLength(10);
-    // C1: omilni yoqish sessiyani 2FA bilan tasdiqlangan deb belgilamaydi — alohida /auth/mfa/verify kerak.
-    expect(a2.mfaRequired).toBe(true);
-    expect(
-      (
-        await http({
-          method: 'GET',
-          url: '/admin/settings',
-          headers: bearer(a2.tokens.accessToken),
-        })
-      ).json().code,
-    ).toBe('MFA_REQUIRED');
+    // Kod hozirgina tekshirildi — shu sessiya davom etadi; yangi kirishda esa kod so'raladi.
+    expect(a2.mfaRequired).toBe(false);
+    expect((await readSettings(a2.tokens.accessToken)).statusCode).toBe(200);
+    await flushRedis();
+    const again = (await phoneLogin('+998901000006')).json();
+    expect(again.mfaRequired).toBe(true);
+    expect((await readSettings(again.tokens.accessToken)).json().code).toBe('MFA_REQUIRED');
     const verified = await http({
       method: 'POST',
       url: '/auth/mfa/verify',
@@ -475,9 +475,35 @@ describe('Auth e2e: telefon → /me → refresh → logout', () => {
       ).statusCode,
     ).toBe(200);
 
-    expect(
-      (await http({ method: 'DELETE', url: '/auth/mfa', headers: bearer(at) })).json().code,
-    ).toBe('MFA_REQUIRED_FOR_STAFF');
+    // O'chirish: step-up'siz — rad; step-up bilan — o'chadi va keyingi kirishda kod so'ralmaydi.
+    const removeMfa = () => http({ method: 'DELETE', url: '/auth/mfa', headers: bearer(at) });
+    await prisma.session.updateMany({
+      where: { userId },
+      data: { reauthenticatedAt: new Date(Date.now() - 3600_000) },
+    });
+    expect((await removeMfa()).json().code).toBe('STEP_UP_REQUIRED');
+    await prisma.session.updateMany({ where: { userId }, data: { reauthenticatedAt: new Date() } });
+    expect((await removeMfa()).statusCode).toBe(204);
+    await flushRedis();
+    const plain = (await phoneLogin('+998901000006')).json();
+    expect(plain.mfaRequired).toBe(false);
+    expect((await readSettings(plain.tokens.accessToken)).statusCode).toBe(200);
+    expect((await putSetting(plain.tokens.accessToken)).json().code).toBe('STEP_UP_REQUIRED');
+    // Kundalik kontent ishi (RoutineStepUp) 2FA'siz xodimdan qayta tasdiqlash so'ramaydi (404 — step-up'dan o'tdi).
+    const cat = await prisma.permission.create({
+      data: { code: 'catalog.write', group: 'catalog' },
+    });
+    await prisma.rolePermission.create({
+      data: { adminRoleId: opsRole.id, permissionId: cat.id },
+    });
+    await flushRedis();
+    const genre = await http({
+      method: 'PATCH',
+      url: '/admin/genres/00000000-0000-4000-8000-000000000000',
+      headers: bearer(plain.tokens.accessToken),
+      payload: { slug: 'yangi-janr' },
+    });
+    expect(genre.statusCode).toBe(404);
 
     await new Promise((r) => setTimeout(r, 100));
     const logs = await prisma.auditLog.findMany({ where: { action: 'settings.update' } });

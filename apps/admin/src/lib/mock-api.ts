@@ -99,7 +99,15 @@ export function mockApi(): AdminApi {
   /** Tasdiq kutayotgan sozlama o'zgarishlari (so'rov id → kalitlar), tasdiqlansa qo'llanadi. */
   const pendingSettings = new Map<string, SettingChange[]>();
   let pendingPersona: M.Persona = 'super_admin';
-  const me = () => M.mockMe(currentPersona() ?? 'moderator');
+  // 2FA ixtiyoriy: namuna rejimda yoqilgan holda boshlanadi.
+  const MFA_OFF = 'zv-mock-mfa-off';
+  const store = typeof window === 'undefined' ? null : window.sessionStorage;
+  let mfaOn = store?.getItem(MFA_OFF) !== '1';
+  const setMfa = (on: boolean) => {
+    mfaOn = on;
+    store?.setItem(MFA_OFF, on ? '0' : '1');
+  };
+  const me = () => ({ ...M.mockMe(currentPersona() ?? 'moderator'), totpEnabled: mfaOn });
   const audit = (action: string, target: string, details: unknown = {}) => {
     db.audit.unshift({
       id: `aud_${Date.now()}`,
@@ -118,9 +126,10 @@ export function mockApi(): AdminApi {
       if (!email.includes('@') || password.length < 4)
         return mockError(401, 'INVALID_CREDENTIALS', 'Invalid credentials');
       pendingPersona = persona ?? 'super_admin';
-      return mockDelay({ mfaToken: 'mock-mfa', mfaSetupRequired: false }, 500);
+      if (!mfaOn) setMockSession(pendingPersona);
+      return mockDelay({ mfaRequired: mfaOn }, 500);
     },
-    verifyTotp: async (_t, code) => {
+    verifyTotp: async (code) => {
       // Namuna: zaxira kod (`abcd-efgh`) ham qabul qilinadi — qolgan soni kamayadi (API: bir martalik, audit + email).
       if (code !== M.MOCK_TOTP && !consumeRecoveryCode(code))
         return mockError(400, 'MFA_INVALID_CODE', 'Invalid code');
@@ -134,6 +143,7 @@ export function mockApi(): AdminApi {
       return mockDelay(undefined, 100);
     },
     stepUp: async (code, _action, factor = 'totp') => {
+      if (factor === 'password') return mockDelay(code.length > 0, 400);
       if (factor !== 'recovery') return mockDelay(/^\d{6}$/.test(code), 400);
       // Zaxira kod: bir martalik (API kabi) — ishlatilgani qayta qabul qilinmaydi.
       const ok = consumeRecoveryCode(code);
@@ -255,11 +265,15 @@ export function mockApi(): AdminApi {
         },
         300,
       ),
-    stepUpPassword: async () => mockDelay(undefined, 200),
-    totpConfirm: async (code) =>
-      code === M.MOCK_TOTP
-        ? mockDelay({ recoveryCodes: mockRecoveryCodes() }, 300)
-        : mockError(400, 'TOTP_INVALID', 'Invalid code'),
+    totpConfirm: async (code) => {
+      if (code !== M.MOCK_TOTP) return mockError(400, 'MFA_INVALID_CODE', 'Invalid code');
+      setMfa(true);
+      return mockDelay({ recoveryCodes: mockRecoveryCodes() }, 300);
+    },
+    totpDisable: async () => {
+      setMfa(false);
+      return mockDelay(undefined, 200);
+    },
     recoveryStatus: async () =>
       mockDelay(
         {

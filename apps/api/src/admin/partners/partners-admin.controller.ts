@@ -29,7 +29,12 @@ import { Throttle } from '@nestjs/throttler';
 import type { FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { Audit } from '../../audit/audit.decorator';
-import { CurrentUser, RequirePermission, StepUp } from '../../common/decorators/auth.decorators';
+import {
+  CurrentUser,
+  RequirePermission,
+  RoutineStepUp,
+  StepUp,
+} from '../../common/decorators/auth.decorators';
 import {
   ApiZodBody,
   ApiZodQuery,
@@ -83,7 +88,7 @@ export class PartnersAdminController {
   }
 
   @RequirePermission('partners.manage')
-  @StepUp(1800)
+  @RoutineStepUp(1800)
   @Post('partners/applications/:id/decision')
   @HttpCode(200)
   @ApiZodBody(applicationDecisionSchema)
@@ -172,7 +177,7 @@ export class PartnersAdminController {
   }
 
   @RequirePermission('partners.manage')
-  @StepUp(1800)
+  @RoutineStepUp(1800)
   @Post('partners/label-artists')
   @ApiZodBody(labelArtistLinkSchema)
   link(
@@ -183,7 +188,7 @@ export class PartnersAdminController {
   }
 
   @RequirePermission('partners.manage')
-  @StepUp(1800)
+  @RoutineStepUp(1800)
   @Delete('partners/label-artists/:id')
   @HttpCode(204)
   @ApiZodBody(labelArtistUnlinkSchema)

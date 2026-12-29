@@ -286,7 +286,7 @@ describe('Xavfsizlik regression (audit)', () => {
     ).toBe(1);
   });
 
-  it("C1: 2FA'siz xodim birinchi omilni faqat admin bergan bir martalik token bilan yoqadi; sessiya ko'tarilmaydi", async () => {
+  it("C1: 2FA'siz xodim birinchi omilni faqat step-up yoki admin bergan bir martalik token bilan yoqadi", async () => {
     const admin = await makeAdmin('+998902000103', 'admins.manage', 'settings.manage');
     const phone = '+998902000104';
     await flushRedis();
@@ -300,16 +300,11 @@ describe('Xavfsizlik regression (audit)', () => {
       })
     ).json().tokens.accessToken;
 
-    // Bootstrap tugagan (adminda 2FA bor): tokensiz — rad, hatto step-up bilan ham.
+    // O'g'irlangan ochiq sessiya yetarli emas: tokensiz yoqish qayta tasdiqlashni (step-up) talab qiladi.
     expect(
       (await http({ method: 'POST', url: '/auth/mfa/totp/setup', headers: bearer(st) })).json()
         .code,
-    ).toBe('MFA_ENROLMENT_TOKEN_REQUIRED');
-    expect((await smsStepUp(phone, st)).statusCode).toBe(200);
-    expect(
-      (await http({ method: 'POST', url: '/auth/mfa/totp/setup', headers: bearer(st) })).json()
-        .code,
-    ).toBe('MFA_ENROLMENT_TOKEN_REQUIRED');
+    ).toBe('STEP_UP_REQUIRED');
     expect(
       (
         await http({

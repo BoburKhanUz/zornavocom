@@ -35,14 +35,15 @@ export const adminUserSessionSchema = z.object({
 });
 export type AdminUserSession = z.infer<typeof adminUserSessionSchema>;
 
-/** Admin step-up omili: xodimda 2FA doim yoqilgan — TOTP yoki zaxira (tiklash) kod. */
-export type AdminStepUpFactor = 'totp' | 'recovery';
+/** Admin step-up omili: 2FA yoqilgan bo'lsa — TOTP yoki zaxira (tiklash) kod, yoqilmagan bo'lsa — parol. */
+export type AdminStepUpFactor = 'totp' | 'recovery' | 'password';
 
 /**
  * POST /auth/step-up tanasi (`stepUpSchema`). Zaxira kod ham `totp` usulida yuboriladi — API `mfaCodeField`
  * 6 xonali TOTP'ni ham, `abcd-efgh` zaxira kodni ham qabul qiladi (studio `stepUpBody` bilan bir xil).
  */
-export function adminStepUpBody(code: string): StepUpRequest {
+export function adminStepUpBody(code: string, factor?: AdminStepUpFactor): StepUpRequest {
+  if (factor === 'password') return { method: 'password', password: code };
   return { method: 'totp', code: code.trim() };
 }
 import { contentApi, isContentResource, type ViewAsData } from './content-api';
@@ -87,16 +88,12 @@ export interface AdminApi {
     password: string,
     persona?: Persona,
     captchaToken?: string,
-  ): Promise<{ mfaToken: string; mfaSetupRequired: boolean }>;
-  verifyTotp(mfaToken: string, code: string): Promise<AdminMe>;
-  /**
-   * Xodimning birinchi 2FA omili: admin bergan bir martalik enrolment tokeni bilan. Tasdiqlash sessiyani
-   * 2FA bilan belgilamaydi — keyin keyingi TOTP kod bilan `verifyTotp` chaqiriladi.
-   */
-  totpSetup(enrolmentToken?: string): Promise<TotpSetup>;
-  totpConfirm(code: string, enrolmentToken?: string): Promise<{ recoveryCodes: string[] }>;
-  /** Bootstrap enrolment: birinchi omil (parol) bilan step-up — POST /auth/step-up { method: 'password' }. */
-  stepUpPassword(password: string): Promise<void>;
+  ): Promise<{ mfaRequired: boolean }>;
+  verifyTotp(code: string): Promise<AdminMe>;
+  /** 2FA ixtiyoriy: har bir xodim o'zi yoqadi va o'chiradi (ikkalasi ham qayta tasdiqlash bilan). */
+  totpSetup(): Promise<TotpSetup>;
+  totpConfirm(code: string): Promise<{ recoveryCodes: string[] }>;
+  totpDisable(): Promise<void>;
   me(): Promise<AdminMe>;
   /** O'z 2FA zaxira kodlari holati (`GET /auth/mfa/recovery-codes`; kodlarning o'zi qaytmaydi). */
   recoveryStatus(): Promise<MfaRecoveryStatus>;
@@ -155,27 +152,23 @@ function realApi(): AdminApi {
   const c = adminHttp();
   const content = contentApi(c);
   return {
-    // Xodim: email + parol (captcha JSON body'da `captchaToken`), so'ng majburiy 2FA (POST /auth/mfa/verify).
-    // Sessiya cookie'larda; mfaToken klientda yo'q (API sessiyaga bog'laydi).
+    // Xodim: email + parol (captcha JSON body'da `captchaToken`), so'ng 2FA yoqilgan bo'lsa — kod (POST /auth/mfa/verify).
+    // Sessiya cookie'larda.
     login: async (email, password, _p, captchaToken) => {
-      await c.post('/auth/email/login', {
+      const r = await c.post<{ mfaRequired?: boolean } | undefined>('/auth/email/login', {
         email,
         password,
         ...(captchaToken ? { captchaToken } : {}),
       });
-      return { mfaToken: '', mfaSetupRequired: false };
+      return { mfaRequired: r?.mfaRequired === true };
     },
-    verifyTotp: async (_mfaToken, code) => {
+    verifyTotp: async (code) => {
       await c.post('/auth/mfa/verify', { code });
       return c.get('/admin/me', { schema: adminMeSchema });
     },
-    totpSetup: (enrolmentToken) =>
-      c.post('/auth/mfa/totp/setup', enrolmentToken ? { enrolmentToken } : {}),
-    totpConfirm: (code, enrolmentToken) =>
-      c.post('/auth/mfa/totp/confirm', { code, ...(enrolmentToken ? { enrolmentToken } : {}) }),
-    stepUpPassword: async (password) => {
-      await c.post('/auth/step-up', { method: 'password', password });
-    },
+    totpSetup: () => c.post('/auth/mfa/totp/setup', {}),
+    totpConfirm: (code) => c.post('/auth/mfa/totp/confirm', { code }),
+    totpDisable: async () => void (await c.delete('/auth/mfa')),
     me: () => c.get('/admin/me', { schema: adminMeSchema }),
     recoveryStatus: () => c.get(MFA_RECOVERY_ENDPOINTS.status, { schema: mfaRecoveryStatusSchema }),
     regenerateRecoveryCodes: async () =>
@@ -202,9 +195,9 @@ function realApi(): AdminApi {
       ).sessions,
     logout: () => c.post('/auth/logout'),
     // Sessiyani qayta tasdiqlash; javob { reauthenticatedAt } — token yo'q, hech narsa saqlanmaydi.
-    stepUp: async (code) => {
+    stepUp: async (code, _action, factor) => {
       try {
-        await c.post('/auth/step-up', adminStepUpBody(code));
+        await c.post('/auth/step-up', adminStepUpBody(code, factor));
         return true;
       } catch {
         return false;

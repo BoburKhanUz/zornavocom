@@ -27,7 +27,11 @@ import {
 import type { FastifyRequest } from 'fastify';
 import type { z } from 'zod';
 import { Audit } from '../../audit/audit.decorator';
-import { CurrentUser, RequirePermission, StepUp } from '../../common/decorators/auth.decorators';
+import {
+  CurrentUser,
+  RequirePermission,
+  RoutineStepUp,
+} from '../../common/decorators/auth.decorators';
 import { ApiZodBody, ApiZodResponse, ZodBody } from '../../common/decorators/zod-api.decorators';
 import type { AuthUser } from '../../common/security/auth-user';
 import { StudioReleasesService } from '../../studio/releases/studio-releases.service';
@@ -52,7 +56,7 @@ export class CatalogReleasesController {
     private readonly uploads: StudioUploadsService,
   ) {}
 
-  @StepUp(1800)
+  @RoutineStepUp(1800)
   @Throttle({ default: { limit: 120, ttl: 60_000 } })
   @Post('artists')
   @HttpCode(201)
@@ -114,7 +118,7 @@ export class CatalogReleasesController {
   }
 
   /** Tahrirlash sahifasi. Chiqqan relizni ham darhol o'zgartiradi — shuning uchun step-up. */
-  @StepUp(1800)
+  @RoutineStepUp(1800)
   @Audit('catalog.release.update', { entityType: 'album', entityIdParam: 'id' })
   @Patch('releases/:id')
   @ApiZodBody(adminReleaseUpdateSchema)

@@ -5,10 +5,11 @@ import {
   PERMISSIONS_KEY,
   REQUIRE_MFA_KEY,
   ROLES_KEY,
+  ROUTINE_STEP_UP_KEY,
   STEP_UP_KEY,
 } from '../../common/decorators/auth.decorators';
 import { Errors } from '../../common/errors/app-exception';
-import { isStaff, STAFF_ROLE, type AuthUser } from '../../common/security/auth-user';
+import { isStaff, type AuthUser } from '../../common/security/auth-user';
 import { PrismaService } from '../../prisma/prisma.service';
 import { PermissionService } from '../../rbac/permission.service';
 
@@ -17,9 +18,9 @@ const MFA_VALIDITY_MS = 12 * 3600 * 1000;
 
 /**
  * Rollar (RBAC), admin ruxsatlari, 2FA va qayta tasdiqlash (step-up) tekshiruvi.
- * - `@RequirePermission(...)`: `staff` roli + 2FA + AdminRole orqali ruxsat (yoki grantsAll).
- * - `staff` roli talab qilingan marshrutda sessiya 2FA bilan tasdiqlangan bo'lishi shart.
- * - Foydalanuvchi 2FA'ni o'zi yoqgan bo'lsa, rol talab qiladigan har qanday marshrutda ham 2FA kerak.
+ * - `@RequirePermission(...)`: `staff` roli + AdminRole orqali ruxsat (yoki grantsAll).
+ * - 2FA ixtiyoriy: foydalanuvchi (xodim ham) o'zi yoqqan bo'lsa, sessiya 2FA bilan tasdiqlangan bo'lishi shart.
+ * - Step-up hammaga: 2FA yoqqanlarda kod, qolganlarda parol/SMS; `RoutineStepUp` — faqat 2FA yoqqanlarga.
  * - Resurs egaligi (IDOR) bu yerda emas — PolicyService'da tekshiriladi.
  */
 @Injectable()
@@ -50,8 +51,7 @@ export class RolesGuard implements CanActivate {
     if (roles?.length && !roles.some((r) => user.roles.includes(r))) throw Errors.forbidden();
     if (perms?.length && !isStaff(user.roles)) throw Errors.forbidden();
 
-    const staffRoute = Boolean(perms?.length) || (roles?.includes(STAFF_ROLE) ?? false);
-    if ((requireMfa || staffRoute || (roles?.length && user.mfaEnabled)) && !user.mfa) {
+    if ((requireMfa || user.mfaEnabled) && !user.mfa) {
       throw Errors.forbidden('2FA tasdiqlash talab qilinadi', 'MFA_REQUIRED');
     }
 
@@ -75,6 +75,11 @@ export class RolesGuard implements CanActivate {
       if ((session?.user.mfaEnabled || user.mfaEnabled) && !mfaFresh && !user.mfa) {
         throw Errors.forbidden('2FA tasdiqlash talab qilinadi', 'MFA_REQUIRED');
       }
+      const routine = this.reflector.getAllAndOverride<boolean | undefined>(
+        ROUTINE_STEP_UP_KEY,
+        targets,
+      );
+      if (routine && session && !session.user.mfaEnabled) return true;
       const at = session?.reauthenticatedAt?.getTime() ?? 0;
       if (Date.now() - at > stepUp * 1000) {
         throw Errors.forbidden('Bu amal uchun qayta tasdiqlash kerak', 'STEP_UP_REQUIRED');

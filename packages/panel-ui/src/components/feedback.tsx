@@ -14,7 +14,7 @@ import { ShieldCheck, FlaskConical } from 'lucide-react';
 import { Dialog, DialogContent } from './dialog';
 import { Button } from './button';
 import { Input } from './input';
-import { StepUpForm, type StepUpEntryMode } from './step-up-form';
+import { StepUpForm, type StepUpEntryMode, type StepUpMethod } from './step-up-form';
 import { normalizeRecoveryCode } from './recovery-codes';
 import { useI18n } from '../i18n/provider';
 import { TooltipProvider } from './menu';
@@ -188,11 +188,14 @@ export function StepUpProvider({
   method = 'totp',
   mock,
   onRequest,
+  skipActions,
   children,
 }: {
   verify: (code: string, action: string) => Promise<boolean>;
   verifyRecovery?: (code: string, action: string) => Promise<boolean>;
-  method?: 'totp' | 'sms';
+  method?: StepUpMethod;
+  /** Qayta tasdiqlashsiz bajariladigan amallar (server ham talab qilmaydi — `RoutineStepUp`). */
+  skipActions?: readonly string[];
   mock?: boolean;
   onRequest?: (action: string) => void;
   children: ReactNode;
@@ -209,6 +212,7 @@ export function StepUpProvider({
 
   const require: StepUpFn = useCallback(
     (action, force = false) => {
+      if (skipActions?.includes(action)) return Promise.resolve(true);
       if (!force && Date.now() < validUntil.current) return Promise.resolve(true);
       if (force) validUntil.current = 0;
       // Oldingi ochiq so'rov bo'lsa, u bekor qilinadi (bitta dialog).
@@ -222,7 +226,7 @@ export function StepUpProvider({
         setOpen(true);
       });
     },
-    [onRequest],
+    [onRequest, skipActions],
   );
 
   const switchMode = (next: StepUpEntryMode) => {
@@ -238,13 +242,21 @@ export function StepUpProvider({
       const normalized = normalizeRecoveryCode(value);
       if (!normalized) return setError(t('mfaRecovery.invalidFormat'));
       toSend = normalized;
-    } else if (value.length !== 6) return;
+    } else if (method === 'password' ? !value : value.length !== 6) return;
     setBusy(true);
     const check = recovery ? verifyRecovery : verify;
     const ok = await check(toSend, pending.current.action).catch(() => false);
     setBusy(false);
     if (!ok) {
-      setError(recovery ? t('stepUp.recoveryFailed') : t('stepUp.failed'));
+      setError(
+        t(
+          recovery
+            ? 'stepUp.recoveryFailed'
+            : method === 'password'
+              ? 'stepUp.passwordFailed'
+              : 'stepUp.failed',
+        ),
+      );
       setCode('');
       return;
     }
@@ -259,9 +271,11 @@ export function StepUpProvider({
 
   const description = recovery
     ? t('stepUp.descriptionRecovery')
-    : method === 'sms'
-      ? t('stepUp.descriptionSms')
-      : t('stepUp.description');
+    : method === 'password'
+      ? t('stepUp.descriptionPassword')
+      : method === 'sms'
+        ? t('stepUp.descriptionSms')
+        : t('stepUp.description');
   return (
     <StepUpCtx.Provider value={require}>
       {children}
@@ -286,7 +300,7 @@ export function StepUpProvider({
             <Button
               onClick={() => submit()}
               loading={busy}
-              disabled={recovery ? !code.trim() : code.length !== 6}
+              disabled={recovery || method === 'password' ? !code.trim() : code.length !== 6}
             >
               {t('stepUp.confirm')}
             </Button>
@@ -299,7 +313,7 @@ export function StepUpProvider({
             code={code}
             onCodeChange={(v) => {
               setCode(v);
-              if (recovery) setError(null);
+              if (recovery || method === 'password') setError(null);
             }}
             onSubmit={(v) => void submit(v)}
             error={error}

@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { useQuery } from '@tanstack/react-query';
-import { KeyRound, RotateCcw, ShieldCheck, ShieldOff, UserMinus, UserPlus } from 'lucide-react';
+import { RotateCcw, ShieldCheck, ShieldOff, UserMinus, UserPlus } from 'lucide-react';
 import { BUILTIN_ADMIN_ROLES, type BuiltinAdminRole } from '@zornavo/shared';
 import {
   Badge,
@@ -25,7 +25,6 @@ import { useT } from '@/lib/i18n';
 import { useInvalidate, useResource } from '@/lib/hooks';
 import { opsApi } from '@/lib/api-ext/ops';
 import { gapsApi } from '@/lib/api-ext/gaps';
-import { OneTimeSecretDialog, type OneTimeSecret } from '@/components/one-time-secret';
 import { errorText } from '@/lib/api-ext/error-text';
 import { useSession } from '@/components/session';
 import { payoutRequestsApi } from '@/lib/api-ext/payout-requests';
@@ -50,23 +49,10 @@ export default function AdminsPage() {
   const [role, setRole] = useState<string>('');
   const [rolesFor, setRolesFor] = useState<AdminAccountRow | null>(null);
   const [disable, setDisable] = useState<AdminAccountRow | null>(null);
-  // Xodim 2FA: bir martalik enrolment tokeni (faqat holatda) va yo'qolgan qurilma uchun tiklash so'rovi.
-  const [secret, setSecret] = useState<OneTimeSecret | null>(null);
+  // 2FA qurilmasini yo'qotgan xodim uchun tiklash so'rovi.
   const [reset, setReset] = useState<AdminAccountRow | null>(null);
   const [resetReason, setResetReason] = useState('');
   const [busy, setBusy] = useState<string | null>(null);
-  const issueToken = async (a: AdminAccountRow) => {
-    if (!(await stepUp('admins.create'))) return;
-    setBusy(a.id);
-    try {
-      const r = await gapsApi().issueEnrolmentToken(a.id);
-      setSecret({ subject: a.displayName, token: r.token, expiresAt: r.expiresAt });
-    } catch (e) {
-      toast.error(errorText(e, t));
-    } finally {
-      setBusy(null);
-    }
-  };
   const requestReset = async () => {
     if (!reset || resetReason.trim().length < 10 || !(await stepUp('admins.create'))) return;
     setBusy(reset.id);
@@ -230,16 +216,7 @@ export default function AdminsPage() {
                 >
                   <RotateCcw />
                 </Button>
-              ) : (
-                <Button
-                  size="sm"
-                  variant="secondary"
-                  loading={busy === a.id}
-                  onClick={() => void issueToken(a)}
-                >
-                  <KeyRound /> {t('xGaps.staffMfa.issue')}
-                </Button>
-              )}
+              ) : null}
               {can('admins.manage') && canDisable(a) && (
                 <Button
                   size="icon-sm"
@@ -340,7 +317,6 @@ export default function AdminsPage() {
           onClose={() => setRolesFor(null)}
         />
       )}
-      <OneTimeSecretDialog secret={secret} onClose={() => setSecret(null)} />
       <ConfirmDialog
         open={!!disable}
         onOpenChange={(o) => !o && setDisable(null)}

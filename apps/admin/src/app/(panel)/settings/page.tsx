@@ -149,9 +149,17 @@ export default function SettingsPage() {
         title={t('settings.title')}
         description={t('settings.subtitle')}
         actions={
-          <Button type="submit" disabled={!isDirty} loading={isSubmitting}>
-            <Lock /> {t('settings.saveRequest')}
-          </Button>
+          <>
+            {/* 2FA'ni har bir admin o'zi yoqadi/o'chiradi — «Hisob xavfsizligi» sahifasida. */}
+            <Button asChild variant="secondary">
+              <Link href="/account">
+                <ShieldCheck /> {t('accountSecurity.title')}
+              </Link>
+            </Button>
+            <Button type="submit" disabled={!isDirty} loading={isSubmitting}>
+              <Lock /> {t('settings.saveRequest')}
+            </Button>
+          </>
         }
       />
       <Callout tone="info" icon={<ShieldCheck />} className="mb-5">

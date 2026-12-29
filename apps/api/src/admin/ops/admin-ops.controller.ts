@@ -32,7 +32,7 @@ import {
   GuestAllowed,
   Public,
   RequirePermission,
-  StepUp,
+  RoutineStepUp,
 } from '../../common/decorators/auth.decorators';
 import {
   ApiZodBody,
@@ -527,7 +527,7 @@ export class AdminOpsController {
   }
 
   @RequirePermission('ops.manage')
-  @StepUp(600)
+  @RoutineStepUp(600)
   @Audit('app_version.update', { entityType: 'app_version' })
   @Put('admin/app-versions')
   @ApiZodBody(appVersionUpsertSchema)

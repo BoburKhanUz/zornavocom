@@ -6,6 +6,11 @@ import { adminStepUpBody } from './api';
 describe('admin step-up: zaxira (tiklash) kod', () => {
   it('adminStepUpBody: TOTP ham, zaxira kod ham `totp` usulida (API mfaCodeField ikkalasini qabul qiladi)', () => {
     expect(adminStepUpBody('123456')).toEqual({ method: 'totp', code: '123456' });
+    // 2FA yoqilmagan xodim — parol bilan.
+    expect(adminStepUpBody('Parol 1', 'password')).toEqual({
+      method: 'password',
+      password: 'Parol 1',
+    });
     expect(adminStepUpBody(' abcd-efgh ')).toEqual({ method: 'totp', code: 'abcd-efgh' });
     expect(stepUpSchema.safeParse(adminStepUpBody('abcd-efgh')).success).toBe(true);
     expect(stepUpSchema.safeParse(adminStepUpBody('123456')).success).toBe(true);

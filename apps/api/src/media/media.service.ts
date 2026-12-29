@@ -224,8 +224,13 @@ export class MediaService {
         'base64',
       );
     // Moderatsiya: tekshiruvdagi (hali chop etilmagan) trek yoki revizya audiosini moderator tinglay olishi kerak —
-    // admin oldindan tinglash shu shifrlangan HLS'ni ishlatadi. Faqat 2FA tasdiqlangan `moderation.review` xodimi.
-    if (user?.mfa && (await this.permissions.has(user, 'moderation.review'))) return decrypt();
+    // admin oldindan tinglash shu shifrlangan HLS'ni ishlatadi. Faqat `moderation.review` xodimi (2FA yoqqan bo'lsa — tasdiqlangan sessiyada).
+    if (
+      user &&
+      (user.mfa || !user.mfaEnabled) &&
+      (await this.permissions.has(user, 'moderation.review'))
+    )
+      return decrypt();
 
     const device = ctx.deviceInstallId ?? null;
     if (asset.kind === 'audio_preview') {

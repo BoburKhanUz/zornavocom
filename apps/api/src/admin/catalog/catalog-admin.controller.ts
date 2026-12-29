@@ -20,7 +20,12 @@ import {
 } from '@zornavo/shared';
 import { z } from 'zod';
 import { Audit } from '../../audit/audit.decorator';
-import { CurrentUser, RequirePermission, StepUp } from '../../common/decorators/auth.decorators';
+import {
+  CurrentUser,
+  RequirePermission,
+  RoutineStepUp,
+  StepUp,
+} from '../../common/decorators/auth.decorators';
 import {
   ApiZodBody,
   ApiZodQuery,
@@ -69,7 +74,7 @@ export class CatalogAdminController {
   }
 
   @RequirePermission('catalog.write')
-  @StepUp(1800)
+  @RoutineStepUp(1800)
   @Audit('catalog.artist.update', { entityType: 'artist', entityIdParam: 'id' })
   @Patch('artists/:id')
   @ApiZodBody(catalogArtistPatchSchema)
@@ -89,7 +94,7 @@ export class CatalogAdminController {
   }
 
   @RequirePermission('catalog.write')
-  @StepUp(1800)
+  @RoutineStepUp(1800)
   @Audit('catalog.album.update', { entityType: 'album', entityIdParam: 'id' })
   @Patch('albums/:id')
   @ApiZodBody(catalogAlbumPatchSchema)
@@ -109,7 +114,7 @@ export class CatalogAdminController {
   }
 
   @RequirePermission('catalog.write')
-  @StepUp(1800)
+  @RoutineStepUp(1800)
   @Audit('catalog.track.update', { entityType: 'track', entityIdParam: 'id' })
   @Patch('tracks/:id')
   @ApiZodBody(catalogTrackPatchSchema)
@@ -129,7 +134,7 @@ export class CatalogAdminController {
   }
 
   @RequirePermission('catalog.write')
-  @StepUp(1800)
+  @RoutineStepUp(1800)
   @Audit('catalog.genre.create', { entityType: 'genre' })
   @Post('genres')
   @ApiZodBody(genreUpsertSchema)
@@ -141,7 +146,7 @@ export class CatalogAdminController {
   }
 
   @RequirePermission('catalog.write')
-  @StepUp(1800)
+  @RoutineStepUp(1800)
   @Audit('catalog.genre.update', { entityType: 'genre', entityIdParam: 'id' })
   @Patch('genres/:id')
   @ApiZodBody(genrePatchSchema)
@@ -162,7 +167,7 @@ export class CatalogAdminController {
   }
 
   @RequirePermission('catalog.write')
-  @StepUp(1800)
+  @RoutineStepUp(1800)
   @Audit('catalog.video.create', { entityType: 'video' })
   @Post('videos')
   @ApiZodBody(videoCreateSchema)
@@ -174,7 +179,7 @@ export class CatalogAdminController {
   }
 
   @RequirePermission('catalog.write')
-  @StepUp(1800)
+  @RoutineStepUp(1800)
   @Audit('catalog.video.update', { entityType: 'video', entityIdParam: 'id' })
   @Patch('videos/:id')
   @ApiZodBody(videoPatchSchema)
@@ -194,7 +199,7 @@ export class CatalogAdminController {
   }
 
   @RequirePermission('catalog.write')
-  @StepUp(1800)
+  @RoutineStepUp(1800)
   @Audit('catalog.ringtone.create', { entityType: 'ringtone' })
   @Post('ringtones')
   @ApiZodBody(ringtoneCreateSchema)
@@ -206,7 +211,7 @@ export class CatalogAdminController {
   }
 
   @RequirePermission('catalog.write')
-  @StepUp(1800)
+  @RoutineStepUp(1800)
   @Audit('catalog.ringtone.update', { entityType: 'ringtone', entityIdParam: 'id' })
   @Patch('ringtones/:id')
   @ApiZodBody(ringtonePatchSchema)
@@ -227,7 +232,7 @@ export class CatalogAdminController {
   }
 
   @RequirePermission('catalog.write')
-  @StepUp(600)
+  @RoutineStepUp(600)
   @Audit('catalog.revert', { entityType: 'entity_change', entityIdParam: 'id' })
   @Post('history/:id/revert')
   @HttpCode(200)
@@ -243,7 +248,7 @@ export class CatalogAdminController {
   }
 
   @RequirePermission('catalog.merge')
-  @StepUp(600)
+  @RoutineStepUp(600)
   @Audit('catalog.duplicate.dismiss', { entityType: 'duplicate_pair', entityIdParam: 'id' })
   @Post('duplicates/:id/dismiss')
   @HttpCode(204)
@@ -280,7 +285,7 @@ export class CatalogAdminController {
 
   // ---- import
   @RequirePermission('catalog.import')
-  @StepUp(1800)
+  @RoutineStepUp(1800)
   @Post('import')
   @HttpCode(200)
   @ApiZodBody(bulkImportRequestSchema)

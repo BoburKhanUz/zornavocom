@@ -9,6 +9,9 @@ type T = (key: string, vars?: Record<string, string | number>) => string;
 /** Step-up dialogi kiritish rejimi: asosiy omil (TOTP/SMS, 6 raqam) yoki 2FA zaxira (tiklash) kodi. */
 export type StepUpEntryMode = 'code' | 'recovery';
 
+/** `password` — akkauntda 2FA yoqilmagan (admin panel). */
+export type StepUpMethod = 'totp' | 'sms' | 'password';
+
 /**
  * Step-up dialogining tanasi (dialogsiz — test va qayta ishlatish uchun alohida).
  * `canUseRecovery` — 2FA yoqilgan akkaunt: "Tiklash kodi bilan tasdiqlash" havolasi ko'rinadi.
@@ -25,7 +28,7 @@ export function StepUpForm({
   mock,
   canUseRecovery,
 }: {
-  method: 'totp' | 'sms';
+  method: StepUpMethod;
   mode: StepUpEntryMode;
   onModeChange: (mode: StepUpEntryMode) => void;
   code: string;
@@ -73,6 +76,30 @@ export function StepUpForm({
             {t('mfaRecovery.recoveryHint', { example: 'abcd-efgh' })}
           </p>
         </div>
+      ) : method === 'password' ? (
+        <div className="flex w-full flex-col gap-1.5">
+          <label htmlFor={inputId} className="text-sm font-medium text-fg">
+            {t('stepUp.password')}
+          </label>
+          <input
+            id={inputId}
+            type="password"
+            value={code}
+            autoFocus
+            autoComplete="current-password"
+            maxLength={128}
+            aria-invalid={!!error || undefined}
+            disabled={busy}
+            onChange={(e) => onCodeChange(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') {
+                e.preventDefault();
+                onSubmit(code);
+              }
+            }}
+            className="h-11 rounded-lg border border-line-strong bg-bg-raised px-3 text-fg outline-none focus:border-accent aria-[invalid=true]:border-danger"
+          />
+        </div>
       ) : (
         <OtpInput
           value={code}
@@ -90,7 +117,11 @@ export function StepUpForm({
       )}
       {mock && (
         <p className="text-xs text-fg-subtle">
-          {recovery ? t('stepUp.mockHintRecovery') : t('stepUp.mockHint')}
+          {recovery
+            ? t('stepUp.mockHintRecovery')
+            : method === 'password'
+              ? t('stepUp.mockHintPassword')
+              : t('stepUp.mockHint')}
         </p>
       )}
       {canUseRecovery && (

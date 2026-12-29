@@ -61,7 +61,7 @@ Foydalanuvchi ──HTTPS──> Cloudflare (DNS, WAF, DDoS, CDN, Access)
 | `api.zornavo.com` | api :4000 | rate limit (umumiy 30 r/s, `/auth/*` 10 r/min, IP = `CF-Connecting-IP`), body 10 MB |
 | `artist.zornavo.com`, `leybl.zornavo.com` | studio :3001 | noindex |
 | `label.zornavo.com` | → `leybl.zornavo.com` (301) | — |
-| `admin.zornavo.com` | admin :3002 | Cloudflare Access + `ADMIN_ALLOWLIST` (ixtiyoriy) + ilovada 2FA |
+| `admin.zornavo.com` | admin :3002 | Cloudflare Access + `ADMIN_ALLOWLIST` (ixtiyoriy) + ilovada 2FA (ixtiyoriy) |
 | `grafana.zornavo.com`, `status.zornavo.com` | Grafana, Uptime Kuma | Cloudflare Access + allowlist |
 | `cdn.zornavo.com` | R2 `zornavo-media` (server emas) | Cloudflare cache, token (5-bo'lim) |
 | `adv.zornavo.com` | keyingi bosqich | — |
@@ -207,7 +207,7 @@ Zero Trust → Access → Applications → Add → Self-hosted:
 - Policy: **Allow** — `Emails: <admin ro'yxati>`; **Require** — MFA (`Authentication method: mfa`); session 12 soat.
 - Bu ilovadagi 2FA'ga **qo'shimcha** qatlam: Access'dan o'tmagan so'rov serverga umuman yetib bormaydi.
 - `api.zornavo.com` Access ortida emas (mobil ilova va web undan foydalanadi); admin API endpointlari API ichida
-  rol + 2FA bilan himoyalanadi.
+  rol + step-up (parol yoki 2FA kod) bilan himoyalanadi; 2FA'ni har bir admin o'zi yoqadi (Hisob xavfsizligi).
 
 ### R2 bucket'lar
 

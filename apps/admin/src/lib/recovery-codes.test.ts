@@ -16,8 +16,8 @@ describe('admin mock: zaxira kodlar', () => {
     // Mock sessiya cookie'ga yoziladi (import'dan keyin — sonner DOM'ni import paytida tekshiradi).
     vi.stubGlobal('document', { cookie: '' });
     await api.login('admin@zornavo.com', 'password', 'super_admin');
-    await expect(api.verifyTotp('', 'nope')).rejects.toMatchObject({ code: 'MFA_INVALID_CODE' });
-    await api.verifyTotp('', codes[0]!);
+    await expect(api.verifyTotp('nope')).rejects.toMatchObject({ code: 'MFA_INVALID_CODE' });
+    await api.verifyTotp(codes[0]!);
     expect((await api.recoveryStatus()).remaining).toBe(9);
     // Mock kechikishlari (haqiqiy taymerlar) jami ~4 s — yuklangan mashinada 5 s standart chegaraga yetadi.
   }, 30_000);
