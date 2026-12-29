@@ -1310,6 +1310,7 @@ export const initialSettings: PlatformSettings = {
   maintenanceMode: false,
   maintenanceMessage: 'Texnik ishlar olib borilmoqda. Tez orada qaytamiz!',
   guestAccessWeb: true,
+  adminStepUp: false,
   otpTelegramFirst: true,
   artistWeeklyReport: true,
   guestAccessMobile: true,

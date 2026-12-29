@@ -452,6 +452,8 @@ export const platformSettingsSchema = z.object({
   guestAccessWeb: z.boolean().default(true),
   /** Mehmonlar mobil ilovadan foydalana oladimi (`guest_access_mobile`). `false` — faqat akkaunt bilan. */
   guestAccessMobile: z.boolean().default(true),
+  /** Admin panelda muhim amal oldidan parol/2FA kodini qayta so'rash (`admin_step_up_enabled`). */
+  adminStepUp: z.boolean().default(false),
   /** Kirish kodi avval Telegram botga (`otp_telegram_first`). */
   otpTelegramFirst: z.boolean().default(true),
   /** San'atkorga haftalik hisobot (`artist_weekly_report_enabled`). */

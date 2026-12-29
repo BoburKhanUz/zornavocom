@@ -20,6 +20,9 @@ export async function resetDb(prisma: PrismaClient): Promise<void> {
     WHERE schemaname = 'public' AND tablename <> '_prisma_migrations' AND tablename NOT LIKE '%\\_20%' AND tablename NOT LIKE '%\\_default'`;
   const list = tables.map((t) => `"${t.tablename}"`).join(', ');
   await prisma.$executeRawUnsafe(`TRUNCATE ${list} RESTART IDENTITY CASCADE`);
+  // Standart holatda admin panel parolni qayta so'ramaydi. Testlar yoqilgan holatda yuradi — himoya mantig'i tekshirilsin;
+  // standart (o'chiq) holat: `admin-step-up-setting.e2e-spec.ts`.
+  await prisma.setting.create({ data: { key: 'admin_step_up_enabled', value: true } });
 }
 
 export async function flushRedis(): Promise<void> {

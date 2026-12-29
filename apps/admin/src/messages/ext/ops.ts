@@ -86,6 +86,11 @@ export const opsUz = {
       generic: 'Faylni qayta ishlab boʻlmadi — boshqa fayl yuklang',
     },
   },
+  stepUp: {
+    title: 'Admin panel himoyasi',
+    label: 'Muhim amal oldidan parolni qayta soʻrash',
+    hint: 'Yoqilsa: pul, huquqlar, kalitlar va sozlamalarni oʻzgartirishdan oldin parol yoki 2FA kodi soʻraladi. Oʻchiq boʻlsa, panelni ochiq qoldirmang',
+  },
   tg: {
     title: 'Telegram bot',
     otpFirst: 'Kirish kodini avval Telegramga yuborish',
@@ -227,6 +232,11 @@ export const opsRu: DeepStrings<typeof opsUz> = {
       generic: 'Не удалось обработать файл — загрузите другой',
     },
   },
+  stepUp: {
+    title: 'Защита админ-панели',
+    label: 'Повторно спрашивать пароль перед важными действиями',
+    hint: 'Если включено: перед изменением денег, прав, ключей и настроек нужен пароль или код 2FA. Если выключено, не оставляйте панель открытой',
+  },
   tg: {
     title: 'Telegram-бот',
     otpFirst: 'Сначала отправлять код входа в Telegram',
@@ -366,6 +376,11 @@ export const opsEn: DeepStrings<typeof opsUz> = {
       NO_VIDEO_STREAM: 'The file has no video stream',
       generic: 'Could not process the file — upload another one',
     },
+  },
+  stepUp: {
+    title: 'Admin panel protection',
+    label: 'Ask for the password again before important actions',
+    hint: 'When on: changing money, permissions, keys or settings needs a password or 2FA code. When off, don’t leave the panel open',
   },
   tg: {
     title: 'Telegram bot',

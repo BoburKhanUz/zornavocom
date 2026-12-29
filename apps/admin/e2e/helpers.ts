@@ -80,10 +80,14 @@ export async function shot(page: Page, name: string): Promise<void> {
   await page.screenshot({ path: `${dir}/${name}.png`, fullPage: true });
 }
 
-/** Muhim amal oldidan step-up oynasi (TOTP) — chiqsa, yangi kod bilan tasdiqlaydi. */
+/** Muhim amal oldidan step-up oynasi (TOTP; faqat `admin_step_up_enabled` yoqilganda) — chiqsa, yangi kod bilan tasdiqlaydi. */
 export async function confirmStepUp(page: Page, admin: SeedAdmin): Promise<void> {
   const dialog = page.getByRole('dialog', { name: 'Shaxsingizni tasdiqlang' });
-  await expect(dialog).toBeVisible();
+  const shown = await dialog.waitFor({ state: 'visible', timeout: 3000 }).then(
+    () => true,
+    () => false,
+  );
+  if (!shown) return;
   await dialog.locator('input[autocomplete="one-time-code"]').fill(await freshTotp(admin.secret));
   await expect(dialog).toBeHidden();
 }

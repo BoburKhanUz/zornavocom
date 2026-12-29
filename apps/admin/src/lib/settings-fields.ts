@@ -18,6 +18,7 @@ export const SETTINGS_FIELDS: Record<Field, { tab: SettingsTab; label: AdminKey 
   videoAdSkippableAfterSec: { tab: 'playback', label: 'settings.videoAdSkip' },
   minPlaySeconds: { tab: 'playback', label: 'settings.minPlay' },
   smsProvidersOrder: { tab: 'sms', label: 'settings.smsOrder' },
+  adminStepUp: { tab: 'access', label: 'xOps.stepUp.label' },
   otpTelegramFirst: { tab: 'sms', label: 'xOps.tg.otpFirst' },
   artistWeeklyReport: { tab: 'sms', label: 'xOps.tg.weekly' },
   supportedLocales: { tab: 'locales', label: 'settings.locales' },
