@@ -26,16 +26,15 @@ export function ImageCropDialog({
   onApply(blob: Blob): void;
 }) {
   const t = useTranslations('account.profile');
-  const [src, setSrc] = useState<string | null>(null);
   const [img, setImg] = useState<HTMLImageElement | null>(null);
   const [crop, setCrop] = useState<CropState>({ zoom: 1, x: 0, y: 0 });
+  const preview = useRef<HTMLCanvasElement | null>(null);
   const drag = useRef<{ x: number; y: number } | null>(null);
   const zoomId = useId();
 
   useEffect(() => {
     if (!file) return;
     const url = URL.createObjectURL(file);
-    setSrc(url);
     setCrop({ zoom: 1, x: 0, y: 0 });
     const el = new Image();
     el.onload = () => setImg(el);
@@ -43,14 +42,22 @@ export function ImageCropDialog({
     return () => {
       URL.revokeObjectURL(url);
       setImg(null);
-      setSrc(null);
     };
   }, [file]);
 
   const w = img?.naturalWidth ?? 1;
   const h = img?.naturalHeight ?? 1;
   const { sx, sy, size } = cropRect(w, h, crop);
-  const scale = VIEWPORT / size;
+
+  // Ko'rinish canvas'da: tanlangan fayl havolasi DOM atributiga (`src`) yozilmaydi — faqat piksellari chiziladi.
+  useEffect(() => {
+    const canvas = preview.current;
+    if (!canvas || !img) return;
+    const px = Math.round(VIEWPORT * Math.max(1, window.devicePixelRatio || 1));
+    canvas.width = px;
+    canvas.height = px;
+    canvas.getContext('2d')?.drawImage(img, sx, sy, size, size, 0, 0, px, px);
+  }, [img, sx, sy, size]);
 
   const onPointerDown = (e: ReactPointerEvent) => {
     drag.current = { x: e.clientX, y: e.clientY };
@@ -99,14 +106,11 @@ export function ImageCropDialog({
           className={`relative cursor-grab touch-none overflow-hidden bg-black/40 ring-2 ring-accent/70 active:cursor-grabbing ${round ? 'rounded-full' : 'rounded-2xl'}`}
           style={{ width: VIEWPORT, height: VIEWPORT }}
         >
-          {src && img && (
-            // eslint-disable-next-line @next/next/no-img-element -- lokal blob URL, Next Image kerak emas
-            <img
-              src={src}
-              alt=""
-              draggable={false}
-              className="pointer-events-none absolute max-w-none select-none"
-              style={{ width: w * scale, height: h * scale, left: -sx * scale, top: -sy * scale }}
+          {img && (
+            <canvas
+              ref={preview}
+              aria-hidden
+              className="pointer-events-none absolute inset-0 size-full select-none"
             />
           )}
         </div>
