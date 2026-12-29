@@ -663,7 +663,7 @@ export const uzCyrl: DeepStrings<AdminMessages> = {
       "image_ext": "Фақат JPG ёки PNG",
       "no_cover": "Релизнинг умумий муқоваси ишлатилади",
       "cover_required": "Релизнинг бирорта қаторида ҳам муқова йўқ",
-      "cover_size": "Муқова квадрат ва камида 3000×3000 пиксел бўлсин",
+      "cover_size": "Муқова квадрат ва камида 1000×1000 пиксел бўлсин",
       "genre_unknown": "Бундай жанр каталогда йўқ",
       "artist_ambiguous": "Бу номли бир нечта санъаткор бор. Релизни алоҳида қўшинг",
       "server_rejected": "Сервер бу қийматни қабул қилмади"
@@ -2269,7 +2269,7 @@ export const uzCyrl: DeepStrings<AdminMessages> = {
     "choose": "Танланг",
     "optional": "ихтиёрий",
     "cover": "Муқова",
-    "coverHint": "JPG ёки PNG, квадрат, камида {size}×{size} пиксел",
+    "coverHint": "JPG ёки PNG, квадрат, камида {size}×{size} пиксел (тавсия: {best}×{best})",
     "coverChange": "Муқовани алмаштириш",
     "tracks": "Қўшиқлар",
     "tracksHint": "WAV, FLAC ёки MP3. Бир нечта файлни бирдан танлаш мумкин.",

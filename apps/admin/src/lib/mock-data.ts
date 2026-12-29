@@ -267,7 +267,7 @@ export const moderationQueue: ModerationItem[] = Array.from({ length: 14 }, (_, 
       {
         code: 'cover',
         status: i % 5 === 3 ? 'warn' : 'pass',
-        detail: i % 5 === 3 ? '2400×2400 — 3000 dan kichik' : '3000×3000 JPG',
+        detail: i % 5 === 3 ? '900×900 — 1000 dan kichik' : '3000×3000 JPG',
       },
       {
         code: 'lyrics_explicit',

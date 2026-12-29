@@ -334,7 +334,7 @@ export const CATALOG: R[] = [
     0,
     N,
     null,
-    "Muqova o'lchami 3000x3000 dan kichik (1600x1600). Iltimos, yuqori sifatli muqova yuklang.",
+    "Muqova o'lchami 1000x1000 dan kichik (800x800). Iltimos, yuqori sifatli muqova yuklang.",
   ),
   rel(
     mid(6),

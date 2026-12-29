@@ -26,6 +26,7 @@ import {
 } from 'lucide-react';
 import {
   COVER_MIN_SIZE,
+  COVER_RECOMMENDED_SIZE,
   CREDIT_ROLES,
   RELEASE_TYPES,
   isrcSchema,
@@ -512,7 +513,13 @@ export function ReleaseWizard() {
     if (size.width !== size.height)
       return setCoverError(t('wizard.coverNotSquare', { w: size.width, h: size.height }));
     if (size.width < COVER_MIN_SIZE)
-      return setCoverError(t('wizard.coverTooSmall', { w: size.width, h: size.height }));
+      return setCoverError(
+        t('wizard.coverTooSmall', {
+          w: size.width,
+          h: size.height,
+          size: COVER_MIN_SIZE,
+        }),
+      );
     setCoverUpload({ status: 'uploading', progress: 0 });
     try {
       const { uploadId } = await studioUpload({
@@ -927,7 +934,9 @@ export function ReleaseWizard() {
                   ) : (
                     <div className="flex size-full flex-col items-center justify-center gap-2 text-fg-subtle">
                       <ImagePlus className="size-10" />
-                      <span className="text-xs">3000 × 3000</span>
+                      <span className="text-xs">
+                        {COVER_MIN_SIZE} × {COVER_MIN_SIZE}+
+                      </span>
                     </div>
                   )}
                   {coverUpload?.status === 'uploading' && (
@@ -944,7 +953,12 @@ export function ReleaseWizard() {
                 <div className="flex min-w-0 flex-1 flex-col gap-4">
                   <div>
                     <Label>{t('wizard.coverTitle')}</Label>
-                    <p className="mt-1 text-sm text-fg-muted">{t('wizard.coverReq')}</p>
+                    <p className="mt-1 text-sm text-fg-muted">
+                      {t('wizard.coverReq', {
+                        size: COVER_MIN_SIZE,
+                        best: COVER_RECOMMENDED_SIZE,
+                      })}
+                    </p>
                   </div>
                   <FileDrop
                     kind="cover"

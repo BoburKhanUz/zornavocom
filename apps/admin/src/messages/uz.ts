@@ -408,7 +408,7 @@ export const uz = {
       image_ext: 'Faqat JPG yoki PNG',
       no_cover: 'Relizning umumiy muqovasi ishlatiladi',
       cover_required: 'Relizning birorta qatorida ham muqova yoʻq',
-      cover_size: 'Muqova kvadrat va kamida 3000×3000 piksel boʻlsin',
+      cover_size: 'Muqova kvadrat va kamida 1000×1000 piksel boʻlsin',
       genre_unknown: 'Bunday janr katalogda yoʻq',
       artist_ambiguous: 'Bu nomli bir nechta sanʼatkor bor. Relizni alohida qoʻshing',
       server_rejected: 'Server bu qiymatni qabul qilmadi',

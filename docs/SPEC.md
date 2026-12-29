@@ -101,7 +101,7 @@ Ikkala kabinet bitta Next.js ilovasida yoziladi va domenga qarab menyu o’zgara
 
 **Kontent yuklash**
 
-- Treklar, albomlar, EP va singllar: audio (WAV, FLAC yoki 320 kbps MP3), muqova (kamida 3000x3000), mualliflar (so’z, musiqa, ijrochi), janr, til, reliz sanasi, ISRC kodi (ixtiyoriy), “E” belgisi.
+- Treklar, albomlar, EP va singllar: audio (WAV, FLAC yoki 320 kbps MP3), muqova (kamida 1000x1000, tavsiya 3000x3000), mualliflar (so’z, musiqa, ijrochi), janr, til, reliz sanasi, ISRC kodi (ixtiyoriy), “E” belgisi.
 - Qo’shiq matni: oddiy matn va sinxronlash vositasi (qo’shiq ijro etilganda har bir qatorni bosib vaqt belgilash) yoki tayyor LRC fayl.
 - Video: fayl yuklash yoki YouTube havolasi. Ringtonlar: trekdan parcha kesish yoki alohida fayl.
 - Reliz sanasini oldindan rejalashtirish va premyera (keyin “erta kirish” Premium uchun).

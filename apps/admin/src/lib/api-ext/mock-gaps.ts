@@ -278,7 +278,7 @@ export const mockGaps = (): GapsApi => {
       fromStatus: 'in_review',
       toStatus: 'changes_requested',
       reason: 'metadata',
-      note: 'Muqova o‘lchami 3000×3000 bo‘lsin',
+      note: 'Muqova o‘lchami kamida 1000×1000 bo‘lsin',
       moderator: 'Dilnoza Karimova',
       at: ago(80),
     },

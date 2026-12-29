@@ -265,8 +265,8 @@ export const uz = {
     upc: 'UPC/EAN',
     coverTitle: 'Muqova',
     coverReq:
-      'Kvadrat, kamida 3000×3000 piksel, JPG yoki PNG. Matn va logotiplar oʻqiladigan boʻlsin.',
-    coverTooSmall: 'Muqova {w}×{h} — kamida 3000×3000 boʻlishi kerak',
+      'Kvadrat, kamida {size}×{size} piksel (tavsiya: {best}×{best}), JPG yoki PNG. Matn va logotiplar oʻqiladigan boʻlsin.',
+    coverTooSmall: 'Muqova {w}×{h} — kamida {size}×{size} boʻlishi kerak',
     coverNotSquare: 'Muqova kvadrat emas ({w}×{h})',
     coverOk: '{w}×{h} — talabga mos',
     tracksTitle: 'Treklar',

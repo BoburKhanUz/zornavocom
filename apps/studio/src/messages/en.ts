@@ -250,8 +250,9 @@ export const en: DeepStrings<StudioMessages> = {
     copyrightHint: 'For example: © 2026 Nurafshon',
     upc: 'UPC/EAN',
     coverTitle: 'Cover',
-    coverReq: 'Square, at least 3000×3000 pixels, JPG or PNG. Text and logos must be legible.',
-    coverTooSmall: 'Cover is {w}×{h} — it must be at least 3000×3000',
+    coverReq:
+      'Square, at least {size}×{size} pixels ({best}×{best} recommended), JPG or PNG. Text and logos must be legible.',
+    coverTooSmall: 'Cover is {w}×{h} — it must be at least {size}×{size}',
     coverNotSquare: 'Cover is not square ({w}×{h})',
     coverOk: '{w}×{h} — meets requirements',
     tracksTitle: 'Tracks',

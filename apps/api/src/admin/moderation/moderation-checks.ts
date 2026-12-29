@@ -1,4 +1,4 @@
-import type { ModerationCheck } from '@zornavo/shared';
+import { COVER_MIN_SIZE, type ModerationCheck } from '@zornavo/shared';
 
 /**
  * Worker yozadigan `moderation_items.auto_checks` JSON shakli (hammasi ixtiyoriy — worker bosqichma-bosqich to'ldiradi).
@@ -31,8 +31,7 @@ export const CHECK_LIMITS = {
   lufsMax: -6,
   lufsHardMin: -24,
   lufsHardMax: -3,
-  coverMin: 1400,
-  coverRecommended: 3000,
+  coverMin: COVER_MIN_SIZE,
   fpFail: 0.9,
   fpWarn: 0.75,
 } as const;
@@ -103,17 +102,9 @@ export function buildChecks(input: {
       });
     else {
       const min = Math.min(w, h);
-      const st =
-        w !== h
-          ? 'warn'
-          : min >= CHECK_LIMITS.coverRecommended
-            ? 'pass'
-            : min >= CHECK_LIMITS.coverMin
-              ? 'warn'
-              : 'fail';
       out.push({
         code: 'cover_size',
-        status: min < CHECK_LIMITS.coverMin ? 'fail' : st,
+        status: min < CHECK_LIMITS.coverMin ? 'fail' : w !== h ? 'warn' : 'pass',
         detail: `${w}×${h}`,
       });
     }

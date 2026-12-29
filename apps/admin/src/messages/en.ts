@@ -415,7 +415,7 @@ export const en: DeepStrings<AdminMessages> = {
       image_ext: 'Only JPG or PNG',
       no_cover: 'The shared release cover will be used',
       cover_required: 'No row of this release has a cover',
-      cover_size: 'The cover must be square and at least 3000×3000 pixels',
+      cover_size: 'The cover must be square and at least 1000×1000 pixels',
       genre_unknown: 'This genre is not in the catalogue',
       artist_ambiguous: 'Several artists have this name. Add the release separately',
       server_rejected: 'The server rejected this value',
