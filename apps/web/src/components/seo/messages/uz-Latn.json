@@ -1,0 +1,18 @@
+{
+  "siteHeading": "ZoʻrNavo — siz sevgan musiqiy javon",
+  "home": "Bosh sahifa",
+  "track": "{title} — {artists} ijrosidagi qoʻshiq.{details} ZoʻrNavoda tinglang.",
+  "trackGenre": " Janri: {genre}.",
+  "trackDuration": " Davomiyligi: {duration}.",
+  "trackYear": " Chiqqan yili: {year}.",
+  "album": "{title} — {artists}: {count} ta qoʻshiq{year, select, none {} other {, {year}-yil}}. ZoʻrNavoda tinglang.",
+  "artist": "{name}: qoʻshiqlari, albomlari va yangi relizlari ZoʻrNavoda.",
+  "genre": "{name} janridagi mashhur qoʻshiqlar, albomlar va artistlar. ZoʻrNavoda tinglang.",
+  "mood": "{name}: shu kayfiyatga mos tanlangan qoʻshiqlar. ZoʻrNavoda tinglang.",
+  "playlist": "{title} — {count} ta qoʻshiqdan iborat pleylist. ZoʻrNavoda tinglang.",
+  "video": "{title} — {artists} klipi. ZoʻrNavoda tomosha qiling.",
+  "charts": "Oʻzbekistonda eng koʻp tinglanayotgan qoʻshiqlar: kunlik, haftalik va oylik chartlar ZoʻrNavoda.",
+  "genres": "Musiqani janr boʻyicha tanlang: har janrdagi mashhur qoʻshiqlar, albomlar va artistlar ZoʻrNavoda.",
+  "search": "ZoʻrNavoda qoʻshiq, artist, albom va pleylistlarni qidiring.",
+  "coverAlt": "{title} — muqova"
+}

@@ -2,6 +2,7 @@
 
 import { dominantColors, type Rgb } from '@zornavo/brand';
 import { useEffect, useState } from 'react';
+import { coverVariant } from '@/lib/utils/cover-variants';
 import { safeUrl } from '@/lib/utils/safe-url';
 
 const cache = new Map<string, Rgb[] | null>();
@@ -36,8 +37,14 @@ export function extractCoverColors(src: string): Promise<Rgb[] | null> {
         done(null); // CORS — kanvas ifloslangan
       }
     };
-    img.onerror = () => done(null);
-    img.src = src;
+    const small = coverVariant(src, 300);
+    let full = !small;
+    img.onerror = () => {
+      if (full) return done(null);
+      full = true; // kichik nusxa yo'q — asl rasm
+      img.src = src;
+    };
+    img.src = small ?? src;
   });
 }
 

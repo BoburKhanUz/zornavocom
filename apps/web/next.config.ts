@@ -38,6 +38,10 @@ const createConfig = (phase: string): NextConfig => ({
   outputFileTracingRoot: path.join(__dirname, '../../'),
   reactStrictMode: true,
   poweredByHeader: false,
+  // Bu robotlarga metama'lumot oqim bilan emas, `<head>` ichida tayyor beriladi:
+  // ko'pi JavaScript bajarmaydi. Next standart ro'yxati + Google, AI qidiruv va messenjer botlari.
+  htmlLimitedBots:
+    /Googlebot|Google-InspectionTool|[\w-]+-Google|Google-[\w-]+|Chrome-Lighthouse|bingbot|BingPreview|msnbot|Slurp|DuckDuckBot|DuckAssistBot|baiduspider|yandex|sogou|applebot|facebookexternalhit|facebookcatalog|meta-external|Twitterbot|TelegramBot|LinkedInBot|Slackbot|Discordbot|WhatsApp|SkypeUriPreview|vkShare|redditbot|tumblr|bitlybot|ia_archiver|GPTBot|ChatGPT-User|OAI-SearchBot|ClaudeBot|Claude-User|Claude-SearchBot|PerplexityBot|Perplexity-User|CCBot|Amazonbot|Bytespider|Yeti/i,
   transpilePackages: ['@zornavo/shared', '@zornavo/brand'],
   experimental: {
     optimizePackageImports: ['lucide-react'],
@@ -47,7 +51,15 @@ const createConfig = (phase: string): NextConfig => ({
   },
   env: { ZORNAVO_MOCKS_COMPILED: String(mocksCompiled(phase)) },
   async headers() {
-    return [{ source: '/:path*', headers: securityHeaders }];
+    return [
+      { source: '/:path*', headers: securityHeaders },
+      {
+        source: '/brand/:path*',
+        headers: [
+          { key: 'Cache-Control', value: 'public, max-age=604800, stale-while-revalidate=86400' },
+        ],
+      },
+    ];
   },
 });
 

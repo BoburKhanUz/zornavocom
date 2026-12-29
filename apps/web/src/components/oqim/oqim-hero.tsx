@@ -151,9 +151,9 @@ export function OqimHero({ greeting }: { greeting: string }) {
         }}
       />
 
-      <h1 className="px-4 pt-1 text-xl font-bold tracking-tight text-white/90 md:px-6 md:text-2xl lg:px-8">
+      <p className="px-4 pt-1 text-xl font-bold tracking-tight text-white/90 md:px-6 md:text-2xl lg:px-8">
         {greeting}
-      </h1>
+      </p>
 
       <div className="flex flex-1 flex-col items-center justify-center px-5 pb-7 pt-3 text-center md:pb-10">
         <div

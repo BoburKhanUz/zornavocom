@@ -146,7 +146,7 @@ function HomeVideos() {
   ) : null;
 }
 
-export function HomeView({ greeting }: { greeting: Greeting }) {
+export function HomeView({ greeting, heading }: { greeting: Greeting; heading: string }) {
   const t = useTranslations();
   const authed = useIsAuthed();
   const chartsOn = useFlag('listener.charts');
@@ -156,12 +156,14 @@ export function HomeView({ greeting }: { greeting: Greeting }) {
 
   return (
     <div className="space-y-10 px-4 pb-10 pt-2 md:space-y-12 md:px-6 lg:px-8">
+      {/* Sahifa nomi: ko'rinadigan salomlashuv nom emas, ekran o'quvchi sahifa almashganda shuni aytadi. */}
+      <h1 className="sr-only">{heading}</h1>
       {oqimOn ? (
         <OqimHero greeting={t(`greeting.${greeting}`)} />
       ) : (
-        <h1 className="text-3xl font-extrabold tracking-tight md:text-4xl">
+        <p className="text-3xl font-extrabold tracking-tight md:text-4xl">
           {t(`greeting.${greeting}`)}
-        </h1>
+        </p>
       )}
       {isError ? (
         <ErrorState onRetry={() => void refetch()} />

@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { EntityPage } from '@/components/seo/entity-page';
 import { AlbumView } from '@/components/views/album-view';
 import { entityMetadata } from '@/lib/metadata';
 
@@ -10,5 +11,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function AlbumPage({ params }: Props) {
   const { id } = await params;
-  return <AlbumView id={id} />;
+  return (
+    <EntityPage kind="album" id={id}>
+      <AlbumView id={id} />
+    </EntityPage>
+  );
 }

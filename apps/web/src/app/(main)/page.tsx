@@ -1,3 +1,10 @@
+import type { Locale } from '@zornavo/shared';
+import { getLocale, getTranslations } from 'next-intl/server';
+import { JsonLd } from '@/components/seo/json-ld';
+import { ListPage } from '@/components/seo/list-page';
+import { seoTranslator } from '@/components/seo/i18n';
+import { readServerRuntimeConfig } from '@/lib/runtime-config';
+import { siteJsonLd } from '@/lib/structured-data';
 import { AlternateLinks } from '@/components/seo/alternate-links';
 import { HomeView } from '@/components/views/home-view';
 
@@ -15,11 +22,18 @@ function tashkentGreeting(): 'morning' | 'afternoon' | 'evening' | 'night' {
   return 'night';
 }
 
-export default function HomePage() {
+export default async function HomePage() {
+  const site = readServerRuntimeConfig().siteUrl.replace(/\/+$/, '');
   return (
     <>
       <AlternateLinks path="/" />
-      <HomeView greeting={tashkentGreeting()} />
+      <JsonLd data={siteJsonLd(site, (await getTranslations('meta'))('description'))} />
+      <ListPage kind="home">
+        <HomeView
+          heading={seoTranslator((await getLocale()) as Locale)('siteHeading')}
+          greeting={tashkentGreeting()}
+        />
+      </ListPage>
     </>
   );
 }

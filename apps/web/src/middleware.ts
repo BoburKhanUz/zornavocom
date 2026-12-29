@@ -140,7 +140,7 @@ export const config = {
   matcher: [
     {
       source:
-        '/((?!_next/static|_next/image|favicon|icon|covers/|audio/|health|robots.txt|manifest.webmanifest|sw.js|icons/).*)',
+        '/((?!_next/static|_next/image|favicon|icon|covers/|audio/|brand/|health|robots.txt|manifest.webmanifest|sw.js|icons/).*)',
     },
   ],
 };

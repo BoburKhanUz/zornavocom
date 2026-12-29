@@ -26,6 +26,10 @@ export interface SkyProps {
 }
 
 const STATIC_T = 12;
+/** Tinch holatda osmon sekin suzadi — 30 kadr yetarli (protsessor va batareya tejaladi); ijroda to'liq tezlik. */
+const IDLE_FRAME_MS = 1000 / 30 - 2;
+/** Birinchi kadr darhol chiziladi, harakat esa sahifa yuklanib bo'shagach boshlanadi. */
+const IDLE_START_TIMEOUT_MS = 2500;
 
 /**
  * "Kayfiyat osmoni": to'liq maydonli WebGL osmon. Hero ko'rinmasa yoki tab yashirin bo'lsa render to'xtaydi,
@@ -129,13 +133,17 @@ export function OqimSky({
       });
       frameCb.current?.(spec, st.level);
     };
+    let drawn = 0;
     const loop = (now: number) => {
-      frame(now);
+      if (target.current.mix > 0 || st.mix > 0.02 || now - drawn >= IDLE_FRAME_MS) {
+        drawn = now;
+        frame(now);
+      }
       raf = visible ? requestAnimationFrame(loop) : 0;
     };
     const start = () => {
       if (reduce) return frame(0, true);
-      if (!raf && visible) {
+      if (!raf && visible && ready) {
         last = -1;
         raf = requestAnimationFrame(loop);
       }
@@ -169,8 +177,18 @@ export function OqimSky({
       setFallback(true);
     };
     canvas.addEventListener('webglcontextlost', onLost);
-    start();
+    let ready = false;
+    frame(performance.now(), reduce);
+    const go = () => {
+      ready = true;
+      start();
+    };
+    // Safari'da requestIdleCallback yo'q — qisqa kutish.
+    const idle = window.requestIdleCallback?.(go, { timeout: IDLE_START_TIMEOUT_MS });
+    const timer = idle === undefined ? window.setTimeout(go, 300) : undefined;
     return () => {
+      if (idle !== undefined) window.cancelIdleCallback(idle);
+      window.clearTimeout(timer);
       stop();
       ro.disconnect();
       io.disconnect();

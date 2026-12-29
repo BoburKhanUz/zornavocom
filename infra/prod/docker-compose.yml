@@ -95,6 +95,9 @@ x-next-env: &next-env
   TURNSTILE_SITE_KEY: ${TURNSTILE_SITE_KEY:-}
   NEXT_PUBLIC_GOOGLE_CLIENT_ID: ${NEXT_PUBLIC_GOOGLE_CLIENT_ID:-}
   NEXT_PUBLIC_TELEGRAM_BOT_NAME: ${NEXT_PUBLIC_TELEGRAM_BOT_NAME:-}
+  GOOGLE_SITE_VERIFICATION: ${GOOGLE_SITE_VERIFICATION:-}
+  BING_SITE_VERIFICATION: ${BING_SITE_VERIFICATION:-}
+  YANDEX_SITE_VERIFICATION: ${YANDEX_SITE_VERIFICATION:-}
   NEXT_PUBLIC_APPLE_CLIENT_ID: ${NEXT_PUBLIC_APPLE_CLIENT_ID:-}
   # Server tomoni (SSR) xatolari. Next ilovalari faqat `edge`/`observability` tarmog'ida (internetga chiqmaydi):
   # ichki GlitchTip DSN'i (http://<kalit>@glitchtip-web:8000/<loyiha>). Brauzer DSN'i — build arg NEXT_PUBLIC_SENTRY_DSN.

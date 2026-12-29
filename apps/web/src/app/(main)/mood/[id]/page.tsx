@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { EntityPage } from '@/components/seo/entity-page';
 import { entityMetadata } from '@/lib/metadata';
 import { MoodView } from '@/components/social/views';
 
@@ -12,5 +13,9 @@ export async function generateMetadata({
 
 export default async function MoodPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  return <MoodView id={id} />;
+  return (
+    <EntityPage kind="mood" id={id}>
+      <MoodView id={id} />
+    </EntityPage>
+  );
 }

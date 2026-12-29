@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { EntityPage } from '@/components/seo/entity-page';
 import { entityMetadata } from '@/lib/metadata';
 import { VideoView } from '@/components/views/video-view';
 
@@ -14,5 +15,9 @@ export async function generateMetadata({
 
 export default async function VideoPage({ params }: Props) {
   const { id } = await params;
-  return <VideoView id={id} />;
+  return (
+    <EntityPage kind="video" id={id}>
+      <VideoView id={id} />
+    </EntityPage>
+  );
 }

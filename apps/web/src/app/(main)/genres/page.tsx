@@ -1,15 +1,17 @@
 import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
-import { localeAlternates } from '@/lib/hreflang-server';
+import { ListPage } from '@/components/seo/list-page';
+import { pageMetadata } from '@/lib/metadata';
 import { GenresView } from '@/components/views/genre-views';
 
 export async function generateMetadata(): Promise<Metadata> {
-  return {
-    title: (await getTranslations('genres'))('title'),
-    alternates: await localeAlternates('/genres'),
-  };
+  return pageMetadata('/genres', (await getTranslations('genres'))('title'), 'genres');
 }
 
 export default function Page() {
-  return <GenresView />;
+  return (
+    <ListPage kind="genres">
+      <GenresView />
+    </ListPage>
+  );
 }

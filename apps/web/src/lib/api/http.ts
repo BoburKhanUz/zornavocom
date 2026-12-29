@@ -149,7 +149,14 @@ export function authHeaders(method: string): Record<string, string> {
  * - 401 bo'lsa bir marta `/auth/refresh` chaqiriladi (parallel so'rovlar bitta refreshni kutadi).
  * - Javoblar Zod sxemalari bilan tekshiriladi.
  */
-export function createHttpApi(baseUrl: string): ZornavoApi {
+export interface HttpApiOptions {
+  /** Server render: sessiya yo'q (refresh qilinmaydi), so'rov tili aniq beriladi, qayta urinish o'rniga qisqa timeout. */
+  ssr?: { locale: string };
+}
+/** Server render API'ni shundan ko'p kutmaydi: javob bo'lmasa sahifa ma'lumotni brauzerda oladi. */
+const SSR_TIMEOUT_MS = 2_500;
+
+export function createHttpApi(baseUrl: string, { ssr }: HttpApiOptions = {}): ZornavoApi {
   let refreshing: Promise<void> | null = null;
 
   async function raw(
@@ -162,12 +169,19 @@ export function createHttpApi(baseUrl: string): ZornavoApi {
   ) {
     const headers: Record<string, string> = {
       Accept: 'application/json',
-      'Accept-Language': currentLocale(),
+      'Accept-Language': ssr?.locale ?? currentLocale(),
       ...extraHeaders,
       ...authHeaders(method),
     };
     if (body !== undefined) headers['Content-Type'] = 'application/json';
     try {
+      if (ssr)
+        return await fetch(`${baseUrl}${path}`, {
+          method,
+          headers,
+          cache: 'no-store',
+          signal: AbortSignal.timeout(SSR_TIMEOUT_MS),
+        });
       // 503 OVERLOADED / 429 Retry-After: faqat idempotent so'rovlar takrorlanadi (lib/api/retry.ts).
       return await fetchWithRetry(
         () =>
@@ -209,7 +223,7 @@ export function createHttpApi(baseUrl: string): ZornavoApi {
     if (!opts.noRefresh && accessLikelyExpired())
       await refresh().catch((e) => isSessionDenied(e) && markAccessIssued(null));
     let res = await raw(path, method, opts.body, opts.headers, opts.idempotent);
-    if (res.status === 401 && !opts.noRefresh) {
+    if (res.status === 401 && !opts.noRefresh && !ssr) {
       try {
         await refresh();
       } catch (e) {
