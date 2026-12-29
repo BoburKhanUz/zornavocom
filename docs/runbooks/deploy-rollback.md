@@ -8,8 +8,9 @@ Asosiy mexanizm: `infra/prod/deploy.sh` (serverda), `.github/workflows/deploy.ym
 
 1. PR → CI yashil: `CI natijasi` (`Test <guruh>`, `Infra tekshiruvlari`, `Image <nom>` — build + smoke + Trivy + SBOM),
    `Gitleaks`, `Trivy (fayl tizimi)`, `CodeQL`. PR'da faqat o'zgargan qism va unga bog'liq guruhlar tekshiriladi
-   (`infra/ci/ci-plan.sh`; noma'lum fayl — hammasi), o'zgarmagan image qayta yig'ilmaydi. To'liq tekshiruv — main'ga
-   push'da va har kecha 02:17 da (Actions → CI).
+   (`infra/ci/ci-plan.sh`; noma'lum fayl — hammasi), keyingi yuklashlarda — oxirgi yashil commit'dan beri o'zgargani
+   (`infra/ci/ci-base.sh`), o'zgarmagan image qayta yig'ilmaydi. Hamma test — main'ga push'da; testlar va image'lar
+   to'liq — har kecha 02:17 da (Actions → CI). Emulyator sinovi (Actions → Android APK) — har kecha 00:47 da.
 2. Merge → `Deploy` workflow: image'lar GHCR'ga (provenance + SBOM attestatsiya), non-root/HEALTHCHECK tekshiruvi,
    Trivy CRITICAL = to'xtash.
    **Tez yo'l:** CI branch'da tekshirgan image tarkib tegi bilan (`src-<hash>`, `infra/ci/image-src-tag.sh`) GHCR'ga

@@ -1,5 +1,6 @@
 # CI: build, typecheck, lint, test (Postgres + Redis bilan) — guruhlarga bo'lingan va parallel.
-# PR: faqat o'zgargan qism va unga bog'liqlar (infra/ci/ci-plan.sh). main'ga push va har kecha: hammasi.
+# PR: faqat o'zgargan qism va unga bog'liqlar (infra/ci/ci-plan.sh), keyingi yuklashlarda esa oxirgi yashil commit'dan
+# beri o'zgargani (infra/ci/ci-base.sh). Ish yakunida — main'ga push'da — hamma test, har kecha testlar va image'lar.
 # Shuningdek:
 # infra tekshiruvlari (shellcheck, hadolint, compose, Prometheus/Alertmanager/Alloy, actionlint),
 # barcha Docker image'larni yig'ish + smoke (non-root, HEALTHCHECK, ishga tushish) + Trivy + SBOM.
@@ -33,6 +34,9 @@ jobs:
     name: Reja (nima o'zgargan)
     runs-on: ubuntu-24.04
     timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read # shu PR'ning oldingi yashil CI ishlarini topish
     outputs:
       full: ${{ steps.plan.outputs.full }}
       tests: ${{ steps.plan.outputs.tests }}
@@ -41,13 +45,27 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          fetch-depth: 2
+          fetch-depth: 0
+          filter: blob:none
 
       - name: Test guruhlarini tanlash
         id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HEAD_REF: ${{ github.head_ref }}
+          # Fork'dan kelgan PR'da oldingi yashil natijaga ishonilmaydi (u workflow'ning o'zini o'zgartirgan bo'lishi mumkin).
+          SAME_REPO: ${{ github.event.pull_request.head.repo.full_name == github.repository }}
         run: |
           if [[ "$GITHUB_EVENT_NAME" == pull_request ]] && git rev-parse -q --verify 'HEAD^2' >/dev/null; then
-            git diff --name-only --no-renames 'HEAD^1' HEAD > "$RUNNER_TEMP/changed"
+            base=
+            if [[ "$SAME_REPO" == true ]]; then
+              base="$(gh api -X GET "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs" -f event=pull_request \
+                -f status=success -f branch="$HEAD_REF" -F per_page=20 \
+                --jq '.workflow_runs[] | select(.head_repository.full_name == .repository.full_name) | .head_sha' \
+                | infra/ci/ci-base.sh "$(git rev-parse 'HEAD^1')" "$(git rev-parse 'HEAD^2')")" || base=
+            fi
+            echo "Farq boshi: ${base:-main (butun PR)}" | tee -a "$GITHUB_STEP_SUMMARY"
+            git diff --name-only --no-renames "${base:-HEAD^1}" HEAD > "$RUNNER_TEMP/changed"
             infra/ci/ci-plan.sh < "$RUNNER_TEMP/changed" > "$RUNNER_TEMP/plan"
           else
             infra/ci/ci-plan.sh --full < /dev/null > "$RUNNER_TEMP/plan"
@@ -287,7 +305,9 @@ jobs:
           fi
 
       - name: CI rejasi qoidalari
-        run: infra/ci/ci-plan.test.sh
+        run: |
+          infra/ci/ci-plan.test.sh
+          infra/ci/ci-base.test.sh
 
       - name: Backup drill skripti (sintaksis)
         run: bash -n infra/backup/drill.sh
@@ -391,11 +411,11 @@ jobs:
           echo "tag=${tag}" >> "$GITHUB_OUTPUT"
           echo "remote=ghcr.io/${OWNER,,}/zornavo-${NAME}:${tag}" >> "$GITHUB_OUTPUT"
 
-      # PR: tarkibi o'zgarmagan image avval yig'ilib, smoke va Trivy'dan o'tgach shu teg bilan yuklangan — takrorlanmaydi.
-      # To'liq rejimda (main, tungi, CI qoidalari o'zgarganda) doim qayta yig'iladi.
+      # Tarkibi o'zgarmagan image avval yig'ilib, smoke va Trivy'dan o'tgach shu teg bilan yuklangan — takrorlanmaydi
+      # (main'da ham: deploy aynan shu image'ni oladi). Tungi tekshiruvda va PR to'liq rejimda bo'lsa qayta yig'iladi.
       - name: Tayyor image bormi
         id: ready
-        if: needs.plan.outputs.full != 'true'
+        if: github.event_name == 'push' || needs.plan.outputs.full != 'true'
         env:
           REMOTE: ${{ steps.src.outputs.remote }}
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
