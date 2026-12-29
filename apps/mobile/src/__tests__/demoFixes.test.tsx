@@ -210,6 +210,10 @@ describe('2. to\'liq pleyer "⋯" — trek amallari', () => {
     const qc = new QueryClient({ defaultOptions: { queries: { retry: false, enabled: false } } });
     const wrap = (n: ReactNode) => <QueryClientProvider client={qc}>{n}</QueryClientProvider>;
     const r = await render(wrap(<TrackActions track={track} fromPlayer onClose={onClose} />));
+    // Matn faqat bor bo'lsa taklif qilinadi
+    expect(screen.queryByText('Lyrics')).toBeNull();
+    qc.setQueryData(['track', track.id], { ...track, lyrics: { synced: false, lines: [] } });
+    expect(await screen.findByText('Lyrics')).toBeTruthy();
     for (const label of [
       'Add to playlist',
       'Go to artist',

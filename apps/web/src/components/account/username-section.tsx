@@ -169,7 +169,7 @@ export function UsernameSection() {
                 autoCapitalize="none"
                 spellCheck={false}
                 disabled={locked}
-                placeholder={t('placeholder', { name: 'aziza.music' })}
+                placeholder="username"
                 aria-describedby={`${ids.status} ${ids.hint}`}
                 aria-invalid={
                   check.kind === 'invalid' ||

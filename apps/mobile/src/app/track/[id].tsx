@@ -10,6 +10,7 @@ import { DetailError } from '@/components/DetailSkeleton';
 import { TrackMediaStrip } from '@/components/media/MediaExtras';
 import { LyricsView } from '@/components/player/LyricsView';
 import { useTrackLike } from '@/components/player/useTrackLike';
+import { useFlag } from '@/features/listener/clientConfig';
 import { Cover } from '@/components/ui/Cover';
 import { AiBadge } from '@/components/ui/AiBadge';
 import { ExplicitBadge } from '@/components/ui/ExplicitBadge';
@@ -17,7 +18,6 @@ import { HeartButton } from '@/components/ui/HeartButton';
 import { IconButton } from '@/components/ui/IconButton';
 import { PlayPauseButton } from '@/components/ui/PlayPauseButton';
 import { Skeleton } from '@/components/ui/Skeleton';
-import { EmptyState } from '@/components/ui/StateViews';
 import { Text } from '@/components/ui/Text';
 import { playTracks } from '@/features/playback';
 import { darken, getCoverColor } from '@/lib/coverColor';
@@ -117,15 +117,19 @@ function Tabs({
 export default function TrackScreen() {
   const { id, comments } = useLocalSearchParams<{ id: string; comments?: string }>();
   const { t } = useTranslation();
-  const [tab, setTab] = useState<'lyrics' | 'comments'>(comments ? 'comments' : 'lyrics');
+  const [selected, setTab] = useState<'lyrics' | 'comments'>(comments ? 'comments' : 'lyrics');
   const insets = useSafeAreaInsets();
   const bottom = useChromeInset();
   const q = useTrack(id);
   const isCurrent = usePlayer((s) => s.queue[s.index]?.id === id);
   const position = usePlayer((s) => (isCurrent ? s.position : 0));
   const seek = usePlayer((s) => s.seek);
+  const lyricsOn = useFlag('listener.lyrics');
 
   if (q.isError) return <DetailError error={q.error} onRetry={() => void q.refetch()} />;
+  // Matn yo'q bo'lsa yorliqlar ham yo'q — faqat izohlar
+  const lyrics = lyricsOn ? (q.data?.lyrics ?? null) : null;
+  const tab = lyrics ? selected : 'comments';
   const base = getCoverColor(q.data?.coverUrl);
 
   return (
@@ -159,20 +163,18 @@ export default function TrackScreen() {
           <>
             <Header track={q.data} />
             <TrackMediaStrip trackId={q.data.id} />
-            <Tabs tab={tab} onChange={setTab} />
+            {lyrics ? <Tabs tab={tab} onChange={setTab} /> : null}
             <View style={[styles.flex, { paddingBottom: bottom }]}>
               {tab === 'comments' ? (
                 <CommentsPanel trackId={q.data.id} />
-              ) : q.data.lyrics ? (
+              ) : lyrics ? (
                 <LyricsView
-                  lyrics={q.data.lyrics}
+                  lyrics={lyrics}
                   positionSec={position}
                   active={isCurrent}
                   onSeek={isCurrent ? (s) => void seek(s) : undefined}
                 />
-              ) : (
-                <EmptyState icon="document-text-outline" title={t('player.noLyrics')} />
-              )}
+              ) : null}
             </View>
           </>
         )}

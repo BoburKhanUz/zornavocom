@@ -65,20 +65,15 @@ describe("to'liq pleyer qo'shimchalari", () => {
     ).toBeNull();
   });
 
-  it("qo'shiq matni tugmasi: matn yo'q — o'chiq; bayroq o'chiq — yashirin", async () => {
+  it("qo'shiq matni tugmasi: matn yo'q bo'lsa ko'rinmaydi", async () => {
     const onPress = jest.fn();
     const { rerender } = await render(
-      <LyricsButton enabled hasLyrics={false} color="#fff" onPress={onPress} />,
+      <LyricsButton visible={false} color="#fff" onPress={onPress} />,
     );
-    const off = screen.getByLabelText('Bu trekda qoʻshiq matni yoʻq');
-    expect(off).toBeDisabled();
-    await fireEvent.press(off);
-    expect(onPress).not.toHaveBeenCalled();
-    await rerender(<LyricsButton enabled hasLyrics color="#fff" onPress={onPress} />);
+    expect(screen.queryByTestId('player-lyrics')).toBeNull();
+    await rerender(<LyricsButton visible color="#fff" onPress={onPress} />);
     await fireEvent.press(screen.getByLabelText('Qoʻshiq matni'));
     expect(onPress).toHaveBeenCalledTimes(1);
-    await rerender(<LyricsButton enabled={false} hasLyrics color="#fff" onPress={onPress} />);
-    expect(screen.queryByTestId('player-lyrics')).toBeNull();
   });
 
   it("yuklab olish holatlari: yashirin / bo'sh / yuklanmoqda / yuklangan / Premium qulfi", () => {
@@ -126,14 +121,7 @@ describe("to'liq pleyer qo'shimchalari", () => {
 
   it('i18n: yangi kalitlar 4 tilda', () => {
     for (const lng of ['uz-Latn', 'uz-Cyrl', 'ru', 'en']) {
-      for (const k of [
-        'artistAvatar',
-        'noLyricsShort',
-        'download',
-        'downloading',
-        'downloaded',
-        'downloadPremium',
-      ])
+      for (const k of ['artistAvatar', 'download', 'downloading', 'downloaded', 'downloadPremium'])
         expect(i18n.exists(`player.${k}`, { lng })).toBe(true);
     }
   });

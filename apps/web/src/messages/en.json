@@ -129,8 +129,6 @@
     "lyrics": "Lyrics",
     "overview": "Overview",
     "credits": "Credits",
-    "noLyrics": "No lyrics for this song yet",
-    "noLyricsHint": "They’ll appear here once the artist adds them",
     "syncedHint": "Tap a line to jump to that part of the song",
     "playToSync": "Play the song to follow along with the lyrics",
     "moreBy": "More by {artist}",

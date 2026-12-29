@@ -21,18 +21,23 @@ import {
   toast,
 } from '@zornavo/panel-ui';
 import { useT } from '@/lib/i18n';
-import { gapsApi, type PickOption } from '@/lib/api-ext/gaps';
+import {
+  ROSTER_MAX,
+  equalShares,
+  featuredIds,
+  sharesOk,
+  toShares,
+  type Roster,
+} from '@/lib/roster';
 import { errorText } from '@/lib/api-ext/error-text';
 import { audioState, releaseTypeFor, releaseUploadApi } from '@/lib/api-ext/release-upload';
-import { EntityPicker } from '@/components/entity-picker';
+import { RosterField } from '@/components/roster-field';
 import {
   CoverCard,
-  FeaturedPicker,
   FormError,
   ReleaseInfoCard,
   ReleaseLayout,
   TrackFields,
-  applyCoArtists,
   moveItem,
   useCoverUpload,
   useUnsavedGuard,
@@ -50,7 +55,7 @@ interface TrackState {
   lyricist: string;
   explicit: boolean;
   ai: boolean;
-  featured: PickOption[];
+  own: Roster | null;
   durationSec: number;
   uploadId: string | null;
   status: 'uploading' | 'done' | 'error';
@@ -75,9 +80,8 @@ function NewRelease({ onAnother }: { onAnother: () => void }) {
   const { t } = useT();
   const { can } = useSession();
   const api = releaseUploadApi();
-  const [artist, setArtist] = useState<PickOption | null>(null);
-  /** Birga aytganlar (duet): har bir qoʻshiqqa qoʻshiladi, qoʻshiqning oʻzida oʻzgartirsa boʻladi. */
-  const [co, setCo] = useState<PickOption[]>([]);
+  /** Birinchisi — asosiy sanʼatkor. Qoʻshiqda alohida tarkib boʻlmasa, hammasiga shu qoʻllanadi. */
+  const [roster, setRoster] = useState<Roster>({ artists: [] });
   const [newArtist, setNewArtist] = useState<string | null>(null);
   const [newArtistAi, setNewArtistAi] = useState(false);
   const [creating, setCreating] = useState(false);
@@ -97,6 +101,7 @@ function NewRelease({ onAnother }: { onAnother: () => void }) {
   const [submitting, setSubmitting] = useState(false);
   const [result, setResult] = useState<ReleaseSubmitResult | null>(null);
   const aborts = useRef(new Map<string, AbortController>());
+  const artist = roster.artists[0];
   const type = chosenType ?? releaseTypeFor(tracks.length);
 
   const patchTrack = (key: string, p: Partial<TrackState>) =>
@@ -115,17 +120,11 @@ function NewRelease({ onAnother }: { onAnother: () => void }) {
     aborts.current.set(key, c);
     return c.signal;
   };
-  const changeCo = (next: PickOption[]) => {
-    setTracks((l) => l.map((x) => ({ ...x, featured: applyCoArtists(x.featured, co, next) })));
-    setCo(next);
-  };
-  const changeArtist = (a: PickOption | null) => {
-    setArtist(a);
-    // Asosiy sanʼatkor bir vaqtda ishtirokchi boʻla olmaydi
-    if (a) {
-      setCo((l) => l.filter((x) => x.id !== a.id));
-      setTracks((l) => l.map((x) => ({ ...x, featured: x.featured.filter((f) => f.id !== a.id) })));
-    }
+  const changeRoster = (next: Roster) => {
+    setRoster(next);
+    // Relizning asosiy sanʼatkori hamma qoʻshiqda bir xil: almashsa, alohida tarkiblar bekor boʻladi
+    if (next.artists[0]?.id !== roster.artists[0]?.id)
+      setTracks((l) => l.map((x) => ({ ...x, own: null })));
   };
   const uploadTrack = async (key: string, file: File) => {
     const signal = signalFor(key);
@@ -158,7 +157,7 @@ function NewRelease({ onAnother }: { onAnother: () => void }) {
           lyricist: '',
           explicit: false,
           ai: false,
-          featured: co,
+          own: null,
           durationSec: 0,
           uploadId: null,
           status: 'uploading',
@@ -179,9 +178,7 @@ function NewRelease({ onAnother }: { onAnother: () => void }) {
     setCreating(true);
     try {
       const a = await api.createArtist(name, newArtistAi);
-      const created = { id: a.id, name: a.name };
-      if (artist) changeCo([...co, created]);
-      else changeArtist(created);
+      changeRoster({ artists: equalShares([...roster.artists, { id: a.id, name: a.name }]) });
       setNewArtist(null);
       setNewArtistAi(false);
       toast.success(t('xUpload.artistCreated', { name: a.name }));
@@ -196,9 +193,11 @@ function NewRelease({ onAnother }: { onAnother: () => void }) {
     title: x.title.trim() ? undefined : t('xUpload.errors.trackTitle'),
     isrc: !x.isrc || isrcSchema.safeParse(x.isrc).success ? undefined : t('xUpload.errors.isrc'),
     upload: x.status === 'error' ? t('xUpload.errors.upload') : undefined,
+    shares: !x.own || sharesOk(x.own) ? undefined : t('xUpload.fix'),
   });
   const errors = {
     artist: artist ? undefined : t('xUpload.errors.artist'),
+    shares: sharesOk(roster) ? undefined : t('xUpload.fix'),
     title: info.title.trim() ? undefined : t('xUpload.errors.title'),
     genreId: info.genreId ? undefined : t('xUpload.errors.genre'),
     language: info.language ? undefined : t('xUpload.errors.language'),
@@ -213,6 +212,14 @@ function NewRelease({ onAnother }: { onAnother: () => void }) {
   const uploading = cover?.status === 'uploading' || tracks.some((x) => x.status === 'uploading');
   const show = (e?: string) => (attempted ? e : undefined);
 
+  const performers = (r: Roster) => {
+    const ids = featuredIds(r);
+    const shares = can('royalty.approve') ? toShares(r) : [];
+    return {
+      featuredArtistIds: ids.length ? ids : undefined,
+      artistShares: shares.length ? shares : undefined,
+    };
+  };
   const submit = async () => {
     setAttempted(true);
     if (invalid) {
@@ -233,13 +240,13 @@ function NewRelease({ onAnother }: { onAnother: () => void }) {
           releaseDate: info.date || null,
           copyrightLine: info.copyright.trim() || undefined,
           tracks: tracks.map((x) => ({
+            ...performers(x.own ?? roster),
             title: x.title.trim(),
             explicit: x.explicit,
             ai: x.ai || undefined,
             isrc: x.isrc.trim() || undefined,
             durationSec: x.durationSec || undefined,
             audioUploadId: x.uploadId!,
-            featuredArtistIds: x.featured.length ? x.featured.map((f) => f.id) : undefined,
             credits: [
               ...(x.composer.trim()
                 ? [{ role: 'composer' as const, name: x.composer.trim() }]
@@ -283,24 +290,13 @@ function NewRelease({ onAnother }: { onAnother: () => void }) {
             <Card className="relative z-10">
               <CardHeader title={t('xUpload.artist')} />
               <CardBody className="flex flex-col gap-3">
-                <EntityPicker
-                  kind="artist"
-                  value={artist}
-                  onChange={changeArtist}
-                  search={gapsApi().searchArtists}
-                  placeholder={t('xUpload.artistSearch')}
+                <RosterField
+                  value={roster}
+                  onChange={changeRoster}
+                  hint={roster.artists.length ? undefined : t('xArtist.multiHint')}
                 />
                 <FormError>{show(errors.artist)}</FormError>
-                {artist && (
-                  <FeaturedPicker
-                    value={co}
-                    onChange={changeCo}
-                    mainArtistId={artist.id}
-                    title={t('xArtist.co')}
-                    hint={t('xArtist.coHint')}
-                  />
-                )}
-                {(!artist || co.length < 10) &&
+                {roster.artists.length < ROSTER_MAX &&
                   (newArtist === null ? (
                     <p className="flex flex-wrap items-center gap-2 text-sm text-fg-muted">
                       {t('xUpload.artistMissing')}
@@ -363,7 +359,8 @@ function NewRelease({ onAnother }: { onAnother: () => void }) {
                       onChange={(p) => patchTrack(x.key, p)}
                       onMove={(d) => setTracks((l) => moveItem(l, i, d))}
                       errors={{ title: show(err.title), isrc: err.isrc }}
-                      mainArtistId={artist?.id}
+                      common={roster}
+                      fixedMain
                     >
                       <UploadRow
                         name={x.file.name}

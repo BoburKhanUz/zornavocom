@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { ArrowDown, ArrowUp, ImageIcon, X } from 'lucide-react';
+import { ArrowDown, ArrowUp, ImageIcon, Users } from 'lucide-react';
 import {
   COVER_MIN_SIZE,
   RELEASE_LANGUAGES,
@@ -27,9 +27,9 @@ import {
 import { useT } from '@/lib/i18n';
 import { getApi } from '@/lib/api';
 import { errorText } from '@/lib/api-ext/error-text';
-import { gapsApi, type PickOption } from '@/lib/api-ext/gaps';
 import { releaseUploadApi } from '@/lib/api-ext/release-upload';
-import { EntityPicker } from './entity-picker';
+import type { Roster } from '@/lib/roster';
+import { RosterField } from './roster-field';
 
 /** "Qo'shiq qo'shish" va "Relizni tahrirlash" sahifalarining umumiy qismlari: ko'rinish va qoidalar bir xil. */
 
@@ -50,8 +50,8 @@ export interface TrackInfo {
   lyricist: string;
   explicit: boolean;
   ai: boolean;
-  /** Ishtirokchi (feat.) sanʼatkorlar. */
-  featured: PickOption[];
+  /** Shu qoʻshiqning oʻz sanʼatkorlari; `null` — relizniki bilan bir xil. */
+  own: Roster | null;
 }
 
 /** Kompyuterda: chapda maydonlar, o'ngda muqova va saqlash (doim ko'rinib turadi). Telefonda — bitta ustun. */
@@ -340,81 +340,6 @@ export function ReleaseInfoCard({
 }
 
 /** API chegarasi (`adminReleaseUpdateSchema`). */
-const FEATURED_MAX = 10;
-
-/** Birga aytgan (duet, feat.) sanʼatkorlar: tanlanganlar chip koʻrinishida, ostida qidiruv. */
-export function FeaturedPicker({
-  value,
-  onChange,
-  mainArtistId,
-  title,
-  hint,
-  label,
-}: {
-  value: PickOption[];
-  onChange: (v: PickOption[]) => void;
-  /** Asosiy sanʼatkor ishtirokchi qilib tanlanmaydi. */
-  mainArtistId?: string;
-  title: string;
-  hint: string;
-  label?: string;
-}) {
-  const { t } = useT();
-  return (
-    <div className="flex flex-col gap-1.5">
-      <span className="text-sm font-medium text-fg">
-        {title} <span className="font-normal text-fg-subtle">({t('xUpload.optional')})</span>
-      </span>
-      {value.length > 0 && (
-        <ul className="flex flex-wrap gap-2">
-          {value.map((a) => (
-            <li
-              key={a.id}
-              className="flex min-h-9 min-w-0 max-w-full items-center gap-1 rounded-lg border border-line-strong bg-bg pl-3 text-sm text-fg"
-            >
-              <span className="truncate">{a.name}</span>
-              <button
-                type="button"
-                className="inline-flex size-9 shrink-0 items-center justify-center text-fg-subtle hover:text-fg"
-                aria-label={t('xArtist.featuredRemove', { name: a.name })}
-                onClick={() => onChange(value.filter((x) => x.id !== a.id))}
-              >
-                <X className="size-4" />
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
-      {value.length < FEATURED_MAX && (
-        <EntityPicker
-          // Tanlangach maydon tozalanadi va keyingisini yozish mumkin
-          key={value.length}
-          kind="artist"
-          value={null}
-          onChange={(a) => a && onChange([...value, a])}
-          search={gapsApi().searchArtists}
-          exclude={[...(mainArtistId ? [mainArtistId] : []), ...value.map((a) => a.id)]}
-          placeholder={t('xArtist.featuredAdd')}
-          label={label ?? title}
-        />
-      )}
-      <span className="text-xs text-fg-subtle">{hint}</span>
-    </div>
-  );
-}
-
-/** Birgalikdagi sanʼatkorlar roʻyxati oʻzgarsa, farqi har bir qoʻshiqqa tushadi; qoʻshiqning oʻz tanlovi saqlanadi. */
-export function applyCoArtists(
-  featured: PickOption[],
-  before: PickOption[],
-  after: PickOption[],
-): PickOption[] {
-  const removed = before.filter((b) => !after.some((a) => a.id === b.id)).map((b) => b.id);
-  const added = after.filter(
-    (a) => !before.some((b) => b.id === a.id) && !featured.some((f) => f.id === a.id),
-  );
-  return [...featured.filter((f) => !removed.includes(f.id)), ...added].slice(0, FEATURED_MAX);
-}
 
 /** Bitta qo'shiq maydonlari va tartib tugmalari. `children` — fayl qatori. */
 export function TrackFields({
@@ -425,7 +350,8 @@ export function TrackFields({
   onMove,
   errors,
   isrcRequired,
-  mainArtistId,
+  common,
+  fixedMain,
   children,
 }: {
   index: number;
@@ -436,8 +362,9 @@ export function TrackFields({
   errors: { title?: string; isrc?: string };
   /** ISRC allaqachon berilgan: o'chirib bo'lmaydi. */
   isrcRequired?: boolean;
-  /** Asosiy sanʼatkor ishtirokchi qilib tanlanmaydi. */
-  mainArtistId?: string;
+  /** Reliz sanʼatkorlari. Bitta qoʻshiqda boshqacha boʻlsa shu yerda oʻzgartiriladi. */
+  common: Roster;
+  fixedMain?: boolean;
   children?: ReactNode;
 }) {
   const { t } = useT();
@@ -476,19 +403,36 @@ export function TrackFields({
             onChange={(e) => onChange({ isrc: e.target.value.toUpperCase() })}
           />
         </Field>
-        <div className="sm:col-span-2">
-          <FeaturedPicker
-            value={value.featured}
-            onChange={(featured) => onChange({ featured })}
-            mainArtistId={mainArtistId}
-            title={t('xArtist.featured')}
-            hint={t('xArtist.featuredHint')}
-            label={`${t('xArtist.featured')}: ${value.title || index + 1}`}
-          />
-        </div>
         {text('composer')}
         {text('lyricist')}
       </div>
+      {value.own ? (
+        <div className="flex flex-col gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="text-sm font-medium text-fg">{t('xArtist.own')}</span>
+            <Button size="sm" variant="ghost" onClick={() => onChange({ own: null })}>
+              {t('xArtist.ownReset')}
+            </Button>
+          </div>
+          <RosterField
+            value={value.own}
+            onChange={(own) => onChange({ own })}
+            fixedMain={fixedMain}
+          />
+        </div>
+      ) : (
+        count > 1 &&
+        common.artists.length > 0 && (
+          <Button
+            size="sm"
+            variant="ghost"
+            className="self-start"
+            onClick={() => onChange({ own: common })}
+          >
+            <Users /> {t('xArtist.ownOpen')}
+          </Button>
+        )
+      )}
       <div className="flex items-center justify-between gap-2">
         <span className="flex flex-wrap items-center gap-x-5">
           {check('explicit', t('xUpload.explicit'))}

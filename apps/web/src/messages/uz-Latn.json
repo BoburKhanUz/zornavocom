@@ -129,8 +129,6 @@
     "lyrics": "Matn",
     "overview": "Umumiy",
     "credits": "Mualliflar",
-    "noLyrics": "Bu qoʻshiq uchun matn hali qoʻshilmagan",
-    "noLyricsHint": "Artist matnni qoʻshgach, u shu yerda paydo boʻladi",
     "syncedHint": "Qatorni bosing — qoʻshiq oʻsha joydan davom etadi",
     "playToSync": "Matn qoʻshiq bilan birga harakatlanishi uchun tinglang",
     "moreBy": "{artist}ning boshqa qoʻshiqlari",

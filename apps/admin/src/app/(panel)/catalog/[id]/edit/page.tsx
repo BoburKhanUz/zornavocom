@@ -5,7 +5,6 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowLeft, Loader2, Music2 } from 'lucide-react';
 import { isrcSchema, type ReleaseDetail } from '@zornavo/shared';
 import {
-  Avatar,
   Button,
   Callout,
   Card,
@@ -29,6 +28,9 @@ import {
 } from '@/lib/api-ext/catalog-edit';
 import { errorText } from '@/lib/api-ext/error-text';
 import { releaseUploadApi } from '@/lib/api-ext/release-upload';
+import { sharesOk } from '@/lib/roster';
+import { RosterField } from '@/components/roster-field';
+import { useSession } from '@/components/session';
 import {
   CoverCard,
   ReleaseInfoCard,
@@ -86,6 +88,8 @@ function EditRelease({ release }: { release: ReleaseDetail }) {
   const [was] = useState(() => formFromRelease(release));
   const [info, setInfo] = useState(was.info);
   const [tracks, setTracks] = useState<EditTrack[]>(was.tracks);
+  const [roster, setRoster] = useState(was.roster);
+  const { can } = useSession();
   const cover = useCoverUpload();
   const [busy, setBusy] = useState(false);
   const [waiting, setWaiting] = useState(false);
@@ -101,7 +105,12 @@ function EditRelease({ release }: { release: ReleaseDetail }) {
     document.getElementById(`track-${id}`)?.scrollIntoView({ block: 'center' });
   }, []);
 
-  const patch = releasePatch(was, { info, tracks }, cover.cover?.uploadId);
+  const patch = releasePatch(
+    was,
+    { info, tracks, roster },
+    cover.cover?.uploadId,
+    can('royalty.approve'),
+  );
   const coverBusy = !!cover.cover && cover.cover.status !== 'done';
   const cleared = !!was.info.date && !info.date;
   const dirty = Object.keys(patch).length > 0 || !!cover.cover || cleared;
@@ -110,6 +119,7 @@ function EditRelease({ release }: { release: ReleaseDetail }) {
   const trackError = (x: EditTrack) => {
     const had = was.tracks.find((o) => o.id === x.id)?.isrc;
     return {
+      shares: !x.own || sharesOk(x.own) ? undefined : t('xUpload.fix'),
       title: x.title.trim() ? undefined : t('xUpload.errors.trackTitle'),
       isrc: !x.isrc.trim()
         ? had
@@ -126,6 +136,7 @@ function EditRelease({ release }: { release: ReleaseDetail }) {
       info.type === 'single' && was.info.type !== 'single' && tracks.length > 3
         ? t('xUpload.errors.single')
         : undefined,
+    shares: sharesOk(roster) ? undefined : t('xUpload.fix'),
     date: cleared ? t('xUpload.edit.dateEmpty') : undefined,
   };
   const invalid =
@@ -183,16 +194,18 @@ function EditRelease({ release }: { release: ReleaseDetail }) {
       <ReleaseLayout
         main={
           <>
-            <Card>
+            <Card className="relative z-10">
               <CardBody className="flex flex-col gap-3">
-                <div className="flex items-center gap-3">
-                  <Avatar name={release.primaryArtist.name} />
-                  <p className="min-w-0 flex-1 truncate font-semibold text-fg">
-                    {release.primaryArtist.name}
-                  </p>
+                <div className="flex items-center justify-between gap-3">
+                  <h2 className="font-semibold text-fg">{t('xUpload.artist')}</h2>
                   <StatusBadge status={release.status} />
                 </div>
-                <p className="text-sm text-fg-muted">{t('xUpload.edit.artistHint')}</p>
+                <RosterField
+                  value={roster}
+                  onChange={setRoster}
+                  fixedMain
+                  hint={`${t('xArtist.shareFuture')} ${t('xUpload.edit.artistHint')}`}
+                />
               </CardBody>
             </Card>
             <ReleaseInfoCard
@@ -228,7 +241,8 @@ function EditRelease({ release }: { release: ReleaseDetail }) {
                         }
                         onMove={(d) => setTracks((l) => moveItem(l, i, d))}
                         errors={trackError(x)}
-                        mainArtistId={release.primaryArtist.id}
+                        common={roster}
+                        fixedMain
                         isrcRequired={!!was.tracks.find((o) => o.id === x.id)?.isrc}
                       >
                         <p className="flex min-w-0 items-center gap-2 text-sm text-fg-muted">

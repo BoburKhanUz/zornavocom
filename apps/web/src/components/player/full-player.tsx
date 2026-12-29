@@ -1,6 +1,5 @@
 'use client';
 
-import { useQuery } from '@tanstack/react-query';
 import { AnimatePresence } from 'motion/react';
 import * as m from 'motion/react-m';
 import { ChevronDown, ListMusic, MicVocal, Disc3 } from 'lucide-react';
@@ -13,11 +12,9 @@ import { useFocusTrap } from '@/components/ui/modal';
 import { Tabs, tabPanelProps } from '@/components/ui/tabs';
 import { useDominantColor } from '@/hooks/use-dominant-color';
 import { useLike } from '@/hooks/use-library';
+import { useTrackLyrics } from '@/hooks/use-track-lyrics';
 import { OqimTrackActions } from '@/components/oqim/oqim-actions';
 import { WaveFromTrack, WaveSourceLabel } from '@/components/oqim/wave-from-track';
-import { api } from '@/lib/api';
-import { useFlag } from '@/lib/listener-config';
-import { qk } from '@/lib/query-keys';
 import { usePlayer } from '@/stores/player-instance';
 import { useUi } from '@/stores/ui';
 import type { TrackSummary } from '@zornavo/shared';
@@ -35,43 +32,18 @@ function Like({ track }: { track: TrackSummary }) {
   return <HeartButton liked={liked} onToggle={toggle} size="lg" />;
 }
 
-function LyricsPane({ track }: { track: TrackSummary }) {
-  const t = useTranslations('track');
-  const { data, isLoading } = useQuery({
-    queryKey: qk.track(track.id),
-    queryFn: () => api.track(track.id),
-  });
-  if (isLoading)
-    return (
-      <div className="space-y-4 py-8">
-        {[60, 80, 50, 70].map((w) => (
-          <div key={w} className="skeleton h-7 rounded-md" style={{ width: `${w}%` }} />
-        ))}
-      </div>
-    );
-  if (!data?.lyrics) {
-    return (
-      <div className="flex flex-col items-center py-16 text-center">
-        <MicVocal className="mb-3 size-9 text-white/40" aria-hidden />
-        <p className="font-semibold">{t('noLyrics')}</p>
-        <p className="mt-1 text-sm text-white/60">{t('noLyricsHint')}</p>
-      </div>
-    );
-  }
-  return <LyricsView lyrics={data.lyrics} trackId={track.id} size="lg" />;
-}
-
 /** To'liq ekran pleyer: muqova mini pleyerdan "uchib" kattalashadi (shared layout). */
 export function FullPlayer() {
   const t = useTranslations('player');
   const tq = useTranslations('queue');
   const open = useUi((s) => s.fullPlayerOpen);
   const rawView = useUi((s) => s.fullPlayerView);
-  // Admin "listener.lyrics" bayrog'i o'chiq bo'lsa — matn bo'limi o'rniga navbat.
-  const lyricsOn = useFlag('listener.lyrics');
-  const view = !lyricsOn && rawView === 'lyrics' ? 'queue' : rawView;
   const setFull = useUi((s) => s.setFullPlayer);
   const track = usePlayer((s) => s.queue[s.index]?.track);
+  const lyrics = useTrackLyrics(track?.id);
+  // Matnsiz qo'shiqda matn bo'limi yo'q: telefonda muqova, kompyuterda o'ng tomonda navbat turadi.
+  const view = !lyrics && rawView === 'lyrics' ? 'cover' : rawView;
+  const showQueue = !lyrics || view === 'queue';
   const color = useDominantColor(track?.coverUrl, '#27272a');
   const ref = useRef<HTMLDivElement>(null);
   const close = () => setFull(false);
@@ -161,22 +133,30 @@ export function FullPlayer() {
             {/* O'ng: matn / navbat */}
             <div className={`min-h-0 flex-col lg:flex ${view === 'cover' ? 'hidden' : 'flex'}`}>
               <div className="mb-4 flex items-center justify-between gap-3">
-                <Tabs
-                  idBase="fp"
-                  label={t('nowPlaying')}
-                  value={view === 'queue' ? 'queue' : 'lyrics'}
-                  onChange={(v) => setFull(true, v)}
-                  items={[
-                    ...(lyricsOn ? [{ value: 'lyrics' as const, label: t('lyrics') }] : []),
-                    { value: 'queue' as const, label: tq('title') },
-                  ]}
-                />
+                {lyrics ? (
+                  <Tabs
+                    idBase="fp"
+                    label={t('nowPlaying')}
+                    value={showQueue ? 'queue' : 'lyrics'}
+                    onChange={(v) => setFull(true, v)}
+                    items={[
+                      { value: 'lyrics', label: t('lyrics') },
+                      { value: 'queue', label: tq('title') },
+                    ]}
+                  />
+                ) : (
+                  <h2 className="text-xl font-bold">{tq('title')}</h2>
+                )}
               </div>
               <div
-                {...tabPanelProps('fp', view === 'queue' ? 'queue' : 'lyrics')}
+                {...(lyrics ? tabPanelProps('fp', showQueue ? 'queue' : 'lyrics') : {})}
                 className="min-h-0 flex-1 overflow-y-auto outline-none"
               >
-                {view === 'queue' ? <QueueList /> : <LyricsPane track={track} />}
+                {showQueue ? (
+                  <QueueList />
+                ) : (
+                  <LyricsView lyrics={lyrics} trackId={track.id} size="lg" />
+                )}
               </div>
               {/* Mobil: kichik pleyer qatori */}
               <div className="mt-4 lg:hidden">
@@ -197,7 +177,7 @@ export function FullPlayer() {
             >
               <Disc3 className="size-6" aria-hidden />
             </IconButton>
-            {lyricsOn && (
+            {lyrics && (
               <IconButton
                 label={t('lyrics')}
                 active={view === 'lyrics'}

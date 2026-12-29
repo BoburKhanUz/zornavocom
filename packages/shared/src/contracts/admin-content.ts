@@ -426,6 +426,20 @@ export const adminArtistCreateSchema = z.object({
 });
 export type AdminArtistCreate = z.infer<typeof adminArtistCreateSchema>;
 
+/**
+ * Trekni birga aytgan artistlar orasida daromad bo'linishi (artistlar ulushidan). Faqat shu trek ijrochilari; yig'indi
+ * 10000 bps. Bo'sh — bo'linmaydi, hammasi asosiy artistga. Ulushi 0 bo'lgan artist yuborilmaydi.
+ */
+const artistSharesSchema = z
+  .array(z.object({ artistId: uuid, shareBps: z.number().int().min(1).max(10000) }).strict())
+  .max(11)
+  .refine((v) => !v.length || v.reduce((a, s) => a + s.shareBps, 0) === 10000, {
+    message: "Ulushlar yig'indisi 100% (10000) bo'lishi kerak",
+  })
+  .refine((v) => new Set(v.map((s) => s.artistId)).size === v.length, {
+    message: "Bir artist ikki marta ko'rsatilgan",
+  });
+
 /** Reliz bitta so'rovda to'liq yaratiladi va moderatsiyaga yuboriladi (yarim qoralama qolmaydi). */
 export const adminReleaseCreateSchema = z.object({
   artistId: uuid,
@@ -458,7 +472,11 @@ export const adminReleaseCreateSchema = z.object({
           credits: true,
           featuredArtistIds: true,
         })
-        .extend({ audioUploadId: uuid, ai: z.boolean().optional() }),
+        .extend({
+          audioUploadId: uuid,
+          ai: z.boolean().optional(),
+          artistShares: artistSharesSchema.optional(),
+        }),
     )
     .min(1)
     .max(100),
@@ -498,6 +516,7 @@ export const adminReleaseUpdateSchema = z
             lyricist: z.string().trim().max(400),
             /** Ishtirokchi artistlar (feat.) — ro'yxat to'liq almashtiriladi, asosiy artist kirmaydi. */
             featuredArtistIds: z.array(uuid).max(10),
+            artistShares: artistSharesSchema,
           })
           .partial()
           .required({ id: true })

@@ -28,11 +28,11 @@ export function Section({
       data-testid={testId}
     >
       {title && (
-        <h2 id={id} className="px-1 text-base font-bold">
+        <h2 id={id} className="text-base font-bold">
           {title}
         </h2>
       )}
-      {hint && <p className="mt-0.5 px-1 text-sm text-fg-2">{hint}</p>}
+      {hint && <p className="mt-0.5 text-sm text-fg-2">{hint}</p>}
       <div
         className={cn(
           'divide-y divide-white/[0.06] rounded-2xl border border-white/[0.06] bg-surface px-4 md:px-5',
