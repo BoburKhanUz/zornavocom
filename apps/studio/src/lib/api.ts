@@ -61,6 +61,7 @@ import {
   type ApplicationState,
   type PublisherScope,
   artistProfileSchema,
+  STUDIO_MEDIA_EXTRAS_ENDPOINTS,
   studioVideoSchema,
   studioVideoSubmitResultSchema,
   studioRingtoneSchema,
@@ -204,6 +205,8 @@ export interface StudioApi extends StudioGapsApi {
   createVideo(input: StudioVideoCreate): Promise<StudioVideo>;
   updateVideo(id: string, patch: StudioVideoUpdate): Promise<StudioVideo>;
   submitVideo(id: string): Promise<StudioVideo>;
+  /** Yuklangan klip faylini almashtirish (`uploadId` — kind=video yuklamasi). */
+  replaceVideoFile(id: string, uploadId: string): Promise<StudioVideo>;
   deleteVideo(id: string): Promise<void>;
   ringtones(mode: StudioMode): Promise<StudioRingtone[]>;
   /** Rington va klipni bog'lash uchun o'z treklari (reliz nomi bilan). */
@@ -439,6 +442,9 @@ function realApi(): StudioApi {
             lyricsLrc: t.lyricsLrc,
             ...(t.moodIds ? { moodIds: t.moodIds.filter(isUuid) } : {}),
             ...(t.activities ? { activities: t.activities } : {}),
+            ...(t.featuredArtists
+              ? { featuredArtistIds: t.featuredArtists.map((a) => a.id).filter(isUuid) }
+              : {}),
           })),
         },
         { schema: ok },
@@ -625,6 +631,12 @@ function realApi(): StudioApi {
           { schema: studioVideoSubmitResultSchema },
         )
       ).video,
+    replaceVideoFile: (id, uploadId) =>
+      api.post(
+        STUDIO_MEDIA_EXTRAS_ENDPOINTS.videoFile(id),
+        { uploadId },
+        { schema: studioVideoSchema },
+      ),
     deleteVideo: async (id) =>
       void (await api.delete(`/studio/videos/${encodeURIComponent(id)}`, { schema: ok })),
     ringtones: (mode) =>
@@ -721,6 +733,7 @@ export function releaseToDraft(r: ReleaseDetail): ReleaseDraft {
       })),
       moodIds: t.moodIds,
       activities: t.activities,
+      featuredArtists: t.featuredArtists,
     })),
   };
 }

@@ -2,7 +2,13 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Clapperboard, Plus, Youtube } from 'lucide-react';
-import { CONTENT_STATUSES, VIDEO_TYPES, type StudioVideo } from '@zornavo/shared';
+import {
+  CONTENT_STATUSES,
+  VIDEO_TYPES,
+  isVideoFileBusy,
+  videoFileNotices,
+  type StudioVideo,
+} from '@zornavo/shared';
 import {
   Button,
   DataTable,
@@ -26,10 +32,7 @@ export default function VideosPage() {
   const q = useQuery({
     queryKey: ['studio-videos', mode],
     queryFn: () => api.videos(mode),
-    refetchInterval: (query) =>
-      query.state.data?.some((v) => v.processing === 'pending' || v.processing === 'processing')
-        ? 15_000
-        : false,
+    refetchInterval: (query) => (query.state.data?.some(isVideoFileBusy) ? 15_000 : false),
   });
   const canUpload = mode === 'artist' ? can('release.upload') : can('release.uploadOnBehalf');
   const [open, setOpen] = useState<StudioVideo | 'new' | null>(null);
@@ -83,7 +86,16 @@ export default function VideosPage() {
     {
       id: 'status',
       header: t('videos.colStatus'),
-      cell: (v) => <StatusBadge status={v.status} />,
+      cell: (v) => (
+        <div className="flex flex-col items-start gap-1">
+          <StatusBadge status={v.status} />
+          {videoFileNotices(v).map((n) => (
+            <span key={n} className="text-xs text-fg-subtle">
+              {t(`videos.noticeShort.${n}`)}
+            </span>
+          ))}
+        </div>
+      ),
       sortValue: (v) => v.status,
     },
     {
@@ -162,6 +174,7 @@ export default function VideosPage() {
           key={open === 'new' ? 'new' : open.id}
           open
           video={current}
+          canUpload={canUpload}
           onClose={() => setOpen(null)}
         />
       )}

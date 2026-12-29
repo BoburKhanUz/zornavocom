@@ -18,6 +18,7 @@ import {
   payoutRequestInfoSchema,
   releaseDetailSchema,
   revisionSchema,
+  searchResultSchema,
   sentInvitationSchema,
   studioApplicationSchema,
   studioFanCommentSchema,
@@ -25,6 +26,7 @@ import {
   takedownResultSchema,
   trackRevisionCreateSchema,
   type ArtistClaim,
+  type ArtistSummary,
   type AvailabilityUpdate,
   type Balance,
   type ClaimableArtist,
@@ -92,6 +94,8 @@ export interface StudioGapsApi {
     body: StudioArtistApplication | StudioLabelApplication,
   ): Promise<StudioApplication>;
   claimableArtists(q: string): Promise<ClaimableArtist[]>;
+  /** Platformadagi sanʼatkorlar (ishtirokchi tanlash) — ommaviy qidiruv, faqat ommaviy maʼlumot. */
+  searchArtists(q: string): Promise<ArtistSummary[]>;
   claims(): Promise<ArtistClaim[]>;
   createClaim(body: ArtistClaimInput): Promise<ArtistClaim>;
 
@@ -166,6 +170,13 @@ export function gapsRealApi(api: Client, mode: () => 'artist' | 'label'): Studio
         query: { q: q.trim() || undefined },
         schema: z.array(claimableArtistSchema),
       }),
+    searchArtists: async (q) =>
+      (
+        await api.get('/search', {
+          query: { q: q.trim(), type: 'artist', limit: 10 },
+          schema: searchResultSchema.pick({ artists: true }),
+        })
+      ).artists,
     claims: () => api.get('/studio/claims', { schema: z.array(artistClaimSchema) }),
     createClaim: (body) => api.post('/studio/claims', body, { schema: artistClaimSchema }),
 

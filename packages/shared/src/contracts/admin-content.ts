@@ -133,6 +133,12 @@ export const adminModerationItemSchema = z.object({
       isrc: z.string().nullable(),
       durationSec: z.number(),
       explicit: z.boolean(),
+      /** Ishtirokchi (feat.) artistlar — moderator tasdiqlashdan oldin ko'radi. `managed` — yuboruvchining o'z artisti. */
+      featuredArtists: z
+        .array(
+          z.object({ id: uuid, name: z.string(), verified: z.boolean(), managed: z.boolean() }),
+        )
+        .optional(),
     }),
   ),
 });
@@ -216,6 +222,12 @@ export const artistAccountLinkResultSchema = z.object({
   created: z.boolean(),
 });
 export type ArtistAccountLinkResult = z.infer<typeof artistAccountLinkResultSchema>;
+
+/** Biriktirishni bekor qilish. `userId` — xodim ekranda ko'rgan egasi: orada almashgan bo'lsa amal bajarilmaydi. */
+export const artistAccountUnlinkSchema = z
+  .object({ userId: uuid, reason: z.string().trim().min(3).max(255) })
+  .strict();
+export type ArtistAccountUnlinkInput = z.infer<typeof artistAccountUnlinkSchema>;
 
 export const catalogAlbumPatchSchema = z
   .object({
@@ -329,6 +341,10 @@ export const videoPatchSchema = z
     message: "YouTube havolasi noto'g'ri",
     path: ['youtubeUrl'],
   });
+
+/** Yuklangan klip faylini almashtirish: yangi `video` yuklamasi (media asset) ID'si. */
+export const videoReplaceFileSchema = z.object({ originalAssetId: uuid }).strict();
+export type VideoReplaceFile = z.infer<typeof videoReplaceFileSchema>;
 
 export const ringtoneCreateSchema = z.object({
   title: z.string().trim().min(1).max(255),

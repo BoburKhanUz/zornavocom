@@ -50,6 +50,7 @@ import {
 import { useT } from '@/lib/i18n';
 import { errorMessage, getApi } from '@/lib/api';
 import { percentToBps, type TakedownInput } from '@/lib/api-gaps';
+import { FeaturedArtistsField, sameArtists } from './featured-artists';
 
 const SOURCE_KEYS = [
   'search',
@@ -134,6 +135,12 @@ export function TracksCard({
                       <p className="truncate font-medium text-fg">
                         {tr.title}
                         {tr.version && <span className="text-fg-subtle"> ({tr.version})</span>}
+                        {!!tr.featuredArtists?.length && (
+                          <span className="font-normal text-fg-muted">
+                            {' '}
+                            feat. {tr.featuredArtists.map((a) => a.name).join(', ')}
+                          </span>
+                        )}
                         {tr.explicit && <Badge className="ml-2 h-5 px-1.5">E</Badge>}
                       </p>
                       <p className="truncate text-xs text-fg-subtle">
@@ -734,10 +741,13 @@ function TrackRevisionDialog({
   const [title, setTitle] = useState(track.title);
   const [version, setVersion] = useState(track.version ?? '');
   const [explicit, setExplicit] = useState(track.explicit);
+  const current = track.featuredArtists ?? [];
+  const [featured, setFeatured] = useState(current);
   const body = {
     ...(title.trim() && title.trim() !== track.title ? { title: title.trim() } : {}),
     ...(version !== (track.version ?? '') ? { version: version.trim() || null } : {}),
     ...(explicit !== track.explicit ? { explicit } : {}),
+    ...(sameArtists(featured, current) ? {} : { featuredArtistIds: featured.map((a) => a.id) }),
   };
   const m = useMutation({
     mutationFn: () => api.createTrackRevision(track.id, body),
@@ -784,6 +794,11 @@ function TrackRevisionDialog({
               <span className="block text-xs text-fg-subtle">{t('wizard.explicitHint')}</span>
             </span>
           </label>
+          <FeaturedArtistsField
+            value={featured}
+            primaryArtistId={release.primaryArtist.id}
+            onChange={setFeatured}
+          />
         </div>
       </DialogContent>
     </Dialog>

@@ -6,6 +6,11 @@ import { createReadStream } from 'node:fs';
 import { mkdir, stat } from 'node:fs/promises';
 import { join } from 'node:path';
 import { FieldEncryptionService } from '../../../api/src/common/security/field-encryption.service';
+import { CatalogInvalidationService } from '../../../api/src/discovery/common/catalog-invalidation.service';
+import {
+  afterVideoProcessed,
+  lockVideosOfAsset,
+} from '../../../api/src/media-extras/video-lifecycle';
 import { PrismaService } from '../../../api/src/prisma/prisma.service';
 import { SettingsService } from '../../../api/src/settings/settings.service';
 import { WorkerConfig } from '../config/worker-config.service';
@@ -117,6 +122,7 @@ export class MediaProcessor implements QueueProcessor, OnModuleInit {
     private readonly metrics: WorkerMetrics,
     @Inject(MALWARE_SCANNER) private readonly scanner: MalwareScanner,
     private readonly queues: QueueService,
+    private readonly catalog: CatalogInvalidationService,
     @Inject(LOGGER) private readonly logger: Logger,
   ) {}
 
@@ -551,13 +557,21 @@ export class MediaProcessor implements QueueProcessor, OnModuleInit {
     ctx: JobContext,
     deleteSource = true,
   ): Promise<{ status: string; code: string }> {
-    await this.prisma.mediaAsset.update({
-      where: { id: asset.id },
-      data: {
-        status: 'failed',
-        errorMessage: `${code}: ${message}`.slice(0, 1000),
-        metadata: mergeJson(asset.metadata, { rejection: { code, at: new Date().toISOString() } }),
-      },
+    await this.prisma.$transaction(async (tx) => {
+      if (asset.kind === 'video_original') await lockVideosOfAsset(tx, asset.id);
+      await tx.mediaAsset.updateMany({
+        // Ishlov paytida boshqa fayl bilan almashtirilgan (`deleted`) asset tirilmaydi.
+        where: { id: asset.id, status: { not: 'deleted' } },
+        data: {
+          status: 'failed',
+          errorMessage: `${code}: ${message}`.slice(0, 1000),
+          metadata: mergeJson(asset.metadata, {
+            rejection: { code, at: new Date().toISOString() },
+          }),
+        },
+      });
+      // Almashtirilayotgan klipda eski fayl qoladi, xato kabinetda ko'rinadi.
+      if (asset.kind === 'video_original') await afterVideoProcessed(tx, asset.id);
     });
     if (deleteSource && asset.bucket === this.storage.buckets.uploads) {
       await this.storage
@@ -875,7 +889,15 @@ export class MediaProcessor implements QueueProcessor, OnModuleInit {
   ): Promise<void> {
     const [tracks, videos] = await Promise.all([
       tx.track.findMany({ where: { audioAssetId: assetId }, select: { id: true } }),
-      tx.video.findMany({ where: { originalAssetId: assetId }, select: { id: true } }),
+      tx.video.findMany({
+        where: {
+          OR: [
+            { originalAssetId: assetId },
+            { metadata: { path: ['replacement', 'assetId'], equals: assetId } },
+          ],
+        },
+        select: { id: true },
+      }),
     ]);
     const targets = [
       ...tracks.map((t) => ({ targetType: 'track' as const, targetId: t.id })),
@@ -1071,8 +1093,21 @@ export class MediaProcessor implements QueueProcessor, OnModuleInit {
     });
     checks.durationMs = durationMs;
 
-    await this.prisma.$transaction(async (tx) => {
+    const changed = await this.prisma.$transaction(async (tx) => {
+      await lockVideosOfAsset(tx, asset.id);
       await this.retireVariants(tx, asset.id, ['video_stream', 'video_thumbnail']);
+      const current = await tx.mediaAsset.findUniqueOrThrow({
+        where: { id: asset.id },
+        select: { status: true },
+      });
+      if (current.status === 'deleted') {
+        // Ishlov paytida boshqa fayl bilan almashtirilgan: natija darhol tozalashga beriladi (stale-uploads-gc).
+        const deletedAt = new Date();
+        await tx.mediaAsset.createMany({
+          data: rows.map((r) => ({ ...r, status: 'deleted' as const, deletedAt })),
+        });
+        return null;
+      }
       await tx.mediaAsset.createMany({ data: rows });
       await tx.mediaAsset.update({
         where: { id: asset.id },
@@ -1105,7 +1140,13 @@ export class MediaProcessor implements QueueProcessor, OnModuleInit {
           data: { durationMs },
         });
       await this.attachAutoChecks(tx, asset.id, checks);
+      return afterVideoProcessed(tx, asset.id);
     });
+    if (!changed) {
+      ctx.log.info({ assetId: asset.id }, 'video ishlov paytida almashtirilgan — natija tashlandi');
+      return;
+    }
+    if (changed.length) await this.catalog.changed({ videos: changed }, { visibility: true });
     ctx.log.info({ assetId: asset.id, renditions: renditions.length }, 'video tayyor');
   }
 

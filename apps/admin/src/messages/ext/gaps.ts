@@ -97,10 +97,30 @@ export const gapsUz = {
     addVideo: 'Video qoʻshish',
     editVideo: 'Videoni tahrirlash',
     editRingtone: 'Ringtonni tahrirlash',
-    fileFixed:
-      'Video faylning oʻzi almashtirilmaydi. Boshqa fayl kerak boʻlsa, yangi video qoʻshing va buni yashiring.',
+    replaceFile: 'Faylni almashtirish',
+    replaceHint: 'Hozirgi versiya yangisi tayyor boʻlguncha ijro etiladi, keyin oʻzi almashadi.',
+    replaceInReview: 'Klip moderatsiyada — fayl qaror chiqqach almashtiriladi.',
+    replaceAccepted: 'Yangi fayl qabul qilindi — tayyor boʻlgach almashadi',
+    publishQueued: 'Qabul qilindi — fayl tayyor boʻlgach eʼlon qilinadi',
+    notice: {
+      publishPending: 'Tayyor boʻlgach eʼlon qilinadi',
+      publishBlocked: 'Faylni qayta ishlab boʻlmadi ({code}). Faylni almashtiring.',
+      replaceProcessing: '«{file}» tayyor boʻlguncha hozirgi versiya qoladi, keyin oʻzi almashadi.',
+      replaceInReview:
+        '«{file}» tasdiqlangach va tayyor boʻlgach almashadi. Ungacha hozirgi versiya koʻrsatiladi.',
+      replaceFailed:
+        '«{file}» faylini qayta ishlab boʻlmadi ({code}). Avvalgi versiya saqlanib qoldi.',
+      replaceRejected: '«{file}» tasdiqlanmadi. Avvalgi versiya saqlanib qoldi.',
+    },
     recutNote: 'Boshlanishi yoki davomiyligi oʻzgarsa, fayl bir necha daqiqada qaytadan kesiladi.',
-    status: { published: 'Nashr qilingan', draft: 'Qoralama', taken_down: 'Yashirilgan' },
+    status: {
+      published: 'Nashr qilingan',
+      scheduled: 'Navbatda',
+      in_review: 'Moderatsiyada',
+      draft: 'Qoralama',
+      rejected: 'Rad etilgan',
+      taken_down: 'Yashirilgan',
+    },
     types: {
       music_video: 'Klip',
       lyric_video: 'Matnli video',
@@ -433,11 +453,31 @@ export const gapsRu: DeepStrings<typeof gapsUz> = {
     addVideo: 'Добавить видео',
     editVideo: 'Изменить видео',
     editRingtone: 'Изменить рингтон',
-    fileFixed:
-      'Сам видеофайл заменить нельзя. Если нужен другой файл, добавьте новое видео, а это скройте.',
+    replaceFile: 'Заменить файл',
+    replaceHint: 'Текущая версия воспроизводится, пока новая не готова; затем файл заменится сам.',
+    replaceInReview: 'Клип на модерации — файл можно заменить после решения.',
+    replaceAccepted: 'Новый файл принят — заменится, когда будет готов',
+    publishQueued: 'Принято — будет опубликовано после обработки файла',
+    notice: {
+      publishPending: 'Будет опубликовано после обработки',
+      publishBlocked: 'Не удалось обработать файл ({code}). Замените файл.',
+      replaceProcessing:
+        'Пока «{file}» обрабатывается, остаётся текущая версия; затем файл заменится сам.',
+      replaceInReview:
+        '«{file}» заменит текущую версию после одобрения и обработки. До этого показывается текущая.',
+      replaceFailed: 'Не удалось обработать «{file}» ({code}). Прежняя версия сохранена.',
+      replaceRejected: '«{file}» не одобрен. Прежняя версия сохранена.',
+    },
     recutNote:
       'Если изменить начало или длительность, файл будет заново нарезан в течение нескольких минут.',
-    status: { published: 'Опубликовано', draft: 'Черновик', taken_down: 'Скрыто' },
+    status: {
+      published: 'Опубликовано',
+      scheduled: 'В очереди',
+      in_review: 'На модерации',
+      draft: 'Черновик',
+      rejected: 'Отклонено',
+      taken_down: 'Скрыто',
+    },
     types: {
       music_video: 'Клип',
       lyric_video: 'Lyric-видео',
@@ -775,10 +815,31 @@ export const gapsEn: DeepStrings<typeof gapsUz> = {
     addVideo: 'Add video',
     editVideo: 'Edit video',
     editRingtone: 'Edit ringtone',
-    fileFixed:
-      'The video file itself cannot be replaced. If you need another file, add a new video and hide this one.',
+    replaceFile: 'Replace file',
+    replaceHint:
+      'The current version keeps playing until the new one is ready, then it switches automatically.',
+    replaceInReview: 'The video is under review — the file can be replaced after the decision.',
+    replaceAccepted: 'New file accepted — it switches when ready',
+    publishQueued: 'Accepted — it will be published when processing finishes',
+    notice: {
+      publishPending: 'Will be published when processing finishes',
+      publishBlocked: 'The file could not be processed ({code}). Replace the file.',
+      replaceProcessing:
+        'The current version stays until “{file}” is ready, then it switches automatically.',
+      replaceInReview:
+        '“{file}” replaces the current version once it is approved and processed. Until then the current one stays.',
+      replaceFailed: '“{file}” could not be processed ({code}). The previous version was kept.',
+      replaceRejected: '“{file}” was not approved. The previous version was kept.',
+    },
     recutNote: 'If you change the start or length, the file is cut again within a few minutes.',
-    status: { published: 'Published', draft: 'Draft', taken_down: 'Hidden' },
+    status: {
+      published: 'Published',
+      scheduled: 'Queued',
+      in_review: 'In review',
+      draft: 'Draft',
+      rejected: 'Rejected',
+      taken_down: 'Hidden',
+    },
     types: {
       music_video: 'Music video',
       lyric_video: 'Lyric video',

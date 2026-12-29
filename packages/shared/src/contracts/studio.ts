@@ -538,6 +538,8 @@ export const trackRevisionCreateSchema = z
       .regex(/^[A-Z]{2}-?[A-Z0-9]{3}-?\d{2}-?\d{5}$/)
       .nullable(),
     credits: z.array(studioCreditInputSchema).max(50),
+    /** Ishtirokchi artistlar (to'liq ro'yxat, tartibi bilan); moderator tasdiqlagach qo'llanadi. */
+    featuredArtistIds: z.array(uuid).max(10),
     audioUploadId: uuid,
     coverUploadId: uuid,
   })

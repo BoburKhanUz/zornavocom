@@ -1,5 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
 import type { Prisma } from '@prisma/client';
+import { PLAYABLE_VIDEO_WHERE } from './video-lifecycle';
 import {
   RINGTONE_FORMATS,
   type RingtoneDownload,
@@ -98,6 +99,8 @@ export class VideosReadService {
       status: 'published',
       deletedAt: null,
       OR: [{ releaseAt: null }, { releaseAt: { lte: now } }],
+      // Fayli hali tayyor bo'lmagan klip hech qayerda ko'rinmaydi.
+      AND: [PLAYABLE_VIDEO_WHERE],
       ...(v.hideExplicit ? { explicit: false } : {}),
     };
     if (!v.country) return base;

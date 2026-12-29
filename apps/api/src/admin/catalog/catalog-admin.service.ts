@@ -13,9 +13,16 @@ import {
   type ringtonePatchSchema,
   type VideoCreate,
   type videoPatchSchema,
+  type VideoReplaceFile,
 } from '@zornavo/shared';
 import type { z } from 'zod';
 import { socialLinksSchema, type AdminArtistDetail } from '@zornavo/shared';
+import {
+  pendingReplacement,
+  statusOnPublish,
+  videoFileView,
+} from '../../media-extras/video-lifecycle';
+import { VideoReplacementService } from '../../media-extras/video-replacement.service';
 import { StudioUploadsService } from '../../studio/uploads/studio-uploads.service';
 import { maskPhone } from '../../common/security/mask.util';
 import { AuditService } from '../../audit/audit.service';
@@ -48,6 +55,7 @@ export class CatalogAdminService {
     private readonly jobs: JobQueueService,
     private readonly view: AdminViewHelper,
     private readonly uploads: StudioUploadsService,
+    private readonly replacements: VideoReplacementService,
   ) {}
 
   // ------------------------------------------------------------------ artistlar
@@ -558,24 +566,31 @@ export class CatalogAdminService {
         ownerArtist: { select: { name: true } },
         ownerLabel: { select: { name: true } },
         thumbnail: { select: { bucket: true, storageKey: true, status: true } },
+        original: { select: { status: true, errorMessage: true } },
+        metadata: true,
       },
     });
     return Promise.all(
-      rows.map(async ({ track, ownerArtist, ownerArtistId, ownerLabel, thumbnail, ...v }) => ({
-        ...v,
-        artist: ownerArtist?.name ?? ownerLabel?.name ?? '',
-        artistId: ownerArtistId,
-        trackTitle: track?.title ?? null,
-        thumbnailUrl:
-          (await this.uploads.previewUrl(thumbnail)) ??
-          (v.youtubeVideoId ? `https://i.ytimg.com/vi/${v.youtubeVideoId}/hqdefault.jpg` : null),
-        viewCount: num(v.viewCount),
-        createdAt: v.createdAt.toISOString(),
-      })),
+      rows.map(async ({ track, ownerArtist, ownerArtistId, ownerLabel, thumbnail, ...row }) => {
+        const { original, metadata, ...v } = row;
+        return {
+          ...v,
+          ...videoFileView({ ...v, original, metadata }),
+          artist: ownerArtist?.name ?? ownerLabel?.name ?? '',
+          artistId: ownerArtistId,
+          trackTitle: track?.title ?? null,
+          thumbnailUrl:
+            (await this.uploads.previewUrl(thumbnail)) ??
+            (v.youtubeVideoId ? `https://i.ytimg.com/vi/${v.youtubeVideoId}/hqdefault.jpg` : null),
+          viewCount: num(v.viewCount),
+          createdAt: v.createdAt.toISOString(),
+        };
+      }),
     );
   }
 
-  /** Admin videosi: YouTube havolasi yoki yuklangan fayl (media_asset). Admin yaratgani darhol e'lon qilinishi mumkin. */
+  /** Admin videosi: YouTube havolasi yoki yuklangan fayl (media_asset). Admin yaratgani darhol e'lon qilinishi
+   * mumkin; fayl hali tayyorlanayotgan bo'lsa — `scheduled`, tayyor bo'lgach o'zi ochiladi. */
   async createVideo(body: VideoCreate, user: AuthUser) {
     const artist = await this.prisma.artist.findFirst({
       where: { id: body.artistId, deletedAt: null },
@@ -593,6 +608,12 @@ export class CatalogAdminService {
     await this.requireAsset(body.originalAssetId);
     await this.requireAsset(body.thumbnailAssetId);
     const youtubeVideoId = body.youtubeUrl ? parseYoutubeId(body.youtubeUrl) : null;
+    const status = body.publish
+      ? await statusOnPublish(this.prisma, {
+          source: youtubeVideoId ? 'youtube' : 'upload',
+          originalAssetId: body.originalAssetId ?? null,
+        })
+      : 'draft';
     const v = await this.prisma.video.create({
       data: {
         title: body.title,
@@ -604,8 +625,8 @@ export class CatalogAdminService {
         thumbnailAssetId: body.thumbnailAssetId ?? null,
         trackId: body.trackId ?? null,
         explicit: body.explicit,
-        status: body.publish ? 'published' : 'draft',
-        publishedAt: body.publish ? new Date() : null,
+        status,
+        publishedAt: status === 'published' ? new Date() : null,
         rightsHolderType: 'artist',
         ownerArtistId: body.artistId,
         uploadedByUserId: user.id,
@@ -686,9 +707,21 @@ export class CatalogAdminService {
       data.ownerArtistId = newArtist;
     }
     if (body.status !== undefined) {
-      if (body.status === 'published' && before.status === 'draft') data.status = 'published';
-      else Object.assign(data, await this.statusChange(user, before, body.status));
-      if (data.status === 'published') data.publishedAt = before.publishedAt ?? new Date();
+      if (body.status === 'published') {
+        // Studio almashtirayotgan (hali moderatsiyadan o'tmagan) fayl admin nashri orqali chiqib ketmasin.
+        if (before.status === 'draft' && pendingReplacement(before.metadata)?.origin === 'studio')
+          throw Errors.conflict('VIDEO_REPLACEMENT_PENDING', 'Yangi fayl hali tayyorlanmoqda');
+        const next = await statusOnPublish(this.prisma, before);
+        // Allaqachon navbatda (fayl tayyor bo'lishini kutmoqda) — takroriy bosish xato emas.
+        const waiting = before.status === 'scheduled' && next === 'scheduled';
+        if (!waiting) {
+          if (before.status !== 'draft')
+            Object.assign(data, await this.statusChange(user, before, 'published'));
+          data.status = next;
+          data.publishedAt =
+            next === 'published' ? (before.publishedAt ?? new Date()) : before.publishedAt;
+        }
+      } else Object.assign(data, await this.statusChange(user, before, body.status));
     }
     await this.applyUpdate(
       'video',
@@ -715,7 +748,27 @@ export class CatalogAdminService {
       entityIds: [id],
       reason: body.status !== undefined ? 'admin_status' : 'admin_edit',
     });
-    return { id, ...body };
+    return { id, ...body, status: (data.status as string | undefined) ?? before.status };
+  }
+
+  /** Yuklangan klip faylini almashtirish: eskisi yangisi tayyor bo'lguncha ijro etiladi (`video-lifecycle.ts`). */
+  async replaceVideoFile(id: string, body: VideoReplaceFile, user: AuthUser) {
+    const r = await this.replacements.replace(user, id, body.originalAssetId, 'admin');
+    await this.audit.recordChange({
+      entityType: 'video',
+      entityId: id,
+      diff: { originalAssetId: { from: r.previousAssetId, to: body.originalAssetId } },
+      actorUserId: user.id,
+      source: 'admin',
+    });
+    if (r.switched)
+      await this.jobs.searchIndex({
+        op: 'upsert',
+        entityType: 'video',
+        entityIds: [id],
+        reason: 'admin_status',
+      });
+    return { id, switched: r.switched };
   }
 
   // ------------------------------------------------------------------ ringtonlar

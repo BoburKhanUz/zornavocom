@@ -219,6 +219,68 @@ export const MEDIA_PROCESSING_STATES = [
 ] as const;
 export type MediaProcessingState = (typeof MEDIA_PROCESSING_STATES)[number];
 
+/**
+ * Yuklangan klip faylini almashtirish holati (`null` — almashtirish yo'q). Yangi fayl tayyor bo'lguncha (studioda e'lon
+ * qilingan klip uchun — moderator tasdig'igacha ham) eski fayl ijro etiladi.
+ * `processing` — tayyorlanmoqda, `in_review` — moderatsiyada, `failed` — ishlov xatosi (eski fayl qoldi), `rejected` —
+ * moderator rad etdi (eski fayl qoldi).
+ */
+export const VIDEO_REPLACEMENT_STATES = ['processing', 'in_review', 'failed', 'rejected'] as const;
+export const videoReplacementSchema = z.object({
+  state: z.enum(VIDEO_REPLACEMENT_STATES),
+  fileName: z.string().nullable(),
+  /** Ishlov xatosi kodi (`failed`). */
+  error: z.string().nullable(),
+  requestedAt: z.string(),
+});
+export type VideoReplacement = z.infer<typeof videoReplacementSchema>;
+
+/** Klip fayli bo'yicha foydalanuvchiga ko'rsatiladigan ogohlantirishlar (studio va admin bir xil ko'rsatadi). */
+export type VideoFileNotice =
+  | 'publishPending'
+  | 'publishBlocked'
+  | 'replaceProcessing'
+  | 'replaceInReview'
+  | 'replaceFailed'
+  | 'replaceRejected';
+
+export function videoFileNotices(v: {
+  status: string;
+  processing?: MediaProcessingState;
+  publishPending?: boolean;
+  replacement?: Pick<VideoReplacement, 'state'> | null;
+}): VideoFileNotice[] {
+  const out: VideoFileNotice[] = [];
+  if (v.publishPending) out.push('publishPending');
+  if ((v.status === 'scheduled' || v.status === 'published') && v.processing === 'failed')
+    out.push('publishBlocked');
+  if (v.replacement)
+    out.push(
+      (
+        {
+          processing: 'replaceProcessing',
+          in_review: 'replaceInReview',
+          failed: 'replaceFailed',
+          rejected: 'replaceRejected',
+        } as const
+      )[v.replacement.state],
+    );
+  return out;
+}
+
+/** Fayl (yoki uning almashtirilayotgan nusxasi) hali tayyorlanmoqda — ro'yxat o'zi yangilanib turadi. */
+export const isVideoFileBusy = (v: {
+  processing?: MediaProcessingState;
+  replacement?: Pick<VideoReplacement, 'state'> | null;
+}): boolean =>
+  v.processing === 'pending' ||
+  v.processing === 'processing' ||
+  v.replacement?.state === 'processing';
+
+/** Klip faylini almashtirish: studio — yuklash (`kind=video`) ID'si. Faqat `source=upload` kliplar. */
+export const studioVideoReplaceFileSchema = z.object({ uploadId: uuid }).strict();
+export type StudioVideoReplaceFile = z.infer<typeof studioVideoReplaceFileSchema>;
+
 export const studioVideoSchema = z.object({
   id: uuid,
   title: z.string(),
@@ -229,6 +291,9 @@ export const studioVideoSchema = z.object({
   processing: z.enum(MEDIA_PROCESSING_STATES),
   /** Qayta ishlash xatosi kodi (masalan UNSUPPORTED_VIDEO_TYPE). */
   processingError: z.string().nullable(),
+  /** Nashrga ruxsat berilgan, fayl hali tayyorlanmoqda: tayyor bo'lgach o'zi e'lon qilinadi. */
+  publishPending: z.boolean().default(false),
+  replacement: videoReplacementSchema.nullable().default(null),
   youtubeVideoId: z.string().nullable(),
   thumbnailUrl: z.string().url().nullable(),
   durationSec: z.number().int().nullable(),
@@ -342,6 +407,7 @@ export const STUDIO_MEDIA_EXTRAS_ENDPOINTS = {
   videos: '/studio/videos',
   video: (id: string) => `/studio/videos/${e(id)}`,
   videoSubmit: (id: string) => `/studio/videos/${e(id)}/submit`,
+  videoFile: (id: string) => `/studio/videos/${e(id)}/file`,
   ringtones: '/studio/ringtones',
   ringtone: (id: string) => `/studio/ringtones/${e(id)}`,
   ringtoneSubmit: (id: string) => `/studio/ringtones/${e(id)}/submit`,

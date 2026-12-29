@@ -16,6 +16,7 @@ import {
   ringtonePatchSchema,
   videoCreateSchema,
   videoPatchSchema,
+  videoReplaceFileSchema,
   type AdminListQuery,
 } from '@zornavo/shared';
 import { z } from 'zod';
@@ -189,6 +190,20 @@ export class CatalogAdminController {
     @CurrentUser() user: AuthUser,
   ) {
     return this.catalog.patchVideo(id, body, user);
+  }
+
+  @RequirePermission('catalog.write')
+  @RoutineStepUp(1800)
+  @Audit('catalog.video.replace_file', { entityType: 'video', entityIdParam: 'id' })
+  @Post('videos/:id/file')
+  @HttpCode(200)
+  @ApiZodBody(videoReplaceFileSchema)
+  replaceVideoFile(
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @ZodBody(videoReplaceFileSchema) body: z.infer<typeof videoReplaceFileSchema>,
+    @CurrentUser() user: AuthUser,
+  ) {
+    return this.catalog.replaceVideoFile(id, body, user);
   }
 
   @RequirePermission('catalog.read')

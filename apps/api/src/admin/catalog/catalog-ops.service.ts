@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { Prisma, type SlugEntityType } from '@prisma/client';
+import { Prisma, type SlugEntityType, type Video } from '@prisma/client';
 import {
   IMPORT_CSV_COLUMNS,
   RELEASE_LANGUAGES,
@@ -12,6 +12,7 @@ import type { historyQuerySchema } from '@zornavo/shared';
 import { AuditService } from '../../audit/audit.service';
 import { Errors } from '../../common/errors/app-exception';
 import type { AuthUser } from '../../common/security/auth-user';
+import { statusOnPublish } from '../../media-extras/video-lifecycle';
 import { PrismaService } from '../../prisma/prisma.service';
 import { AdminViewHelper } from '../common/admin-view.util';
 import { JobQueueService } from '../common/job-queue.service';
@@ -202,6 +203,9 @@ export class CatalogOpsService {
               : (diff[f]!.from ?? null),
           ]),
         );
+        // Fayli tayyor bo'lmagan klip qaytarish orqali ham ochilib qolmasin.
+        if (ch.entityType === 'video' && data.status === 'published')
+          data.status = await statusOnPublish(tx, current as unknown as Video);
         if (ch.entityType !== 'genre' && 'slug' in data && typeof current.slug === 'string') {
           await tx.slugRedirect.upsert({
             where: {
@@ -224,7 +228,10 @@ export class CatalogOpsService {
         }
         await delegate(tx).update({ where: { id: ch.entityId }, data });
         const revDiff = Object.fromEntries(
-          fields.map((f) => [f, { from: diff[f]!.to, to: diff[f]!.from }]),
+          fields.map((f) => [
+            f,
+            { from: diff[f]!.to, to: f === 'status' ? data.status : diff[f]!.from },
+          ]),
         );
         const rec = await tx.entityChange.create({
           data: {

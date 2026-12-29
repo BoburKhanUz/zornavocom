@@ -6,6 +6,7 @@ import { Queue } from 'bullmq';
 import { randomUUID } from 'node:crypto';
 import { ModerationService } from '../src/admin/moderation/moderation.service';
 import type { AuthUser } from '../src/common/security/auth-user';
+import { afterVideoProcessed } from '../src/media-extras/video-lifecycle';
 import { PrismaService } from '../src/prisma/prisma.service';
 import { makeTrack, makeUser, setSetting, type TestUser } from './listener-fixtures';
 import { fakeStorage, type FakeStorage } from './studio-helpers';
@@ -371,7 +372,14 @@ describe('Videolar va ringtonlar API', () => {
         })
       ).statusCode,
     ).toBe(200);
-    expect(await decide('video', ids.video, 'approve')).toBe('published');
+    // Fayl hali qayta ishlanmoqda: tasdiq qabul qilinadi, klip tayyor bo'lgach ochiladi (worker)
+    expect(await decide('video', ids.video, 'approve')).toBe('scheduled');
+    expect((await http({ method: 'GET', url: `/videos/${ids.video}` })).statusCode).toBe(404);
+    const { originalAssetId } = await prisma.video.findUniqueOrThrow({ where: { id: ids.video } });
+    await prisma.mediaAsset.update({ where: { id: originalAssetId! }, data: { status: 'ready' } });
+    expect(await prisma.$transaction((tx) => afterVideoProcessed(tx, originalAssetId!))).toEqual([
+      ids.video,
+    ]);
 
     // Ishlov xatosi bilan video yuborilmaydi
     const up = await upload(artist, 'video', 'broken.mp4', 'video/mp4');
@@ -500,7 +508,7 @@ describe('Videolar va ringtonlar API', () => {
     ).toBe(1);
     await prisma.user.update({ where: { id: listener.id }, data: { hideExplicit: false } });
 
-    // Ijro — faqat kirganlarga; HLS hali tayyor emas
+    // Ijro — faqat kirganlarga; HLS manzili yo'q
     expect((await http({ method: 'GET', url: `/videos/${ids.video}/play` })).statusCode).toBe(401);
     expect(
       (

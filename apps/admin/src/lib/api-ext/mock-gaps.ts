@@ -396,7 +396,9 @@ export const mockGaps = (): GapsApi => {
         type: b.type,
         source: b.youtubeUrl ? 'youtube' : 'upload',
         youtubeVideoId: b.youtubeUrl ? 'mock' : null,
-        status: b.publish ? 'published' : 'draft',
+        status: !b.publish ? 'draft' : b.youtubeUrl ? 'published' : 'scheduled',
+        processing: b.youtubeUrl ? 'ready' : 'processing',
+        publishPending: b.publish && !b.youtubeUrl,
         explicit: b.explicit,
         viewCount: 0,
         createdAt: nowIso(),
@@ -413,7 +415,18 @@ export const mockGaps = (): GapsApi => {
       const v = videos.find((x) => x.id === id);
       const { youtubeUrl, thumbnailAssetId: _, ...rest } = b;
       if (v) Object.assign(v, rest, youtubeUrl ? { youtubeVideoId: 'mock' } : {});
-      return wait(v);
+      return wait({ status: v?.status });
+    },
+    replaceVideoFile: async (id) => {
+      const v = videos.find((x) => x.id === id);
+      if (v)
+        v.replacement = {
+          state: 'processing',
+          fileName: 'clip-v2.mp4',
+          error: null,
+          requestedAt: nowIso(),
+        };
+      return wait({ id, switched: false });
     },
     ringtones: async (q) =>
       wait(

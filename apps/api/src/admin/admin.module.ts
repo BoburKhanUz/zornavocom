@@ -13,6 +13,7 @@ import { CatalogAdminService } from './catalog/catalog-admin.service';
 import { CatalogOpsService } from './catalog/catalog-ops.service';
 import { CatalogReleasesController } from './catalog/catalog-releases.controller';
 import { CatalogReleasesService } from './catalog/catalog-releases.service';
+import { MediaExtrasModule } from '../media-extras/media-extras.module';
 import { StudioModule } from '../studio/studio.module';
 import { EditorialController } from './editorial/editorial.controller';
 import { EditorialService } from './editorial/editorial.service';
@@ -30,7 +31,15 @@ import { ModerationController } from './moderation/moderation.controller';
 import { ModerationService } from './moderation/moderation.service';
 
 @Module({
-  imports: [AuthModule, CatalogModule, MediaModule, PartnersModule, SearchModule, StudioModule],
+  imports: [
+    AuthModule,
+    CatalogModule,
+    MediaExtrasModule,
+    MediaModule,
+    PartnersModule,
+    SearchModule,
+    StudioModule,
+  ],
   controllers: [
     AdminController,
     AdminMeController,

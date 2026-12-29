@@ -9,6 +9,7 @@ import type {
   trackRevisionCreateSchema,
 } from '@zornavo/shared';
 import { AuditService } from '../../audit/audit.service';
+import { assertFeaturedArtists } from '../../catalog/featured-artists';
 import { Errors } from '../../common/errors/app-exception';
 import { requestMeta } from '../../common/http/request-meta';
 import type { AuthUser } from '../../common/security/auth-user';
@@ -180,6 +181,17 @@ export class StudioRevisionsService {
         await this.uploads.requireUploaded(tx, user.id, body.audioUploadId, 'audio');
       if (body.coverUploadId)
         await this.uploads.requireUploaded(tx, user.id, body.coverUploadId, 'cover');
+      if (body.featuredArtistIds) {
+        const now = await tx.trackArtist.findMany({ where: { trackId } });
+        if (now.some((a) => a.role !== 'featured' && body.featuredArtistIds!.includes(a.artistId)))
+          throw Errors.badRequest('FEATURED_IS_PRIMARY', "Asosiy artist ishtirokchi bo'la olmaydi");
+        await assertFeaturedArtists(
+          tx,
+          body.featuredArtistIds,
+          now.map((a) => a.artistId),
+          (id) => this.policy.canArtist(user, id, 'view'),
+        );
+      }
       const pending = await tx.trackRevision.findMany({
         where: { entityId: trackId, status: { in: ['draft', 'pending_review'] } },
       });
@@ -199,6 +211,9 @@ export class StudioRevisionsService {
       const payload = {
         ...rest,
         ...(rest.isrc !== undefined ? { isrc: normIsrc(rest.isrc) } : {}),
+        ...(rest.featuredArtistIds
+          ? { featuredArtistIds: [...new Set(rest.featuredArtistIds)] }
+          : {}),
       };
       const item = await tx.moderationItem.create({
         data: {

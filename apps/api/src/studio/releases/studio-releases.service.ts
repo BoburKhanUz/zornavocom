@@ -15,6 +15,7 @@ import type {
 import type { FastifyRequest } from 'fastify';
 import { randomBytes } from 'node:crypto';
 import { AuditService } from '../../audit/audit.service';
+import { replaceFeaturedArtists } from '../../catalog/featured-artists';
 import { ReleaseService } from '../../catalog/release.service';
 import { Errors } from '../../common/errors/app-exception';
 import { requestMeta } from '../../common/http/request-meta';
@@ -683,24 +684,10 @@ export class StudioReleasesService {
           })),
         });
     }
-    if (item.featuredArtistIds !== undefined) {
-      const ids = [...new Set(item.featuredArtistIds)];
-      if (
-        ids.length &&
-        (await tx.artist.count({ where: { id: { in: ids }, deletedAt: null } })) !== ids.length
-      )
-        throw Errors.badRequest('ARTIST_NOT_FOUND', 'Featured artist topilmadi');
-      await tx.trackArtist.deleteMany({ where: { trackId, role: 'featured' } });
-      if (ids.length)
-        await tx.trackArtist.createMany({
-          data: ids.map((artistId, i) => ({
-            trackId: trackId!,
-            artistId,
-            role: 'featured' as const,
-            position: i + 1,
-          })),
-        });
-    }
+    if (item.featuredArtistIds !== undefined)
+      await replaceFeaturedArtists(tx, trackId, item.featuredArtistIds, (id) =>
+        this.policy.canArtist(user, id, 'view'),
+      );
     if (item.moodIds !== undefined) {
       const ids = [...new Set(item.moodIds)];
       if (

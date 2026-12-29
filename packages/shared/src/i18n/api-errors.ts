@@ -985,6 +985,26 @@ const T = {
     'Эта страница уже привязана к аккаунту',
     'This page is already linked to an account',
   ],
+  ARTIST_NOT_LINKED: [
+    'Bu sahifa hech qaysi hisobga biriktirilmagan',
+    'Эта страница не привязана к аккаунту',
+    'This page is not linked to any account',
+  ],
+  ARTIST_OWNER_CHANGED: [
+    'Sahifaning egasi oʻzgargan. Sahifani yangilab, qayta tekshiring',
+    'Владелец страницы изменился. Обновите страницу и проверьте ещё раз',
+    'The page owner has changed. Refresh the page and check again',
+  ],
+  ARTIST_PAYOUT_IN_PROGRESS: [
+    'Tugallanmagan pul chiqarish bor. Avval uni toʻlang yoki rad eting, keyin hisobdan uzing',
+    'Есть незавершённая выплата. Сначала оплатите или отклоните её, затем отвяжите аккаунт',
+    'A payout is still in progress. Pay or reject it first, then unlink the account',
+  ],
+  FEATURED_NOT_AVAILABLE: [
+    'Tanlangan ishtirokchi sanʼatkor topilmadi. Uni olib tashlab, qayta tanlang',
+    'Выбранный приглашённый артист не найден. Уберите его и выберите заново',
+    'The selected featured artist was not found. Remove them and choose again',
+  ],
   FEATURED_IS_PRIMARY: [
     'Asosiy sanʼatkorni ishtirokchi qilib qoʻshib boʻlmaydi',
     'Основного артиста нельзя добавить как участника',
@@ -1635,6 +1655,16 @@ const T = {
     'Chop etilgan versiyani o‘zgartirib bo‘lmaydi',
     'Опубликованную версию нельзя изменить',
     'A published version can’t be changed',
+  ],
+  VIDEO_FILE_NOT_REPLACEABLE: [
+    'YouTube videosining faylini almashtirib bo‘lmaydi',
+    'Файл видео с YouTube заменить нельзя',
+    'The file of a YouTube video can’t be replaced',
+  ],
+  VIDEO_REPLACEMENT_PENDING: [
+    'Bu klipning yangi fayli hali tayyorlanmoqda yoki tekshirilmoqda. Tugashini kuting',
+    'Новый файл этого клипа ещё обрабатывается или проверяется. Дождитесь окончания',
+    'This video’s new file is still being processed or reviewed. Please wait for it to finish',
   ],
   VIDEO_NOT_EDITABLE: [
     'Moderatsiyadagi yoki e’lon qilingan videoni o‘zgartirib bo‘lmaydi',

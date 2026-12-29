@@ -10,6 +10,7 @@
  */
 import type {
   AdvertiserView,
+  MediaProcessingState,
   PartnerApplicationPayload,
   PayoutBatchView,
   PlatformShareCurrent,
@@ -19,6 +20,7 @@ import type {
   RoyaltyRevenueInputView,
   RoyaltyStatementDetail,
   UploadTicket,
+  VideoReplacement,
 } from '@zornavo/shared';
 import { adminHttp, isMockMode } from '../api';
 import type { ApprovalAck } from './ops';
@@ -58,12 +60,24 @@ export interface AdminVideo {
   explicit: boolean;
   viewCount: number;
   createdAt: string;
+  /** Yuklangan fayl holati (eski API javobida bo'lmasligi mumkin). */
+  processing?: MediaProcessingState;
+  processingError?: string | null;
+  publishPending?: boolean;
+  replacement?: VideoReplacement | null;
   trackId: string | null;
   artist: string;
   artistId: string | null;
   trackTitle: string | null;
   thumbnailUrl: string | null;
 }
+/** Ro'yxatdagi tugma: e'lon qilingan/navbatdagi — yashirish, qoralama/yashirilgan — nashr; moderatsiyadagisi — yo'q. */
+export const videoStatusAction = (status: string): 'hide' | 'publish' | null =>
+  status === 'published' || status === 'scheduled'
+    ? 'hide'
+    : status === 'draft' || status === 'taken_down'
+      ? 'publish'
+      : null;
 export interface VideoPatch {
   title?: string;
   type?: string;
@@ -235,7 +249,12 @@ const real = () => {
     videos: (q?: string) =>
       c.get<AdminVideo[]>('/admin/catalog/videos', { query: { q, limit: 100 } }),
     createVideo: (b: VideoCreate) => c.post<AdminVideo>('/admin/catalog/videos', b),
-    patchVideo: (id: string, b: VideoPatch) => c.patch(`/admin/catalog/videos/${enc(id)}`, b),
+    patchVideo: (id: string, b: VideoPatch) =>
+      c.patch<{ status?: string }>(`/admin/catalog/videos/${enc(id)}`, b),
+    replaceVideoFile: (id: string, originalAssetId: string) =>
+      c.post<{ id: string; switched: boolean }>(`/admin/catalog/videos/${enc(id)}/file`, {
+        originalAssetId,
+      }),
     ringtones: (q?: string) =>
       c.get<AdminRingtone[]>('/admin/catalog/ringtones', { query: { q, limit: 100 } }),
     createRingtone: (b: RingtoneCreate) => c.post<AdminRingtone>('/admin/catalog/ringtones', b),

@@ -2,7 +2,7 @@
 import { use, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, BadgeCheck, ImageIcon, Link2, Loader2 } from 'lucide-react';
+import { ArrowLeft, BadgeCheck, ImageIcon, Link2, Loader2, Unlink } from 'lucide-react';
 import type { AdminArtistDetail } from '@zornavo/shared';
 import {
   Avatar,
@@ -31,6 +31,7 @@ import { saveWhenCoverReady } from '@/lib/api-ext/catalog-edit';
 import { errorText } from '@/lib/api-ext/error-text';
 import { releaseUploadApi } from '@/lib/api-ext/release-upload';
 import { ArtistAccountDialog } from '@/components/artist-account';
+import { ArtistUnlinkDialog } from '@/components/artist-unlink';
 import {
   FilePreview,
   FormError,
@@ -283,6 +284,7 @@ function AccountCard({ artist }: { artist: AdminArtistDetail }) {
   const { t, locale } = useT();
   const { can } = useSession();
   const [open, setOpen] = useState(false);
+  const [unlink, setUnlink] = useState(false);
   const a = artist.account;
   return (
     <Card>
@@ -308,7 +310,14 @@ function AccountCard({ artist }: { artist: AdminArtistDetail }) {
           </div>
         </div>
         {a ? (
-          <Badge tone="success">{t('xArtist.linked')}</Badge>
+          <div className="flex shrink-0 flex-wrap items-center gap-3">
+            <Badge tone="success">{t('xArtist.linked')}</Badge>
+            {can('partners.manage') && (
+              <Button variant="secondary" onClick={() => setUnlink(true)}>
+                <Unlink /> {t('xArtist.unlink')}
+              </Button>
+            )}
+          </div>
         ) : (
           can('partners.manage') && (
             <Button className="max-sm:w-full" onClick={() => setOpen(true)}>
@@ -319,6 +328,9 @@ function AccountCard({ artist }: { artist: AdminArtistDetail }) {
       </CardBody>
       {!a && <p className="px-5 pb-5 text-sm text-fg-subtle">{t('xArtist.noneHint')}</p>}
       <ArtistAccountDialog artist={open ? artist : null} onClose={() => setOpen(false)} />
+      {a && unlink && (
+        <ArtistUnlinkDialog artist={artist} account={a} onClose={() => setUnlink(false)} />
+      )}
     </Card>
   );
 }

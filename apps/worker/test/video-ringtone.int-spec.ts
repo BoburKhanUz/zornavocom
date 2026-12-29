@@ -280,6 +280,141 @@ d('video + ringtone (PG + Redis + S3 mock + ffmpeg)', () => {
     ).rejects.toMatchObject({ code: 'VIDEO_NOT_FOUND' });
   });
 
+  it("navbatdagi klip tayyor bo'lgach e'lon qilinadi; almashtirilgan fayl atomik o'tadi, xatoda eskisi qoladi, eski fayl GC'da o'chadi", async () => {
+    const { OutboxDispatcher } = await import('../src/maintenance/dispatcher');
+    const { RetentionService } = await import('../src/maintenance/retention');
+    const mp4 = join(tmp, 'small.mp4');
+    execFileSync(FFMPEG, [
+      ...['-v', 'error', '-y', '-f', 'lavfi', '-i', 'testsrc=size=320x240:rate=12:duration=2'],
+      ...['-c:v', 'libx264', '-pix_fmt', 'yuv420p', mp4],
+    ]);
+    const body = await readFile(mp4);
+    const { user, artist } = await artistWithOwner();
+    const file = (b = body) =>
+      upload(b, { kind: 'video_original', usage: 'video', uploadedById: user.id });
+    const first = await file();
+    const mk = (data: Record<string, unknown>) =>
+      prisma.video.create({
+        data: {
+          slug: `lc-${randomUUID().slice(0, 8)}`,
+          title: 'Lifecycle',
+          source: 'upload',
+          status: 'scheduled',
+          rightsHolderType: 'artist',
+          ownerArtistId: artist.id,
+          ...data,
+        },
+      });
+    const get = (id: string) => prisma.video.findUnique({ where: { id } });
+    const asset = (id: string) => prisma.mediaAsset.findUnique({ where: { id } });
+    const video = await mk({ originalAssetId: first });
+    const dispatcher = app.get(OutboxDispatcher);
+
+    // Tayyor bo'lmaguncha dispatcher ham ochmaydi
+    await dispatcher.run();
+    expect((await get(video.id)).status).toBe('scheduled');
+    await expect(media.processAsset({ assetId: first }, ctx())).resolves.toEqual({
+      status: 'ready',
+    });
+    const live = await get(video.id);
+    expect(live).toMatchObject({ status: 'published', publishedAt: expect.any(Date) });
+
+    /** API `VideoReplacementService` yozadigan kutilayotgan fayl. */
+    const replaceWith = async (assetId: string) => {
+      await prisma.mediaAsset.update({
+        where: { id: assetId },
+        data: { ownerEntityType: 'video', ownerEntityId: video.id },
+      });
+      await prisma.video.update({
+        where: { id: video.id },
+        data: {
+          metadata: {
+            replacement: {
+              assetId,
+              fileName: 'n.mp4',
+              requestedAt: new Date().toISOString(),
+              origin: 'admin',
+              approved: true,
+              moderationItemId: null,
+            },
+          },
+        },
+      });
+    };
+
+    // Yaroqsiz yangi fayl: eskisi qoladi, xato yoziladi
+    const bad = await file(Buffer.from('not a video'.padEnd(4096, '\0')));
+    await replaceWith(bad);
+    await expect(media.processAsset({ assetId: bad }, ctx())).resolves.toMatchObject({
+      status: 'failed',
+    });
+    expect(await get(video.id)).toMatchObject({
+      originalAssetId: first,
+      status: 'published',
+      metadata: { replacement: { assetId: null, outcome: 'failed', error: 'UNKNOWN_FILE_TYPE' } },
+    });
+
+    // Yaroqli yangi fayl: fayl va avtomatik muqova birga almashadi
+    const second = await file();
+    await replaceWith(second);
+    await media.processAsset({ assetId: second }, ctx());
+    const switched = await get(video.id);
+    expect(switched).toMatchObject({ originalAssetId: second, status: 'published' });
+    expect(switched.thumbnailAssetId).not.toBe(live.thumbnailAssetId);
+    expect((await asset(switched.thumbnailAssetId)).parentId).toBe(second);
+    const old = await asset(first);
+    expect(old.status).toBe('deleted');
+    expect(
+      await prisma.mediaAsset.count({ where: { parentId: first, status: { not: 'deleted' } } }),
+    ).toBe(0);
+
+    // GC: bir kun ichida tegilmaydi, keyin asl fayl va HLS (master bilan) o'chadi; yangi fayl qoladi
+    const retention = app.get(RetentionService);
+    await retention.staleUploadsGc(false);
+    expect(s3.get(old.bucket, old.storageKey)).toBeTruthy();
+    await prisma.mediaAsset.updateMany({
+      where: { OR: [{ id: first }, { parentId: first }] },
+      data: { deletedAt: new Date(Date.now() - 2 * 86400_000) },
+    });
+    const gc = await retention.staleUploadsGc(false);
+    expect(gc.purgedVideoFiles).toBe(1);
+    expect(s3.get(old.bucket, old.storageKey)).toBeUndefined();
+    expect(s3.get(B.media, old.metadata.hlsMaster)).toBeUndefined();
+    expect(await asset(first)).toBeNull();
+    const cur = await asset(second);
+    expect(s3.get(B.media, cur.metadata.hlsMaster)).toBeTruthy();
+
+    // Ishlov paytida almashtirilgan (deleted) fayl tirilmaydi, natijasi tozalashga beriladi
+    const stale = await file();
+    const storage = (media as any).storage;
+    const download = storage.downloadHashed.bind(storage);
+    storage.downloadHashed = async (...a: unknown[]) => {
+      const r = await download(...a);
+      await prisma.mediaAsset.update({
+        where: { id: stale },
+        data: { status: 'deleted', deletedAt: new Date() },
+      });
+      return r;
+    };
+    await media.processAsset({ assetId: stale }, ctx());
+    storage.downloadHashed = download;
+    expect((await asset(stale)).status).toBe('deleted');
+    expect(
+      await prisma.mediaAsset.count({ where: { parentId: stale, status: { not: 'deleted' } } }),
+    ).toBe(0);
+
+    // Dispatcher: premyera vaqti kelgan klip ochiladi, kelmagani — yo'q; o'tkazib yuborilgan almashtirish yakunlanadi
+    const due = await mk({ originalAssetId: second, releaseAt: new Date(Date.now() - 1000) });
+    const future = await mk({ originalAssetId: second, releaseAt: new Date(Date.now() + 1e7) });
+    const third = await file();
+    await media.processAsset({ assetId: third }, ctx());
+    await replaceWith(third);
+    await dispatcher.run();
+    expect((await get(due.id)).status).toBe('published');
+    expect((await get(future.id)).status).toBe('scheduled');
+    expect((await get(video.id)).originalAssetId).toBe(third);
+  });
+
   it('video reklama kreativi (W34): MP4 → HLS + kreativ davomiyligi; `video_ad_max_duration_sec` dan uzuni rad etiladi', async () => {
     const { SettingsService } = await import('../../api/src/settings/settings.service');
     const settings = app.get(SettingsService);

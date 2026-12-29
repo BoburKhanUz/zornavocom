@@ -1,9 +1,10 @@
 'use client';
 import { useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Film, ImageIcon, Send, Trash2, Youtube } from 'lucide-react';
+import { Film, ImageIcon, RefreshCw, Send, Trash2, Youtube } from 'lucide-react';
 import {
   VIDEO_TYPES,
+  videoFileNotices,
   type StudioVideo,
   type StudioVideoCreate,
   type VideoType,
@@ -31,7 +32,13 @@ import { useT } from '@/lib/i18n';
 import { errorMessage, getApi } from '@/lib/api';
 import { studioUpload } from '@/lib/upload';
 import { useSession } from '@/components/session';
-import { canSubmit, formatMs, isEditableStatus, parseYoutubeId } from '@/lib/media-extras';
+import {
+  canReplaceFile,
+  canSubmit,
+  formatMs,
+  isEditableStatus,
+  parseYoutubeId,
+} from '@/lib/media-extras';
 
 type Upload = {
   name: string;
@@ -46,10 +53,12 @@ const NONE = '__none';
 export function VideoSheet({
   open,
   video,
+  canUpload,
   onClose,
 }: {
   open: boolean;
   video: StudioVideo | null;
+  canUpload: boolean;
   onClose: () => void;
 }) {
   const { t, locale } = useT();
@@ -255,11 +264,16 @@ export function VideoSheet({
               </div>
             </div>
           )}
-          {video?.moderationNote && (video.status === 'rejected' || video.status === 'draft') && (
-            <Callout tone="danger" title={t('videos.rejectedNote')}>
-              {video.moderationNote}
-            </Callout>
-          )}
+          {video && <VideoFileNotices video={video} />}
+          {video?.moderationNote &&
+            (video.status === 'rejected' ||
+              video.status === 'draft' ||
+              video.replacement?.state === 'rejected') && (
+              <Callout tone="danger" title={t('videos.rejectedNote')}>
+                {video.moderationNote}
+              </Callout>
+            )}
+          {video && canUpload && canReplaceFile(video) && <ReplaceFile video={video} />}
           {!editable && video && (
             <DefinitionList
               items={[
@@ -433,6 +447,114 @@ export function VideoSheet({
         />
       )}
     </>
+  );
+}
+
+/** Fayl holati: tayyor bo'lgach o'zi e'lon qilinadi, almashtirish jarayoni yoki xatosi. */
+function VideoFileNotices({ video }: { video: StudioVideo }) {
+  const { t } = useT();
+  return videoFileNotices(video).map((n) => (
+    <Callout
+      key={n}
+      tone={
+        n === 'publishBlocked' || n === 'replaceFailed'
+          ? 'danger'
+          : n === 'replaceRejected'
+            ? 'warning'
+            : 'info'
+      }
+      title={t(`videos.notice.${n}.title`)}
+    >
+      {t(`videos.notice.${n}.body`, {
+        file: video.replacement?.fileName ?? '',
+        code: video.replacement?.error ?? video.processingError ?? '',
+      })}
+    </Callout>
+  ));
+}
+
+/** Yuklangan klip faylini almashtirish: avval fayl yuklanadi, keyin alohida tugma bilan tasdiqlanadi. */
+function ReplaceFile({ video }: { video: StudioVideo }) {
+  const { t } = useT();
+  const qc = useQueryClient();
+  const [open, setOpen] = useState(false);
+  const [file, setFile] = useState<Upload | null>(null);
+  const live = !isEditableStatus(video.status);
+  const upload = async (f: File) => {
+    const base = { name: f.name, size: f.size, status: 'uploading' as UploadStatus, progress: 0 };
+    setFile(base);
+    try {
+      const { uploadId } = await studioUpload({
+        file: f,
+        kind: 'video',
+        onProgress: (p) => setFile({ ...base, progress: p }),
+      });
+      setFile({ ...base, status: 'done', progress: 1, uploadId });
+    } catch {
+      setFile({ ...base, status: 'error', progress: 0 });
+    }
+  };
+  const replace = useMutation({
+    mutationFn: (uploadId: string) => getApi().replaceVideoFile(video.id, uploadId),
+    onSuccess: () => {
+      toast.success(live ? t('videos.replace.sentToReview') : t('videos.replace.accepted'));
+      setFile(null);
+      setOpen(false);
+      void qc.invalidateQueries({ queryKey: ['studio-videos'] });
+    },
+    onError: (e) => toast.error(errorMessage(t, e)),
+  });
+  if (!open)
+    return (
+      <Button variant="secondary" className="min-h-11 self-start" onClick={() => setOpen(true)}>
+        <RefreshCw /> {t('videos.replace.button')}
+      </Button>
+    );
+  return (
+    <div className="flex flex-col gap-3 rounded-lg border border-line p-4">
+      <Field
+        label={t('videos.replace.title')}
+        hint={live ? t('videos.replace.hintLive') : t('videos.replace.hint')}
+      >
+        {file ? (
+          <UploadRow
+            name={file.name}
+            size={file.size}
+            status={file.status}
+            progress={file.progress}
+            icon={<Film className="size-5" />}
+            onRemove={() => setFile(null)}
+          />
+        ) : (
+          <FileDrop
+            kind="video"
+            onFiles={([f]) => f && void upload(f)}
+            title={t('videos.replace.title')}
+          />
+        )}
+      </Field>
+      <div className="flex flex-wrap justify-end gap-2">
+        <Button
+          variant="secondary"
+          className="min-h-11"
+          disabled={replace.isPending || file?.status === 'uploading'}
+          onClick={() => {
+            setFile(null);
+            setOpen(false);
+          }}
+        >
+          {t('common.cancel')}
+        </Button>
+        <Button
+          className="min-h-11"
+          disabled={!file?.uploadId}
+          loading={replace.isPending}
+          onClick={() => file?.uploadId && replace.mutate(file.uploadId)}
+        >
+          {t('videos.replace.button')}
+        </Button>
+      </div>
+    </div>
   );
 }
 

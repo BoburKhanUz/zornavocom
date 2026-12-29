@@ -8,6 +8,7 @@ import {
 } from '@zornavo/shared';
 import type { Prisma } from '@prisma/client';
 import { DiscoveryCacheService } from '../discovery/common/discovery-cache.service';
+import { PLAYABLE_VIDEO_WHERE } from '../media-extras/video-lifecycle';
 import { PrismaService } from '../prisma/prisma.service';
 import { visibleAlbum, visibleTrack } from './catalog.service';
 
@@ -113,6 +114,7 @@ export class SitemapService {
       video: {
         status: 'published',
         deletedAt: null,
+        AND: [PLAYABLE_VIDEO_WHERE],
         OR: [{ releaseAt: null }, { releaseAt: { lte: now } }],
       },
     } satisfies {

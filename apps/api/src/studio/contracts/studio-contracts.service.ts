@@ -69,6 +69,19 @@ export class StudioContractsService {
     return party.audience === 'artist' ? { artistId: party.artistId } : { labelId: party.labelId };
   }
 
+  /**
+   * Ko'rinadigan (amaldagi) imzolar. Artist tomoni: faqat sahifaning hozirgi a'zolari imzolari — sahifa boshqa odamga
+   * o'tsa, u oldingi egasining shartnomasi va PDF'ini ko'rmaydi va o'zi imzolaydi. Eski imzo yozuvi o'zgarmaydi.
+   */
+  private async signatureWhere(party: ContractParty) {
+    if (party.audience !== 'artist') return this.partyWhere(party);
+    const members = await this.prisma.artistMember.findMany({
+      where: { artistId: party.artistId! },
+      select: { userId: true },
+    });
+    return { ...this.partyWhere(party), signerUserId: { in: members.map((m) => m.userId) } };
+  }
+
   private async currentVersions(audience: ContractAudience) {
     const templates = await this.prisma.contractTemplate.findMany({
       where: { audience, isActive: true },
@@ -109,7 +122,7 @@ export class StudioContractsService {
     const current = await this.currentVersions(party.audience);
     const sigs = await this.prisma.contractSignature.findMany({
       where: {
-        ...this.partyWhere(party),
+        ...(await this.signatureWhere(party)),
         revokedAt: null,
         version: { templateId: { in: current.map((c) => c.template.id) } },
       },
@@ -187,7 +200,7 @@ export class StudioContractsService {
   ) {
     const v = await this.loadVersion(versionId, party);
     const already = await this.prisma.contractSignature.count({
-      where: { versionId, ...this.partyWhere(party), revokedAt: null },
+      where: { versionId, ...(await this.signatureWhere(party)), revokedAt: null },
     });
     if (already)
       throw Errors.conflict('CONTRACT_ALREADY_SIGNED', 'Shartnoma allaqachon imzolangan');
@@ -252,10 +265,11 @@ export class StudioContractsService {
     if (!u.phone) throw Errors.badRequest('NO_PHONE', "Akkauntga telefon raqam bog'lanmagan");
     const otpCodeId = await this.otp.verify(u.phone, 'contract_sign', code, { userId: user.id });
     const meta = requestMeta(req);
+    const signed = await this.signatureWhere(party);
     const sig = await this.prisma.$transaction(async (tx) => {
       if (
         await tx.contractSignature.count({
-          where: { versionId, ...this.partyWhere(party), revokedAt: null },
+          where: { versionId, ...signed, revokedAt: null },
         })
       ) {
         throw Errors.conflict('CONTRACT_ALREADY_SIGNED', 'Shartnoma allaqachon imzolangan');
@@ -315,7 +329,7 @@ export class StudioContractsService {
 
   async signatures(party: ContractParty): Promise<ContractSignatureInfo[]> {
     const rows = await this.prisma.contractSignature.findMany({
-      where: { ...this.partyWhere(party) },
+      where: await this.signatureWhere(party),
       include: { version: { include: { template: { select: { code: true } } } } },
       orderBy: { signedAt: 'desc' },
       take: 100,
@@ -334,7 +348,7 @@ export class StudioContractsService {
 
   async pdfUrl(party: ContractParty, signatureId: string) {
     const s = await this.prisma.contractSignature.findFirst({
-      where: { id: signatureId, ...this.partyWhere(party) },
+      where: { id: signatureId, ...(await this.signatureWhere(party)) },
     });
     if (!s) throw Errors.notFound('Imzo topilmadi');
     if (!s.pdfStorageKey) throw Errors.conflict('PDF_NOT_READY', 'PDF hali tayyor emas');

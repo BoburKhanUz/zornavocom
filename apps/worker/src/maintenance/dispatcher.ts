@@ -2,6 +2,10 @@ import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { JOBS } from '@zornavo/shared';
 import { CatalogInvalidationService } from '../../../api/src/discovery/common/catalog-invalidation.service';
+import {
+  publishReadyVideos,
+  settleReplacement,
+} from '../../../api/src/media-extras/video-lifecycle';
 import { notificationJobFromRow } from '../../../api/src/notifications/notification-job';
 import { PrismaService } from '../../../api/src/prisma/prisma.service';
 import { SettingsService } from '../../../api/src/settings/settings.service';
@@ -149,7 +153,8 @@ export class OutboxDispatcher {
                 SELECT 1 FROM release_tracks rt JOIN albums a ON a.id = rt.album_id
                 WHERE rt.track_id = t.id AND a.status = 'published' AND a.deleted_at IS NULL)))
       RETURNING t.id`);
-    if (!albums.length && !tracks.length) return 0;
+    const videos = await this.videos();
+    if (!albums.length && !tracks.length && !videos.length) return 0;
     const trackIds = tracks.map((t) => t.id);
     const artistRows = trackIds.length
       ? await this.prisma.trackArtist.findMany({
@@ -163,10 +168,30 @@ export class OutboxDispatcher {
         albums: albums.map((a) => a.id),
         tracks: trackIds,
         artists: artistRows.map((a) => a.artistId),
+        videos,
       },
       { visibility: true },
     );
-    return albums.length + tracks.length;
+    return albums.length + tracks.length + videos.length;
+  }
+
+  /**
+   * Kliplar: premyera vaqti kelgan yoki fayli tayyor bo'lgan `scheduled` kliplar ochiladi, kutilayotgan fayl
+   * almashtirishlari yakunlanadi (odatda buni qayta ishlash vazifasining o'zi qiladi — bu yerda zaxira).
+   */
+  private async videos(): Promise<string[]> {
+    const pending = await this.prisma.$queryRaw<{ id: string }[]>(Prisma.sql`
+      SELECT v.id FROM videos v
+      LEFT JOIN media_assets a ON a.id::text = v.metadata->'replacement'->>'assetId'
+      WHERE v.deleted_at IS NULL AND v.metadata->'replacement'->>'assetId' IS NOT NULL
+        AND (a.id IS NULL OR a.deleted_at IS NOT NULL OR a.status IN ('ready', 'failed', 'deleted'))
+      LIMIT ${LIMIT}`);
+    const changed = new Set<string>();
+    for (const { id } of pending)
+      if ((await this.prisma.$transaction((tx) => settleReplacement(tx, id))) === 'switched')
+        changed.add(id);
+    for (const id of await publishReadyVideos(this.prisma)) changed.add(id);
+    return [...changed];
   }
 
   /** Yangi chiqqan relizlar (oxirgi 2 kun) — obunachilarga xabar hali yuborilmagan bo'lsa. */

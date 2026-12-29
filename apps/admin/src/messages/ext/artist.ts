@@ -41,6 +41,20 @@ export const artistUz = {
   featuredHint: 'Qoʻshiqni birga aytganlar. Qoʻshiq ularning sahifasida ham chiqadi.',
   featuredAdd: 'Nomini yozib tanlang',
   featuredRemove: 'Olib tashlash: {name}',
+  unlink: 'Hisobdan uzish',
+  unlinkTitle: '{name}: hisobdan uzilsinmi?',
+  unlinkOwner: 'Hozirgi egasi: {name}, {phone}',
+  unlinkAccess: 'Bu odam artist kabinetida sahifani darhol boshqara olmay qoladi.',
+  unlinkKeeps: 'Sahifa, qoʻshiqlar, statistika va ishlangan pul sanʼatkorda qoladi.',
+  unlinkCard: 'Kiritilgan karta yoki bank rekviziti yopiladi. Yangi egasi oʻzinikini kiritadi.',
+  unlinkReason: 'Sabab',
+  unlinkReasonHint: 'Amallar tarixida saqlanadi. Odamga avtomatik xabar yuborilmaydi.',
+  unlinkConfirm: 'Uzish',
+  unlinkDone: '{name} sahifasi hisobdan uzildi',
+  modFeatured: 'Ishtirokchi sanʼatkorlar',
+  modFeaturedOther: 'roziligi tekshirilmagan',
+  modFeaturedHint:
+    'Belgilangan sanʼatkorni yuboruvchi boshqarmaydi. Qoʻshiq uning sahifasida ham chiqadi, shuning uchun u rostdan qatnashganini tekshiring.',
 };
 
 export const artistRu: DeepStrings<typeof artistUz> = {
@@ -82,6 +96,20 @@ export const artistRu: DeepStrings<typeof artistUz> = {
   featuredHint: 'Те, кто поёт вместе. Песня появится и на их страницах.',
   featuredAdd: 'Введите имя и выберите',
   featuredRemove: 'Убрать: {name}',
+  unlink: 'Отвязать аккаунт',
+  unlinkTitle: 'Отвязать аккаунт: {name}?',
+  unlinkOwner: 'Текущий владелец: {name}, {phone}',
+  unlinkAccess: 'Этот человек сразу потеряет доступ к странице в кабинете артиста.',
+  unlinkKeeps: 'Страница, песни, статистика и заработанные деньги останутся у артиста.',
+  unlinkCard: 'Указанная карта или банковский счёт закроются. Новый владелец введёт свои данные.',
+  unlinkReason: 'Причина',
+  unlinkReasonHint: 'Сохранится в истории действий. Автоматическое уведомление не отправляется.',
+  unlinkConfirm: 'Отвязать',
+  unlinkDone: 'Страница {name} отвязана от аккаунта',
+  modFeatured: 'Приглашённые артисты',
+  modFeaturedOther: 'согласие не проверено',
+  modFeaturedHint:
+    'Отправитель не управляет отмеченным артистом. Песня появится и на его странице, поэтому проверьте, что он действительно участвовал.',
 };
 
 export const artistEn: DeepStrings<typeof artistUz> = {
@@ -124,4 +152,18 @@ export const artistEn: DeepStrings<typeof artistUz> = {
   featuredHint: 'Artists who perform on this song. It also appears on their pages.',
   featuredAdd: 'Type a name and choose',
   featuredRemove: 'Remove: {name}',
+  unlink: 'Unlink account',
+  unlinkTitle: 'Unlink the account from {name}?',
+  unlinkOwner: 'Current owner: {name}, {phone}',
+  unlinkAccess: 'This person immediately loses access to the page in the artist studio.',
+  unlinkKeeps: 'The page, songs, statistics and earned money stay with the artist.',
+  unlinkCard: 'The saved card or bank details are closed. The new owner enters their own.',
+  unlinkReason: 'Reason',
+  unlinkReasonHint: 'Kept in the action history. No automatic notification is sent.',
+  unlinkConfirm: 'Unlink',
+  unlinkDone: '{name} is no longer linked to an account',
+  modFeatured: 'Featured artists',
+  modFeaturedOther: 'consent not checked',
+  modFeaturedHint:
+    'The sender does not manage the marked artist. The song will also appear on that artist’s page, so check that they really took part.',
 };

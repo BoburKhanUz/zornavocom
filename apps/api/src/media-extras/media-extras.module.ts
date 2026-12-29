@@ -5,6 +5,7 @@ import { StudioModule } from '../studio/studio.module';
 import { MediaExtrasController } from './media-extras.controller';
 import { StudioMediaExtrasController } from './studio-media-extras.controller';
 import { StudioMediaExtrasService } from './studio-media-extras.service';
+import { VideoReplacementService } from './video-replacement.service';
 import { VideosReadService } from './videos-read.service';
 
 /**
@@ -15,7 +16,7 @@ import { VideosReadService } from './videos-read.service';
 @Module({
   imports: [MediaModule, StudioModule, AdsModule],
   controllers: [MediaExtrasController, StudioMediaExtrasController],
-  providers: [VideosReadService, StudioMediaExtrasService],
-  exports: [VideosReadService],
+  providers: [VideosReadService, StudioMediaExtrasService, VideoReplacementService],
+  exports: [VideosReadService, VideoReplacementService],
 })
 export class MediaExtrasModule {}

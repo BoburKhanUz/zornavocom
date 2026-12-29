@@ -51,6 +51,7 @@ export const ALLOW: RegExp[] = [
   /%s/g, // Next.js metadata shabloni
   /^v$/g, // versiya prefiksi ("v{version}")
   /^[A-Z]$/g, // bitta harf (masalan, avatar bosh harfi, "E" explicit belgisi)
+  /\bfeat\./g, // qo'shiq nomidagi xalqaro belgi (ishtirokchi artist), barcha tillarda bir xil
 ];
 
 const IGNORE_FILE =
