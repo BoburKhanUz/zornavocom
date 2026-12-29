@@ -64,6 +64,15 @@ export type ClientLyrics = z.infer<typeof clientLyricsSchema>;
 export type ClientLyricsLine = z.infer<typeof clientLyricsLineSchema>;
 
 export const CLIENT_CREDIT_ROLES = ['performer', 'lyrics', 'music', 'producer'] as const;
+type ClientCreditRole = (typeof CLIENT_CREDIT_ROLES)[number];
+/** API (`CreditRole`) → klient nomi; qolgan rollar ijrochilar qatorida ko'rsatiladi. */
+const CREDIT_ROLE: Record<string, ClientCreditRole> = {
+  composer: 'music',
+  lyricist: 'lyrics',
+  music: 'music',
+  lyrics: 'lyrics',
+  producer: 'producer',
+};
 
 /** API (`artistDetailSchema`) `followerCount` qaytaradi — klient nomi `followers`. */
 const withFollowers = (v: unknown) =>
@@ -126,9 +135,7 @@ export const clientTrackDetailSchema = trackSummarySchema.extend({
     .transform((rows) =>
       rows.map((r) => ({
         name: r.name,
-        role: ((CLIENT_CREDIT_ROLES as readonly string[]).includes(r.role)
-          ? r.role
-          : 'performer') as (typeof CLIENT_CREDIT_ROLES)[number],
+        role: CREDIT_ROLE[r.role] ?? ('performer' as ClientCreditRole),
       })),
     ),
   moreByArtist: z.array(trackSummarySchema).default([]),
