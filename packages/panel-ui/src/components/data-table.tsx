@@ -572,7 +572,7 @@ export function DataTable<T>({
                   onRowClick?.(row);
                 }}
               >
-                <div className="flex items-start gap-3">
+                <div className="flex flex-wrap items-start gap-3">
                   {selectable && (
                     <Checkbox
                       className="mt-0.5"
@@ -581,8 +581,12 @@ export function DataTable<T>({
                       aria-label={t('common.selectRow')}
                     />
                   )}
-                  <div className="min-w-0 flex-1">{primaryCol.cell(row)}</div>
-                  {rowActions && <div className="-mr-2 -mt-2">{rowActions(row)}</div>}
+                  <div className="min-w-0 flex-1 basis-44">{primaryCol.cell(row)}</div>
+                  {rowActions && (
+                    <div className="-mr-2 -mt-2 ml-auto flex flex-wrap items-center justify-end">
+                      {rowActions(row)}
+                    </div>
+                  )}
                 </div>
                 <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2">
                   {columns

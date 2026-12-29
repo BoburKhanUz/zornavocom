@@ -249,6 +249,7 @@ export class AdminCampaignsController {
       body: c.body,
       deepLink: ((r.data as { deepLink?: string } | null) ?? {}).deepLink ?? null,
       audience: audienceOf(r),
+      channels: r.channels.filter((x) => x !== 'in_app'),
       status: r.status,
       scheduledAt: r.scheduledAt?.toISOString() ?? null,
       sentAt: r.completedAt?.toISOString() ?? r.startedAt?.toISOString() ?? null,

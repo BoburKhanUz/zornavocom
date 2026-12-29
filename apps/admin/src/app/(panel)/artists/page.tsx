@@ -31,8 +31,10 @@ import {
 import { useT } from '@/lib/i18n';
 import { useUpdateRow } from '@/lib/hooks';
 import { ResourceTable } from '@/components/resource-table';
-import type { ApplicationRow } from '@/lib/mock-data';
+import type { ApplicationRow, LabelRow } from '@/lib/mock-data';
 import { ApplicationReviewSheet, type ReviewApplication } from './application-review';
+import { EditButton } from '@/components/edit-form';
+import { LabelDialog } from './label-dialog';
 import { LabelArtistsCard } from './label-artists';
 import { PlatformShareCell, PlatformShareDialog, type ShareHolder } from './platform-share';
 import { useSession } from '@/components/session';
@@ -44,6 +46,7 @@ export default function ArtistsPage() {
   const { can } = useSession();
   const [share, setShare] = useState<ShareHolder | null>(null);
   const [link, setLink] = useState<LinkTarget | null>(null);
+  const [label, setLabel] = useState<LabelRow | null>(null);
   const [tab, setTab] = useState('applications');
   // Tahrirlash sahifasidan qaytganda o'sha bo'lim ochiladi
   useEffect(() => {
@@ -305,13 +308,29 @@ export default function ArtistsPage() {
             resource="labels"
             label={t('artists.tabLabels')}
             searchText={(l) => `${l.name} ${l.inn} ${l.owner}`}
+            rowActions={
+              can('partners.manage')
+                ? (l) => <EditButton name={l.name} onClick={() => setLabel(l)} />
+                : undefined
+            }
             columns={[
               {
                 id: 'name',
                 header: t('cols.label'),
                 primary: true,
                 sortValue: (l) => l.name,
-                cell: (l) => <span className="font-medium text-fg">{l.name}</span>,
+                cell: (l) => (
+                  <span className="inline-flex items-center gap-1.5 font-medium text-fg">
+                    {l.name}
+                    {l.verified && (
+                      <BadgeCheck
+                        className="size-4 shrink-0 text-accent"
+                        role="img"
+                        aria-label={t('catalog.verified')}
+                      />
+                    )}
+                  </span>
+                ),
               },
               {
                 id: 'inn',
@@ -351,7 +370,12 @@ export default function ArtistsPage() {
               {
                 id: 'status',
                 header: t('cols.status'),
-                cell: (l) => <StatusBadge status={l.status} />,
+                cell: (l) => (
+                  <StatusBadge
+                    status={l.status}
+                    label={l.status === 'suspended' ? t('xEdit.label.suspended') : undefined}
+                  />
+                ),
               },
             ]}
           />
@@ -432,6 +456,7 @@ export default function ArtistsPage() {
       </Tabs>
       <ArtistAccountDialog artist={link} onClose={() => setLink(null)} />
       <PlatformShareDialog holder={share} onClose={() => setShare(null)} />
+      {label && <LabelDialog key={label.id} row={label} onClose={() => setLabel(null)} />}
     </>
   );
 }

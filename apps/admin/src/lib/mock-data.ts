@@ -351,7 +351,7 @@ export const catalogTracks: CatalogTrack[] = Array.from({ length: 80 }, (_, i) =
     TRACKS[i % TRACKS.length]! + (i >= 20 ? ` ${['(Remix)', '(Akustik)', '', ''][i % 4]}` : ''),
   artist: ARTISTS[i % ARTISTS.length]!,
   album: TRACKS[(i + 3) % TRACKS.length]!,
-  albumId: id('alb', (i % 30) + 1),
+  albumId: i % 9 === 1 ? null : id('alb', (i % 30) + 1),
   genre: pick(['Pop', 'Estrada', 'Hip-hop', 'Maqom', 'Rok', 'Elektron']),
   durationSec: int(140, 290),
   streams: int(500, 2_500_000),
@@ -621,6 +621,9 @@ export interface PremiereRow {
   endsAt: string;
   slot: number;
   status: 'scheduled' | 'active' | 'ended';
+  targetType: 'track' | 'album' | 'video';
+  targetId: string;
+  /** Bo'sh — barcha tillarda koʻrinadi. */ locale: string | null;
 }
 export const premieres: PremiereRow[] = Array.from({ length: 7 }, (_, i) => ({
   id: id('pr', i + 1),
@@ -631,6 +634,9 @@ export const premieres: PremiereRow[] = Array.from({ length: 7 }, (_, i) => ({
   endsAt: ahead(60 * 24 * (i + 7)),
   slot: (i % 4) + 1,
   status: i < 2 ? 'active' : i === 6 ? 'ended' : 'scheduled',
+  targetType: 'track',
+  targetId: id('trk', i + 5),
+  locale: null,
 }));
 export interface StaticPage {
   id: string;
@@ -806,7 +812,8 @@ export interface LabelRow {
   inn: string;
   artists: number;
   owner: string;
-  status: 'active' | 'pending';
+  status: 'active' | 'pending' | 'suspended';
+  verified?: boolean;
   createdAt: string;
 }
 export const labels: LabelRow[] = [

@@ -319,6 +319,8 @@ export const pushCampaignDetailSchema = z.object({
   body: z.record(z.string(), z.string()),
   deepLink: z.string().nullable(),
   audience: pushAudienceSchema,
+  /** Tanlangan kanallar (`in_app` doim yuboriladi — bu yerda koʻrsatilmaydi). */
+  channels: z.array(z.string()).optional(),
   status: z.string(),
   scheduledAt: z.string().nullable(),
   sentAt: z.string().nullable(),

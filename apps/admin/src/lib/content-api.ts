@@ -52,6 +52,15 @@ export const CONTENT_PATHS: Record<string, string> = {
 const pick = (o: Obj, keys: readonly string[]) =>
   Object.fromEntries(Object.entries(o).filter(([k, v]) => keys.includes(k) && v !== undefined));
 const enc = encodeURIComponent;
+const PREMIERE_FIELDS = [
+  'kind',
+  'targetType',
+  'targetId',
+  'startsAt',
+  'endsAt',
+  'slot',
+  'locale',
+] as const;
 
 /** Qo'llab-quvvatlash UI holati → DB holati. */
 const TICKET_STATUS: Record<string, string> = {
@@ -133,7 +142,7 @@ export function contentApi(c: Client) {
       case 'homeSections':
         return c.patch(
           base,
-          pick(patch, ['type', 'title', 'locales', 'visible', 'startsAt', 'endsAt']),
+          pick(patch, ['type', 'title', 'locales', 'visible', 'startsAt', 'endsAt', 'config']),
         );
       case 'banners':
         return c.patch(
@@ -142,6 +151,8 @@ export function contentApi(c: Client) {
             'title',
             'imageAssetId',
             'targetUrl',
+            'targetType',
+            'targetId',
             'startsAt',
             'endsAt',
             'locales',
@@ -154,7 +165,7 @@ export function contentApi(c: Client) {
           pick(patch, ['name', 'description', 'trackIds', 'status', 'publishAt']),
         );
       case 'premieres':
-        return c.patch(base, pick(patch, ['kind', 'startsAt', 'endsAt', 'slot']));
+        return c.patch(base, pick(patch, PREMIERE_FIELDS));
       case 'pages':
         return c.patch(base, pick(patch, ['slug', 'title', 'body', 'status']));
       case 'translations':
@@ -193,7 +204,7 @@ export function contentApi(c: Client) {
         });
       }
       case 'labels':
-        return c.patch(base, pick(patch, ['status', 'verified', 'autoApprove']));
+        return c.patch(base, pick(patch, ['name', 'inn', 'status', 'verified', 'autoApprove']));
       case 'fraud': {
         const s = String(patch.status ?? '');
         const decision =
@@ -275,7 +286,7 @@ export function contentApi(c: Client) {
       case 'homeSections':
         return c.post(
           path(k),
-          pick(row, ['type', 'title', 'locales', 'visible', 'startsAt', 'endsAt']),
+          pick(row, ['type', 'title', 'locales', 'visible', 'startsAt', 'endsAt', 'config']),
         );
       case 'banners':
         return c.post(
@@ -292,6 +303,9 @@ export function contentApi(c: Client) {
             'active',
           ]),
         );
+      case 'premieres':
+        // Ro'yxat uchungi maydonlar (title, artist, status) serverda hisoblanadi — yuborilmaydi.
+        return c.post(path(k), pick(row, PREMIERE_FIELDS));
       case 'pages':
         return c.post(path(k), pick(row, ['slug', 'title', 'body', 'status']));
       default: {

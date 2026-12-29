@@ -9,6 +9,7 @@ import {
   Card,
   CardBody,
   Checkbox,
+  ConfirmDialog,
   Dialog,
   DialogContent,
   Field,
@@ -21,7 +22,10 @@ import {
   toast,
 } from '@zornavo/panel-ui';
 import { useT } from '@/lib/i18n';
-import { useResource, useUpdateRow } from '@/lib/hooks';
+import { getApi } from '@/lib/api';
+import { changedFields, isEmptyPatch } from '@/lib/edit-forms';
+import { useInvalidate, useResource, useUpdateRow } from '@/lib/hooks';
+import { CheckGroup, DeleteButton, EditButton, FormDialog } from '@/components/edit-form';
 import { useSession } from '@/components/session';
 import { opsApi } from '@/lib/api-ext/ops';
 import { errorText } from '@/lib/api-ext/error-text';
@@ -34,6 +38,7 @@ export default function FlagsPage() {
   const q = useResource('flags');
   const upd = useUpdateRow('flags');
   const [edit, setEdit] = useState<FeatureFlag | null>(null);
+  const [deleting, setDeleting] = useState<FeatureFlag | null>(null);
   const { can } = useSession();
   const qc = useQueryClient();
   const [creating, setCreating] = useState(false);
@@ -57,8 +62,16 @@ export default function FlagsPage() {
       toast.error(errorText(e, t));
     }
   };
-  const toggle = <T extends string>(list: T[], v: T) =>
-    list.includes(v) ? list.filter((x) => x !== v) : [...list, v];
+  const remove = async (f: FeatureFlag) => {
+    try {
+      await getApi().remove('flags', f.key);
+      await qc.invalidateQueries({ queryKey: ['res', 'flags'] });
+      toast.success(t('xEdit.deleted'));
+      setDeleting(null);
+    } catch (e) {
+      toast.error(errorText(e, t));
+    }
+  };
   return (
     <>
       <PageHeader
@@ -140,9 +153,12 @@ export default function FlagsPage() {
                 </label>
               </div>
               <div className="flex items-center gap-2">
-                <Button size="sm" variant="ghost" onClick={() => setEdit(f)}>
-                  {t('common.edit')}
-                </Button>
+                {can('flags.manage') && (
+                  <>
+                    <EditButton name={f.key} onClick={() => setEdit(f)} />
+                    <DeleteButton name={f.key} onClick={() => setDeleting(f)} />
+                  </>
+                )}
                 <Switch
                   checked={f.enabled}
                   aria-label={`${f.key}`}
@@ -163,82 +179,16 @@ export default function FlagsPage() {
           </Card>
         ))}
       </div>
-      <Dialog open={!!edit} onOpenChange={(o) => !o && setEdit(null)}>
-        {edit && (
-          <DialogContent
-            title={edit.key}
-            description={edit.description}
-            closeLabel={t('common.close')}
-            footer={
-              <>
-                <Button variant="secondary" onClick={() => setEdit(null)}>
-                  {t('common.cancel')}
-                </Button>
-                <Button
-                  onClick={() => {
-                    upd(
-                      edit.key,
-                      { targeting: edit.targeting, public: edit.public ?? false },
-                      { message: t('flags.saved') },
-                    );
-                    setEdit(null);
-                  }}
-                >
-                  {t('common.save')}
-                </Button>
-              </>
-            }
-          >
-            <div className="flex flex-col gap-4">
-              {(
-                [
-                  ['platforms', PLATFORMS, (x: string) => x],
-                  [
-                    'locales',
-                    LOCALES,
-                    (x: string) => LOCALE_LABELS[x as (typeof LOCALES)[number]].name,
-                  ],
-                  ['plans', PLANS, (x: string) => x],
-                ] as const
-              ).map(([key, opts, label]) => (
-                <Field key={key} label={t(`flags.${key}`)} hint={t('flags.allUsers')}>
-                  <div className="flex flex-wrap gap-x-4">
-                    {opts.map((o) => (
-                      <label
-                        key={o}
-                        className="flex min-h-11 cursor-pointer items-center gap-2 text-sm text-fg"
-                      >
-                        <Checkbox
-                          checked={(edit.targeting[key] as string[]).includes(o)}
-                          onCheckedChange={() =>
-                            setEdit({
-                              ...edit,
-                              targeting: {
-                                ...edit.targeting,
-                                [key]: toggle(edit.targeting[key] as string[], o),
-                              },
-                            })
-                          }
-                        />{' '}
-                        {label(o)}
-                      </label>
-                    ))}
-                  </div>
-                </Field>
-              ))}
-              <Field label={t('xOps.flags.public')} hint={t('xOps.flags.publicHint')}>
-                <label className="flex min-h-11 cursor-pointer items-center gap-2 text-sm text-fg">
-                  <Checkbox
-                    checked={edit.public ?? false}
-                    onCheckedChange={(v) => setEdit({ ...edit, public: v === true })}
-                  />{' '}
-                  {t('xOps.flags.publicLabel')}
-                </label>
-              </Field>
-            </div>
-          </DialogContent>
-        )}
-      </Dialog>
+      {edit && <FlagDialog key={edit.key} flag={edit} onClose={() => setEdit(null)} />}
+      <ConfirmDialog
+        open={!!deleting}
+        onOpenChange={(o) => !o && setDeleting(null)}
+        title={t('xEdit.deleteTitle', { name: deleting?.key ?? '' })}
+        description={t('xEdit.flags.deleteBody')}
+        confirmLabel={t('common.delete')}
+        cancelLabel={t('common.cancel')}
+        onConfirm={() => deleting && remove(deleting)}
+      />
       <Dialog open={creating} onOpenChange={setCreating}>
         <DialogContent
           title={t('xOps.flags.create')}
@@ -278,5 +228,66 @@ export default function FlagsPage() {
         </DialogContent>
       </Dialog>
     </>
+  );
+}
+
+function FlagDialog({ flag, onClose }: { flag: FeatureFlag; onClose: () => void }) {
+  const { t } = useT();
+  const invalidate = useInvalidate();
+  const [description, setDescription] = useState(flag.description);
+  const [targeting, setTargeting] = useState(flag.targeting);
+  const [isPublic, setPublic] = useState(flag.public ?? false);
+  const save = async () => {
+    const patch = changedFields(
+      { description: flag.description, targeting: flag.targeting, public: flag.public ?? false },
+      { description: description.trim(), targeting, public: isPublic },
+    );
+    if (isEmptyPatch(patch)) return;
+    await getApi().update('flags', flag.key, patch);
+    toast.success(t('flags.saved'));
+    await invalidate('flags');
+  };
+  return (
+    <FormDialog title={flag.key} valid onSave={save} onClose={onClose}>
+      <Field label={t('cols.description')} optionalLabel={t('common.optional')}>
+        <Input
+          value={description}
+          maxLength={500}
+          onChange={(e) => setDescription(e.target.value)}
+        />
+      </Field>
+      <CheckGroup
+        legend={t('flags.platforms')}
+        hint={t('xEdit.flags.emptyAll')}
+        options={PLATFORMS.map((x) => ({ value: x, label: x }))}
+        value={targeting.platforms}
+        onChange={(platforms) => setTargeting({ ...targeting, platforms })}
+      />
+      <CheckGroup
+        legend={t('flags.locales')}
+        hint={t('xEdit.flags.emptyAll')}
+        options={LOCALES.map((x) => ({ value: x, label: LOCALE_LABELS[x].name }))}
+        value={targeting.locales}
+        onChange={(locales) => setTargeting({ ...targeting, locales })}
+      />
+      <CheckGroup
+        legend={t('flags.plans')}
+        hint={t('xEdit.flags.emptyAll')}
+        options={PLANS.map((x) => ({ value: x, label: t(`plans.names.${x}`) }))}
+        value={targeting.plans}
+        onChange={(plans) => setTargeting({ ...targeting, plans })}
+      />
+      <div>
+        <label className="flex min-h-11 cursor-pointer items-center gap-2 text-sm text-fg">
+          <Checkbox
+            checked={isPublic}
+            aria-label={t('xOps.flags.publicLabel')}
+            onCheckedChange={(v) => setPublic(v === true)}
+          />
+          {t('xOps.flags.publicLabel')}
+        </label>
+        <p className="text-xs text-fg-subtle">{t('xOps.flags.publicHint')}</p>
+      </div>
+    </FormDialog>
   );
 }

@@ -204,6 +204,64 @@ describe('Admin hamkorlar va ishonch', () => {
     ).toBe(204);
   });
 
+  it('leybl tahriri: nom va STIR tekshiriladi, ruxsat va audit (STIR yashirilgan)', async () => {
+    const label = await fx.prisma.label.create({
+      data: {
+        name: 'Eski Leybl',
+        slug: 'eski-leybl',
+        status: 'active',
+        taxId: '305123456',
+        autoApprove: true,
+      },
+    });
+    const patch = (at: string, payload: Record<string, unknown>) =>
+      http({
+        method: 'PATCH',
+        url: `/admin/partners/labels/${label.id}`,
+        headers: bearer(at),
+        payload,
+      });
+    expect((await patch(plain.at, { name: 'Yangi' })).statusCode).toBe(403);
+    for (const bad of [
+      { name: ' x ' },
+      { name: 'a'.repeat(161) },
+      { inn: '12345' },
+      { inn: '305***56' },
+      { ownerUserId: partner.userId },
+    ])
+      expect((await patch(partner.at, bad)).statusCode).toBe(400);
+
+    const ok = await patch(partner.at, {
+      name: '  Yangi Leybl ',
+      inn: '306987654',
+      verified: true,
+    });
+    expect(ok.statusCode).toBe(200);
+    expect(ok.json()).toMatchObject({
+      id: label.id,
+      name: 'Yangi Leybl',
+      inn: '306***54',
+      verified: true,
+      status: 'active',
+    });
+    // Yuborilmagan maydonlar va slug (manzil) o'zgarmaydi.
+    expect(await fx.prisma.label.findUniqueOrThrow({ where: { id: label.id } })).toMatchObject({
+      taxId: '306987654',
+      slug: 'eski-leybl',
+      autoApprove: true,
+    });
+    const change = await fx.prisma.entityChange.findFirstOrThrow({
+      where: { entityType: 'label', entityId: label.id },
+    });
+    expect(change.actorUserId).toBe(partner.userId);
+    expect(change.diff).toMatchObject({
+      name: { from: 'Eski Leybl', to: 'Yangi Leybl' },
+      innMasked: { from: '305***56', to: '306***54' },
+      verified: { from: false, to: true },
+    });
+    expect(JSON.stringify(change.diff)).not.toMatch(/305123456|306987654/);
+  });
+
   it("shartnoma: qoralama → chop etish (o'zgarmas), imzo va qarshi imzo", async () => {
     const tpl = await http({
       method: 'POST',

@@ -43,6 +43,14 @@ import {
   type CreativeFormat,
   type CreativePlacement,
 } from '@/lib/ad-creatives';
+import {
+  changedFields,
+  creativeForm,
+  creativePayload,
+  intIn,
+  isEmptyPatch,
+} from '@/lib/edit-forms';
+import { CheckGroup, EditButton, FormDialog } from '@/components/edit-form';
 
 type Format = CreativeFormat;
 type Placement = CreativePlacement;
@@ -79,6 +87,7 @@ export function AdDetailsDialog({ ad, onClose }: { ad: AdCampaign | null; onClos
   const [file, setFile] = useState<File | null>(null);
   const [progress, setProgress] = useState<number | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
+  const [editing, setEditing] = useState<AdCreativeView | null>(null);
   const [remove, setRemove] = useState<{ id: string; name: string } | null>(null);
   const fileErr = file ? creativeFileError(form.format, file) : null;
   const refresh = () => qc.invalidateQueries({ queryKey: ['ad-creatives', id] });
@@ -368,6 +377,7 @@ export function AdDetailsDialog({ ad, onClose }: { ad: AdCampaign | null; onClos
                   {t('xOps.ads.reject')}
                 </Button>
               )}
+              <EditButton name={c.name} onClick={() => setEditing(c)} />
               <Button
                 size="sm"
                 variant="danger-ghost"
@@ -490,6 +500,14 @@ export function AdDetailsDialog({ ad, onClose }: { ad: AdCampaign | null; onClos
         {progress !== null && (
           <Progress className="mt-3" value={progress} label={t('xGaps.common.uploading')} />
         )}
+        {editing && (
+          <CreativeDialog
+            key={editing.id}
+            creative={editing}
+            onSaved={refresh}
+            onClose={() => setEditing(null)}
+          />
+        )}
         <ConfirmDialog
           open={!!remove}
           onOpenChange={(o) => !o && setRemove(null)}
@@ -501,5 +519,105 @@ export function AdDetailsDialog({ ad, onClose }: { ad: AdCampaign | null; onClos
         />
       </DialogContent>
     </Dialog>
+  );
+}
+
+function CreativeDialog({
+  creative,
+  onSaved,
+  onClose,
+}: {
+  creative: AdCreativeView;
+  onSaved: () => Promise<unknown>;
+  onClose: () => void;
+}) {
+  const { t } = useT();
+  const { format } = creative;
+  const [initial] = useState(() => creativeForm(creative));
+  const [f, setF] = useState(initial);
+  const url = f.clickUrl.trim();
+  const urlOk = !url || isHttpUrl(url);
+  // Tegilmagan qiymat (masalan faylidan o'qilgan 14.7 s) tekshirilmaydi.
+  const durationOk =
+    format !== 'audio' ||
+    f.durationSec === initial.durationSec ||
+    f.durationSec === '' ||
+    intIn(f.durationSec, 1, 120);
+  const skipOk =
+    format !== 'video' ||
+    f.skippableSec === initial.skippableSec ||
+    f.skippableSec === '' ||
+    intIn(f.skippableSec, 0, 120);
+  const allowed = placementsFor(format);
+  const save = async () => {
+    const patch = changedFields(creativePayload(initial, format), creativePayload(f, format));
+    if (isEmptyPatch(patch)) return;
+    await opsApi().updateCreative(creative.id, patch);
+    await onSaved();
+    toast.success(t('common.saved'));
+  };
+  return (
+    <FormDialog
+      title={t('xEdit.ads.editCreative')}
+      valid={f.name.trim().length >= 2 && f.placements.length > 0 && urlOk && durationOk && skipOk}
+      onSave={save}
+      onClose={onClose}
+    >
+      <Field label={t('cols.name')}>
+        <Input
+          value={f.name}
+          maxLength={200}
+          onChange={(e) => setF({ ...f, name: e.target.value })}
+        />
+      </Field>
+      <CheckGroup
+        legend={t('xOps.ads.placement')}
+        options={allowed.map((p) => ({
+          value: p,
+          label: t(`xOps.ads.placements.${p}`),
+          disabled: allowed.length === 1,
+        }))}
+        value={f.placements}
+        onChange={(placements) => setF({ ...f, placements })}
+      />
+      <Field
+        label={t('xOps.ads.clickUrl')}
+        hint={t('xOps.ads.clickUrlHint')}
+        error={!urlOk ? t('xOps.ads.clickUrlInvalid') : undefined}
+      >
+        <Input
+          type="url"
+          value={f.clickUrl}
+          maxLength={1000}
+          placeholder="https://"
+          onChange={(e) => setF({ ...f, clickUrl: e.target.value })}
+        />
+      </Field>
+      {format === 'audio' && (
+        <Field
+          label={t('xOps.ads.seconds')}
+          error={!durationOk ? t('xEdit.range', { min: 1, max: 120 }) : undefined}
+        >
+          <Input
+            inputMode="numeric"
+            value={f.durationSec}
+            onChange={(e) => setF({ ...f, durationSec: e.target.value.trim() })}
+          />
+        </Field>
+      )}
+      {format === 'video' && (
+        <Field
+          label={t('xOps.ads.skippableSec')}
+          hint={t('xOps.ads.skippableHint')}
+          error={!skipOk ? t('xEdit.range', { min: 0, max: 120 }) : undefined}
+        >
+          <Input
+            inputMode="numeric"
+            value={f.skippableSec}
+            onChange={(e) => setF({ ...f, skippableSec: e.target.value.trim() })}
+          />
+        </Field>
+      )}
+    </FormDialog>
   );
 }

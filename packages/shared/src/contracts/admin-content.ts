@@ -22,7 +22,7 @@ import {
 import { REJECTION_REASONS } from '../admin';
 import { RELEASE_LANGUAGES, studioTrackInputSchema, studioUploadCreateSchema } from './studio';
 import { otpCodeSchema, uzPhoneSchema } from '../schemas';
-import { socialLinksSchema } from '../studio';
+import { labelApplicationSchema, socialLinksSchema } from '../studio';
 
 const uuid = z.string().uuid();
 const isoDate = z.string().datetime({ offset: true });
@@ -670,6 +670,18 @@ export const claimDecisionSchema = z.object({
   decision: z.enum(['approve', 'reject']),
   note: z.string().max(2000).optional(),
 });
+/** Leybl tahriri: nom va STIR arizadagi (`labelApplicationSchema`) bilan bir xil tekshiriladi. Ega bu yerda almashmaydi. */
+export const labelPatchSchema = z
+  .object({
+    name: z.string().trim().pipe(labelApplicationSchema.shape.companyName).optional(),
+    inn: labelApplicationSchema.shape.inn.optional(),
+    status: z.enum(['active', 'suspended']).optional(),
+    verified: z.boolean().optional(),
+    autoApprove: z.boolean().optional(),
+  })
+  .strict();
+export type LabelPatch = z.infer<typeof labelPatchSchema>;
+
 export const labelArtistLinkSchema = z.object({
   labelId: uuid,
   artistId: uuid,

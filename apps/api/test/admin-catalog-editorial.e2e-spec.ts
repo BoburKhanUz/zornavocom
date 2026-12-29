@@ -565,6 +565,26 @@ describe('Admin katalog va muharrirlik', () => {
       payload: { slug: 'shartlar', title: { 'uz-Latn': 'X' }, body: {} },
     });
     expect(again.statusCode).toBe(409);
+    // Tahrirda ham band manzil — 409 (500 emas); qoralamaga qaytarish ishlaydi.
+    const second = await http({
+      method: 'POST',
+      url: '/admin/editorial/pages',
+      headers: bearer(editor.at),
+      payload: { slug: 'yordam', title: { 'uz-Latn': 'Yordam' }, body: {} },
+    });
+    const patchPage = (id: string, payload: Record<string, unknown>) =>
+      http({
+        method: 'PATCH',
+        url: `/admin/editorial/pages/${id}`,
+        headers: bearer(editor.at),
+        payload,
+      });
+    const clash = await patchPage(second.json().id, { slug: 'shartlar' });
+    expect(clash.statusCode).toBe(409);
+    expect(clash.json().code).toBe('SLUG_TAKEN');
+    const back = await patchPage(ok.json().id, { slug: 'shartlar-2', status: 'draft' });
+    expect(back.statusCode).toBe(200);
+    expect(back.json()).toMatchObject({ slug: 'shartlar-2', status: 'draft' });
     const tr = await http({
       method: 'PATCH',
       url: '/admin/editorial/translations/home.title',

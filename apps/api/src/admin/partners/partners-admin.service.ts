@@ -10,6 +10,7 @@ import {
   type contractTemplateCreateSchema,
   type contractVersionDraftSchema,
   type labelArtistLinkSchema,
+  type LabelPatch,
   type Locale,
 } from '@zornavo/shared';
 import { createHash } from 'node:crypto';
@@ -32,6 +33,8 @@ import { PrivateFilesService } from '../common/private-files.service';
 
 const OPEN_APP: ApplicationStatus[] = ['submitted', 'in_review'];
 const sha256 = (s: string) => createHash('sha256').update(s, 'utf8').digest('hex');
+/** STIR faqat yashirilgan ko'rinishda chiqadi: 305***56. */
+const maskInn = (v: string | null) => (v ? `${v.slice(0, 3)}***${v.slice(-2)}` : '');
 const HTML_TAG = /<\s*\/?\s*[a-z!?][^>]*>/i;
 
 /**
@@ -531,9 +534,13 @@ export class PartnersAdminService {
 
   // ------------------------------------------------------------------ leybllar va bog'lanishlar
 
-  async labels(q: { limit: number; offset: number; q?: string }) {
+  async labels(q: { limit: number; offset: number; q?: string; id?: string }) {
     const rows = await this.prisma.label.findMany({
-      where: { deletedAt: null, ...(q.q ? { name: { contains: q.q, mode: 'insensitive' } } : {}) },
+      where: {
+        deletedAt: null,
+        ...(q.id ? { id: q.id } : {}),
+        ...(q.q ? { name: { contains: q.q, mode: 'insensitive' } } : {}),
+      },
       orderBy: { createdAt: 'desc' },
       take: q.limit,
       skip: q.offset,
@@ -549,7 +556,7 @@ export class PartnersAdminService {
     return rows.map((l) => ({
       id: l.id,
       name: l.name,
-      inn: l.taxId ? `${l.taxId.slice(0, 3)}***${l.taxId.slice(-2)}` : '',
+      inn: maskInn(l.taxId),
       artists: l._count.artists,
       owner: l.members[0]?.user.displayName ?? '—',
       status:
@@ -563,32 +570,37 @@ export class PartnersAdminService {
     }));
   }
 
-  async patchLabel(
-    id: string,
-    body: { status?: 'active' | 'suspended'; verified?: boolean; autoApprove?: boolean },
-    user: AuthUser,
-  ) {
+  async patchLabel(id: string, body: LabelPatch, user: AuthUser) {
     const l = await this.prisma.label.findFirst({ where: { id, deletedAt: null } });
     if (!l) throw Errors.notFound('Leybl topilmadi');
     const data: Prisma.LabelUpdateInput = {};
+    if (body.name !== undefined) data.name = body.name;
+    if (body.inn !== undefined) data.taxId = body.inn;
     if (body.status) data.status = body.status;
     if (body.verified !== undefined)
       data.verifiedAt = body.verified ? (l.verifiedAt ?? new Date()) : null;
     if (body.autoApprove !== undefined) data.autoApprove = body.autoApprove;
+    // Auditda STIR faqat yashirilgan ko'rinishda.
+    const before: Record<string, unknown> = {
+      name: l.name,
+      innMasked: maskInn(l.taxId),
+      status: l.status,
+      verified: Boolean(l.verifiedAt),
+      autoApprove: l.autoApprove,
+    };
+    const { inn, ...rest } = body;
+    const after = { ...rest, ...(inn === undefined ? {} : { innMasked: maskInn(inn) }) };
     await this.prisma.label.update({ where: { id }, data });
     await this.audit.recordChange({
       entityType: 'label',
       entityId: id,
       diff: Object.fromEntries(
-        Object.entries(body).map(([k, v]) => [
-          k,
-          { from: k === 'status' ? l.status : null, to: v },
-        ]),
+        Object.entries(after).map(([k, v]) => [k, { from: before[k] ?? null, to: v }]),
       ),
       actorUserId: user.id,
       source: 'admin',
     });
-    return (await this.labels({ limit: 200, offset: 0, q: l.name })).find((x) => x.id === id);
+    return (await this.labels({ limit: 1, offset: 0, id }))[0];
   }
 
   async labelArtists(labelId?: string) {

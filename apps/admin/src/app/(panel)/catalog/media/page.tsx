@@ -174,12 +174,13 @@ function VideosTab() {
           write && (
             <>
               <Button
-                size="sm"
+                size="icon-sm"
                 variant="ghost"
+                title={t('common.edit')}
                 aria-label={`${t('common.edit')}: ${v.title}`}
                 onClick={() => setEditing(v)}
               >
-                <Pencil /> {t('common.edit')}
+                <Pencil />
               </Button>
               {v.status === 'published' ? (
                 <Button
@@ -585,12 +586,13 @@ function RingtonesTab() {
           write && (
             <>
               <Button
-                size="sm"
+                size="icon-sm"
                 variant="ghost"
+                title={t('common.edit')}
                 aria-label={`${t('common.edit')}: ${r.title}`}
                 onClick={() => openForm(r)}
               >
-                <Pencil /> {t('common.edit')}
+                <Pencil />
               </Button>
               {r.status === 'published' ? (
                 <Button

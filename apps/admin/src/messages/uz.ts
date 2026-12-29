@@ -9,6 +9,7 @@ import { oqimUz } from './ext/oqim';
 import { presaleUz } from './ext/presale';
 import { shareUz } from './ext/share';
 import { artistUz } from './ext/artist';
+import { editUz } from './ext/edit';
 import { importTableUz } from './ext/import-table';
 import { aiUz } from './ext/ai';
 import { appPromoUz } from './ext/app-promo';
@@ -1045,6 +1046,7 @@ export const uz = {
   xUpload: uploadUz,
   xShare: shareUz,
   xArtist: artistUz,
+  xEdit: editUz,
   xTable: importTableUz,
   xAi: aiUz,
   xAppPromo: appPromoUz,

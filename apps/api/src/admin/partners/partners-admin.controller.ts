@@ -23,6 +23,7 @@ import {
   countersignSchema,
   labelArtistLinkSchema,
   labelArtistUnlinkSchema,
+  labelPatchSchema,
 } from '@zornavo/shared';
 import { Throttle } from '@nestjs/throttler';
 import type { FastifyRequest } from 'fastify';
@@ -41,13 +42,6 @@ import { PartnersAdminService } from './partners-admin.service';
 
 const appsQuery = adminListQuerySchema.extend({ status: z.enum(['open', 'all']).default('all') });
 const linksQuery = z.object({ labelId: z.string().uuid().optional() });
-const labelPatchSchema = z
-  .object({
-    status: z.enum(['active', 'suspended']).optional(),
-    verified: z.boolean().optional(),
-    autoApprove: z.boolean().optional(),
-  })
-  .strict();
 type B<T extends z.ZodTypeAny> = z.infer<T>;
 const Uuid = (name: string) => Param(name, new ParseUUIDPipe());
 

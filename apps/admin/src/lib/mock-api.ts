@@ -5,6 +5,7 @@
  */
 import { isFourEyesSettingKey, type ApprovalRequest, type PlatformSettings } from '@zornavo/shared';
 import { MOCK_SESSION_COOKIE, mockDelay, mockError, readCookie } from '@zornavo/panel-ui';
+import type { HomeSectionRow } from './edit-forms';
 import * as M from './mock-data';
 import {
   applyApiSettingChanges,
@@ -163,6 +164,17 @@ export function mockApi(): AdminApi {
       if (name === 'moderation.decide') {
         const ids = (payload?.itemIds as string[]) ?? [];
         db.moderation = db.moderation.filter((m) => !ids.includes(m.id));
+      }
+      if (name === 'home.publish') {
+        const order = (payload?.order as string[]) ?? [];
+        db.homeSections = (db.homeSections as HomeSectionRow[]).map((h) =>
+          order.includes(h.id)
+            ? {
+                ...h,
+                order: { ...h.order, [String(payload?.target)]: order.indexOf(h.id) },
+              }
+            : h,
+        );
       }
       if (name === 'settings.allFree') settings = { ...settings, allFree: !!payload?.value };
       audit(name, String(payload?.target ?? payload?.itemIds ?? '—'), payload);

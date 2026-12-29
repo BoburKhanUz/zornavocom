@@ -9,6 +9,7 @@ import { oqimRu } from './ext/oqim';
 import { presaleRu } from './ext/presale';
 import { shareRu } from './ext/share';
 import { artistRu } from './ext/artist';
+import { editRu } from './ext/edit';
 import { importTableRu } from './ext/import-table';
 import { aiRu } from './ext/ai';
 import { appPromoRu } from './ext/app-promo';
@@ -1052,6 +1053,7 @@ export const ru: DeepStrings<AdminMessages> = {
   xUpload: uploadRu,
   xShare: shareRu,
   xArtist: artistRu,
+  xEdit: editRu,
   xTable: importTableRu,
   xAi: aiRu,
   xAppPromo: appPromoRu,

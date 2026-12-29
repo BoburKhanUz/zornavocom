@@ -626,7 +626,7 @@ export class EditorialService {
     if (!page) throw Errors.notFound('Sahifa topilmadi');
     if (body.title) this.checkNoHtml(body.title);
     if (body.body) this.checkNoHtml(body.body);
-    await this.prisma.$transaction(async (tx) => {
+    const write = async (tx: Prisma.TransactionClient) => {
       await tx.cmsPage.update({
         where: { id },
         data: {
@@ -642,7 +642,14 @@ export class EditorialService {
         },
       });
       await this.upsertContents(tx, id, body.title ?? {}, body.body ?? {});
-    });
+    };
+    try {
+      await this.prisma.$transaction(write);
+    } catch (err) {
+      if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2002')
+        throw Errors.conflict('SLUG_TAKEN', 'Bu slug band');
+      throw err;
+    }
     await this.audit.recordChange({
       entityType: 'cms_page',
       entityId: id,
