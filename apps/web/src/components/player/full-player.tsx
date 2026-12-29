@@ -91,11 +91,12 @@ export function FullPlayer() {
             <div
               className={`flex min-h-0 flex-col justify-end gap-6 lg:justify-center ${view !== 'cover' ? 'max-lg:hidden' : ''}`}
             >
-              <div className="flex min-h-0 flex-1 items-center justify-center lg:flex-none">
+              {/* Telefonda muqova qolgan balandlikka moslashadi — kichik ekranda nomni yopib qo'ymaydi */}
+              <div className="flex min-h-0 flex-1 items-center justify-center max-lg:[container-type:size] lg:flex-none">
                 <m.div
                   layoutId="player-cover"
                   transition={{ type: 'spring', stiffness: 300, damping: 34 }}
-                  className="aspect-square w-full max-w-[min(100%,52vh,460px)] overflow-hidden rounded-xl shadow-[0_30px_80px_-20px_rgb(0_0_0/0.7)]"
+                  className="aspect-square max-lg:w-[min(100cqw,100cqh,460px)] lg:w-full lg:max-w-[min(100%,52vh,460px)] overflow-hidden rounded-xl shadow-[0_30px_80px_-20px_rgb(0_0_0/0.7)]"
                 >
                   <CoverImage
                     src={track.coverUrl}

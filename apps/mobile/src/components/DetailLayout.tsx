@@ -11,7 +11,8 @@ import Animated, {
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
-import { darken, getCoverColor } from '@/lib/coverColor';
+import { darken } from '@/lib/coverColor';
+import { useCoverPalette } from '@/lib/coverPalette';
 import { colors, contentColumn } from '@/theme';
 import { useChromeInset } from './chrome/useChromeInset';
 import { Cover } from './ui/Cover';
@@ -50,7 +51,8 @@ export function DetailLayout({
   const bottom = useChromeInset();
   const { width, height } = useWindowDimensions();
   const y = useSharedValue(0);
-  const base = accentColor ?? getCoverColor(coverUri);
+  const cover = useCoverPalette(coverUri);
+  const base = accentColor ?? cover.color;
   // Landshaftda balandlik bo'yicha ham cheklanadi (ro'yxat ko'rinib tursin)
   const coverSize = Math.min(width * 0.62, 280, Math.max(140, height * 0.45));
   const onScroll = useAnimatedScrollHandler((e) => {

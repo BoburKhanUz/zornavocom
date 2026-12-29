@@ -1,3 +1,4 @@
+import { waveStrandColors } from '@zornavo/brand';
 import type { TrackSummary } from '@zornavo/shared';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useEffect } from 'react';
@@ -14,7 +15,8 @@ import Animated, {
 import { Icon } from '@/components/ui/Icon';
 import { PressableScale } from '@/components/ui/PressableScale';
 import { Text } from '@/components/ui/Text';
-import { withAlpha, getCoverColor } from '@/lib/coverColor';
+import { withAlpha } from '@/lib/coverColor';
+import { useCoverPalette } from '@/lib/coverPalette';
 import { useOqim } from '@/oqim/core';
 import { useOqimT } from '@/oqim/i18n';
 import { startWaveWithToast, useCurrentWave, useWaveAccess } from '@/oqim/waveRuntime';
@@ -47,6 +49,8 @@ export function WaveFromTrackCard({
   const access = useWaveAccess();
   const starting = useOqim((s) => s.starting);
   const wave = useCurrentWave();
+  const { color: tint, palette } = useCoverPalette(track.coverUrl);
+  const strands = waveStrandColors(palette);
   const state = waveCardState({
     flagOn: access.enabled,
     starting,
@@ -54,7 +58,6 @@ export function WaveFromTrackCard({
   });
   if (state === 'hidden') return null;
 
-  const tint = getCoverColor(track.coverUrl);
   const start = () => {
     if (state !== 'idle' || access.loading) return;
     void startWaveWithToast({ type: 'track', track }, access, {
@@ -78,12 +81,20 @@ export function WaveFromTrackCard({
       testID="player-wave-card"
     >
       <LinearGradient
-        colors={[withAlpha(tint, 0.5), 'rgba(250,204,21,0.16)', withAlpha(tint, 0.35)]}
+        colors={[withAlpha(tint, 0.5), withAlpha(strands[1], 0.14), withAlpha(strands[2], 0.22)]}
         start={{ x: 0, y: 0 }}
         end={{ x: 1, y: 1 }}
         style={StyleSheet.absoluteFill}
       />
-      <WaveLines moving={active && moving} />
+      <WaveLines moving={active && moving} strands={strands} />
+      {/* Yozuv ortida chiziqlar xiralashadi — matn aniq o'qiladi */}
+      <LinearGradient
+        colors={['rgba(9,9,11,0)', 'rgba(9,9,11,0.45)', 'rgba(9,9,11,0)']}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 1, y: 0 }}
+        style={StyleSheet.absoluteFill}
+        pointerEvents="none"
+      />
       <Text variant="caption" color={colors.accent} numberOfLines={1} style={styles.label}>
         {active ? t('fromTrackActive') : t('fromTrack')}
       </Text>
@@ -101,8 +112,8 @@ export function WaveFromTrackCard({
   );
 }
 
-/** Tasma ichidagi oltin to'lqin chiziqlari (bosh sahifadagi to'lqin rasmlari). Faqat to'lqin ijrosida suriladi. */
-function WaveLines({ moving }: { moving: boolean }) {
+/** Tasmadagi uch chiziq: oltin (brend) va muqovaning ikki rangi. Faqat to'lqin ijrosida suriladi. */
+function WaveLines({ moving, strands }: { moving: boolean; strands: string[] }) {
   const reduce = useReducedMotion();
   const x = useSharedValue(0);
   const run = moving && !reduce;
@@ -122,16 +133,20 @@ function WaveLines({ moving }: { moving: boolean }) {
       accessibilityElementsHidden
     >
       {[
-        { src: WAVE_A, style: a, opacity: 0.55 },
-        { src: WAVE_B, style: b, opacity: 0.35 },
+        { src: WAVE_A, style: a, opacity: 0.75, shift: 0 },
+        { src: WAVE_B, style: b, opacity: 0.8, shift: 0 },
+        { src: WAVE_A, style: b, opacity: 0.7, shift: -PERIOD / 3 },
       ].map((l, i) => (
-        <Animated.View key={i} style={[styles.lines, { opacity: l.opacity }, l.style]}>
-          {[0, 1, 2].map((n) => (
+        <Animated.View
+          key={i}
+          style={[styles.lines, { opacity: l.opacity, left: l.shift }, l.style]}
+        >
+          {[0, 1, 2, 3].map((n) => (
             <Image
               key={n}
               source={l.src}
               resizeMode="stretch"
-              tintColor={colors.accent}
+              tintColor={strands[i]}
               style={styles.line}
             />
           ))}
@@ -163,7 +178,7 @@ const styles = StyleSheet.create({
     top: 0,
     bottom: 0,
     left: 0,
-    width: PERIOD * 3,
+    width: PERIOD * 4,
     flexDirection: 'row',
   },
   line: { width: PERIOD, height: '100%' },

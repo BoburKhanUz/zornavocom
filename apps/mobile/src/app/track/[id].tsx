@@ -20,7 +20,8 @@ import { PlayPauseButton } from '@/components/ui/PlayPauseButton';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { Text } from '@/components/ui/Text';
 import { playTracks } from '@/features/playback';
-import { darken, getCoverColor } from '@/lib/coverColor';
+import { darken } from '@/lib/coverColor';
+import { useCoverPalette } from '@/lib/coverPalette';
 import { joinArtists } from '@/lib/format';
 import { usePlayer } from '@/player';
 import { colors, contentColumn } from '@/theme';
@@ -121,6 +122,7 @@ export default function TrackScreen() {
   const insets = useSafeAreaInsets();
   const bottom = useChromeInset();
   const q = useTrack(id);
+  const base = useCoverPalette(q.data?.coverUrl).color;
   const isCurrent = usePlayer((s) => s.queue[s.index]?.id === id);
   const position = usePlayer((s) => (isCurrent ? s.position : 0));
   const seek = usePlayer((s) => s.seek);
@@ -130,7 +132,6 @@ export default function TrackScreen() {
   // Matn yo'q bo'lsa yorliqlar ham yo'q — faqat izohlar
   const lyrics = lyricsOn ? (q.data?.lyrics ?? null) : null;
   const tab = lyrics ? selected : 'comments';
-  const base = getCoverColor(q.data?.coverUrl);
 
   return (
     <LinearGradient

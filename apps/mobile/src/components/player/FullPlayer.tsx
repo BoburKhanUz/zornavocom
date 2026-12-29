@@ -35,7 +35,8 @@ import { PlayPauseButton } from '@/components/ui/PlayPauseButton';
 import { PressableScale } from '@/components/ui/PressableScale';
 import { Text } from '@/components/ui/Text';
 import { skipNext } from '@/features/playback';
-import { darken, getCoverColor } from '@/lib/coverColor';
+import { darken } from '@/lib/coverColor';
+import { useCoverPalette } from '@/lib/coverPalette';
 import { haptics } from '@/lib/haptics';
 import { joinArtists } from '@/lib/format';
 import { shareLink } from '@/lib/share';
@@ -99,9 +100,11 @@ export function FullPlayer() {
     if (expanded) drag.value = 0;
   }, [expanded, progress, drag, reduce]);
 
+  const { color: coverColor, settled } = useCoverPalette(track?.coverUrl);
   useEffect(() => {
-    tint.value = withTiming(darken(getCoverColor(track?.coverUrl), 0.35), { duration: 450 });
-  }, [track?.coverUrl, tint]);
+    // Rang hisoblanguncha oldingi fon turadi — noto'g'ri rang bir lahza chaqnab ketmaydi.
+    if (settled) tint.value = withTiming(darken(coverColor, 0.35), { duration: 450 });
+  }, [coverColor, settled, tint]);
 
   useEffect(() => {
     if (!expanded || Platform.OS === 'web') return;

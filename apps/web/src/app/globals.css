@@ -71,6 +71,15 @@
     transform: scale(0.86);
   }
 }
+/* "Trekdan to'lqin" tasmasi: bitta davrga (400 birlik) uzluksiz surilish */
+@keyframes zn-wave-strip {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-400px);
+  }
+}
 @keyframes zn-breathe {
   0%,
   100% {

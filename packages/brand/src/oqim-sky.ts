@@ -125,3 +125,57 @@ export function dominantColors(data: ArrayLike<number>, max = 3): Rgb[] {
   }
   return out;
 }
+
+type Hsl = [h: number, s: number, l: number];
+function rgbToHsl([r, g, b]: Rgb): Hsl {
+  const mx = Math.max(r, g, b),
+    mn = Math.min(r, g, b),
+    d = mx - mn,
+    l = (mx + mn) / 2;
+  if (d === 0) return [0, 0, l];
+  const h = mx === r ? ((g - b) / d + 6) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  return [h * 60, d / (1 - Math.abs(2 * l - 1)), l];
+}
+function hslToRgb([h, s, l]: Hsl): Rgb {
+  const f = (n: number) => {
+    const k = (n + (((h % 360) + 360) % 360) / 30) % 12;
+    return l - s * Math.min(l, 1 - l) * Math.max(-1, Math.min(k - 3, 9 - k, 1));
+  };
+  return [f(0), f(8), f(4)];
+}
+const hueGap = (a: number, b: number) => Math.abs(((a - b + 540) % 360) - 180);
+
+/** Muqova ma'lum bo'lmasa: oltin, qahrabo, och sariq. */
+const STRAND_DEFAULTS = ['#facc15', '#fb923c', '#fde68a'] as const;
+
+/**
+ * "Trekdan to'lqin" tasmasidagi 3 chiziq: birinchisi doim brend oltini, qolgan ikkitasi — muqova ranglari. Qora fonda
+ * ko'rinishi uchun ranglar ochiladi va to'yintiriladi; bir-biriga (yoki oltinga) juda yaqin bo'lsa tusi siljitiladi.
+ * Kulrang/oq-qora muqovada — standart ranglar.
+ */
+export function waveStrandColors(cover: readonly Rgb[] | null): [string, string, string] {
+  const vivid = (cover ?? []).map(rgbToHsl).filter(([, s]) => s >= 0.12);
+  if (!vivid.length) return [...STRAND_DEFAULTS];
+  const gold = rgbToHsl(GOLD)[0];
+  const used = [gold];
+  const pick = (c: Hsl): string => {
+    let h = c[0];
+    // Oltindan uzoqlashadigan tomonga: qizg'ish muqovaga yashil chiziq tushmaydi, sovuq muqova sovuqligicha qoladi
+    const step = ((h - gold + 540) % 360) - 180 < 0 ? -30 : 30;
+    for (let i = 0; i < 8 && used.some((u) => hueGap(u, h) < 28); i++) h += step;
+    used.push(h);
+    return rgbToHex(hslToRgb([h, Math.max(0.7, Math.min(1, c[1])), 0.66]));
+  };
+  return ['#facc15', pick(vivid[0]!), pick(vivid[1] ?? vivid[0]!)];
+}
+
+/** Sahifa foni uchun muqova rangi: ustidagi oq matn o'qilishi uchun juda yorug' rang to'qlashtiriladi. */
+export function backdropColor(c: Rgb, maxLuminance = 0.22): string {
+  const lin = (v: number) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
+  let x = c;
+  for (let i = 0; i < 20; i++) {
+    if (0.2126 * lin(x[0]) + 0.7152 * lin(x[1]) + 0.0722 * lin(x[2]) <= maxLuminance) break;
+    x = mixRgb(x, [0, 0, 0], 0.08);
+  }
+  return rgbToHex(x);
+}
