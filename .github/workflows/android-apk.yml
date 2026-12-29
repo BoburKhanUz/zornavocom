@@ -247,6 +247,8 @@ jobs:
         env:
           MAESTRO_CLI_NO_ANALYTICS: '1'
           MAESTRO_CLI_ANALYSIS_NOTIFICATION_DISABLED: 'true'
+          MOBILE_QA_AVD: smoke
+          ANDROID_AVD_HOME: ${{ github.workspace }}/.avd
         run: npm run mobile:qa:android
 
       - name: Maestro natijalari
@@ -258,6 +260,7 @@ jobs:
           path: |
             apps/mobile/.mobile-qa/maestro-android.json
             apps/mobile/.mobile-qa/junit-android-*.xml
+            apps/mobile/.mobile-qa/emulator-restart.log
             apps/mobile/screenshots/current/maestro-android/**
           retention-days: 14
           if-no-files-found: ignore
