@@ -392,7 +392,7 @@ services:
   clamav:
     # clamd (INSTREAM, TCP 3310) — worker yuklangan fayllarni tekshiradi. Imzolar freshclam bilan yangilanadi
     # (egress: database.clamav.net). Faqat backend tarmog'ida tinglaydi, hostga ochilmaydi.
-    image: clamav/clamav:1.4
+    image: clamav/clamav:1.5
     profiles: [worker]
     <<: *hardened
     cap_add: [SETUID, SETGID, CHOWN, DAC_OVERRIDE]
@@ -507,7 +507,7 @@ services:
 
   # ---------------------------------------------------------------- data (app server)
   redis:
-    image: redis:8.4.10-alpine
+    image: redis:8.12.2-alpine
     <<: *hardened
     user: "999:1000"
     read_only: true
@@ -563,7 +563,7 @@ services:
   # Shaxsga doir ma'lumotlar mamlakat ichida qoladi (sentry.io o'rniga). errors.${DOMAIN}: UI — admin allowlist,
   # SDK ingest yo'llari (/api/<id>/envelope|store/) — ommaviy (brauzer va mobil ilova yuboradi). docs/OBSERVABILITY.md.
   glitchtip-postgres:
-    image: postgres:17.6-alpine
+    image: postgres:19.0-alpine
     profiles: [observability]
     <<: *hardened
     cap_add: [CHOWN, DAC_OVERRIDE, FOWNER, SETGID, SETUID]
@@ -584,7 +584,7 @@ services:
         limits: { cpus: "1.0", memory: 1G }
 
   glitchtip-valkey:
-    image: valkey/valkey:8.1.8-alpine
+    image: valkey/valkey:9.2.2-alpine
     profiles: [observability]
     <<: *hardened
     read_only: true
