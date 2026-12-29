@@ -1,5 +1,7 @@
 # Tezlik hisoboti
 
+> Keyingi bosqich o'lchovlari: `FINAL_SEO_REPORT.md`.
+
 Lighthouse 12, mobil profil. Eski (`main`, 4ac9b23) va yangi yig'ma **bitta mashinada**, bir xil namunaviy ma'lumot bilan
 o'lchandi; 3 martadan o'rtacha (mediana). Bosh sahifada har versiyadan bittadan o'lchov xato bilan tugadi
 (`NO_NAVSTART`), qolgan 2 tadan kichigi olindi. Mashinada GPU yo'q — bosh sahifadagi WebGL fon natijani yomonlashtiradi.

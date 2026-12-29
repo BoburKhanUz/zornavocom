@@ -42,7 +42,7 @@ ko'rinishi, Search Console va Rich Results tekshiruvi, haqiqiy foydalanuvchi LCP
 | Cloudflare'da rasm uchun Cache Rule | egasi |
 | GA4 kerakmi — rozilik oynasi bilan | egasi qaror qiladi |
 | JavaScript hajmini kamaytirish (LCP uchun) | keyingi ish |
-| Topilmagan obyektga HTTP 404 status | keyingi ish, `SEO_IMPLEMENTATION.md` da sababi |
+| Topilmagan obyektga HTTP 404 status | bajarildi, `FINAL_SEO_REPORT.md` |
 | `node-forge` ogohlantirishlari (Expo vositasi, saytga kirmaydi) | Expo yangilanganda |
 
 ## O'zgargan fayllar

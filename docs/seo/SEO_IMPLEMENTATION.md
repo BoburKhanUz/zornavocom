@@ -42,10 +42,8 @@ Tegishli kod: `apps/web/src/lib/{metadata,sitemap,seo,structured-data}.ts`, `app
 | Topilmagan trek/albom/artist | `noindex` |
 | Kutubxona, sozlamalar, hisob | avvalgidek `robots.txt` va `noindex` |
 
-**Cheklov — 404 status.** Noma'lum `/track/<id>` "Bunday sahifa yoʻq" va `noindex` beradi, lekin HTTP status 200: Next.js
-yuklanish ekrani (`loading.tsx`) sahifadan oldin yuboriladi va status shu paytda ketib bo'ladi. Uni 404 qilish uchun
-yuklanish ekranini olib tashlash yoki barcha sahifa papkalarini qayta joylash kerak; birinchisi sahifalar orasida
-"qotish"ni qaytaradi. `noindex` sahifani indeksdan chiqarish uchun yetarli. Noma'lum **yo'llar** (`/abc`) 404 beradi.
+**404 status.** Noma'lum trek/albom/artist va boshqalar haqiqiy 404 beradi: tekshiruv `loading.tsx` dan yuqoridagi layout'da
+(`lib/require-entity.ts`). Batafsil: `FINAL_SEO_REPORT.md`.
 
 ## Sitemap
 

@@ -83,7 +83,7 @@ INP faqat haqiqiy foydalanuvchida o'lchanadi — hozir ma'lumot yo'q.
 | --- | --- | --- | --- |
 | 1 | Trek HTML'ida H1 va havola yo'q | H1, artist/albom havolasi, trek ro'yxati HTML'da | Tuzatildi (jonli API ma'lumoti bilan ham tekshirildi) |
 | 2 | 11 statik sahifa | Sitemap indeksi: statik sahifalar + trek, albom, artist, pleylist, janr, klip fayllari | Tuzatildi |
-| 3 | 200, `index`, bosh sahifa sarlavhasi | "Bunday sahifa yoʻq" va `noindex` | **Qisman**: HTTP status 200 bo'lib qoladi (sababi `SEO_IMPLEMENTATION.md` da) |
+| 3 | 200, `index`, bosh sahifa sarlavhasi | "Bunday sahifa yoʻq" va `noindex` | Tuzatildi: haqiqiy HTTP 404 (`FINAL_SEO_REPORT.md`) |
 | 4 | Kontent `opacity: 0` | Birinchi ochilishda darhol ko'rinadi | Tuzatildi |
 | 5 | UUID va slug — ikki canonical | Bitta canonical | Tuzatildi |
 | 6 | Umumiy tavsif | Har sahifaga o'z tavsifi, 4 tilda | Tuzatildi |
