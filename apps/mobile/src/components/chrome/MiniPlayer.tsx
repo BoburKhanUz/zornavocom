@@ -44,7 +44,7 @@ export function MiniPlayer() {
   const change = (dir: 1 | -1) => {
     haptics.tap();
     if (dir === 1) void skipNext();
-    else void playerStore.getState().previous();
+    else void playerStore.getState().previous({ skipRestart: true });
   };
 
   const pan = usePanGesture({

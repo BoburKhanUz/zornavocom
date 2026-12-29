@@ -97,6 +97,19 @@ describe('player store', () => {
     expect(calls.at(-1)).toEqual(['seekTo', 0]);
   });
 
+  it('skipRestart (muqovani surish) goes to the previous track even after 3 seconds', async () => {
+    const { store, emit } = setup();
+    await store.getState().playQueue(tracks, 1);
+    emit({ type: 'progress', position: 12, duration: 200, buffered: 30 });
+    await store.getState().previous({ skipRestart: true });
+    expect(store.getState().index).toBe(0);
+    // Birinchi trekda oldingisi yo'q — boshidan
+    emit({ type: 'progress', position: 12, duration: 200, buffered: 30 });
+    await store.getState().previous({ skipRestart: true });
+    expect(store.getState().index).toBe(0);
+    expect(store.getState().position).toBe(0);
+  });
+
   it('cycles repeat off → all → one → off and informs the engine', async () => {
     const { store, calls } = setup();
     for (const expected of ['all', 'one', 'off']) {

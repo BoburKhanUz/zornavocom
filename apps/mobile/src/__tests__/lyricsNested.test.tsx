@@ -33,7 +33,7 @@ beforeAll(async () => {
 });
 
 /**
- * To'liq pleyerdagi matn kartasi o'zi tugma (to'liq matnga o'tadi). Ichidagi qatorlar ham tugma bo'lsa RN web'da
+ * Ixcham ko'rinish tugma ichida turishi mumkin. Ichidagi qatorlar ham tugma bo'lsa RN web'da
  * `<button>` ichida `<button>` paydo bo'ladi (React: "<button> cannot contain a nested <button>").
  */
 describe("LyricsView: tugma ichida tugma yo'q", () => {
@@ -51,13 +51,12 @@ describe("LyricsView: tugma ichida tugma yo'q", () => {
     expect(onSeek).toHaveBeenCalledWith(8);
   });
 
-  it("to'liq pleyerdagi karta (PressableScale) ichidagi LyricsView'ga onSeek berilmaydi", () => {
+  it("to'liq pleyer bitta ekran: matn kartasi yo'q, matn alohida tugma orqali ochiladi", () => {
     const src = readFileSync(
       join(__dirname, '..', 'components', 'player', 'FullPlayer.tsx'),
       'utf8',
     );
-    const tag = src.match(/<LyricsView\b[^>]*\/>/g) ?? [];
-    expect(tag).toHaveLength(1);
-    expect(tag[0]).not.toMatch(/onSeek/);
+    expect(src).not.toMatch(/<LyricsView\b/);
+    expect(src).toMatch(/<LyricsButton\b/);
   });
 });

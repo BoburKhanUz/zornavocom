@@ -1,28 +1,45 @@
 import type { TrackSummary } from '@zornavo/shared';
 import { LinearGradient } from 'expo-linear-gradient';
-import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { useEffect } from 'react';
+import { ActivityIndicator, Image, StyleSheet, View, type ImageSourcePropType } from 'react-native';
+import Animated, {
+  cancelAnimation,
+  Easing,
+  useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
+  withRepeat,
+  withTiming,
+} from 'react-native-reanimated';
 import { Icon } from '@/components/ui/Icon';
 import { PressableScale } from '@/components/ui/PressableScale';
 import { Text } from '@/components/ui/Text';
 import { withAlpha, getCoverColor } from '@/lib/coverColor';
 import { useOqim } from '@/oqim/core';
 import { useOqimT } from '@/oqim/i18n';
-import { WaveUpsellHint } from '@/oqim/WaveButton';
 import { startWaveWithToast, useCurrentWave, useWaveAccess } from '@/oqim/waveRuntime';
 import { colors, radius } from '@/theme';
 import { waveCardState } from './extrasState';
 
+const WAVE_A = require('../../../assets/oqim/wave-a.png') as ImageSourcePropType;
+const WAVE_B = require('../../../assets/oqim/wave-b.png') as ImageSourcePropType;
+/** To'lqin rasmining takrorlanish kengligi. */
+const PERIOD = 420;
+
 /**
- * Pleyer kartasi "Shu trekdan to'lqin" — yagona "To'lqin" funksiyasining kirish nuqtasi (`startWave`). Joriy trek
- * to'xtamaydi — undan keyingi navbat to'lqin bilan almashtiriladi. Oqim huquqi bo'lmasa — bepul dvigatel (radio)
- * o'sha nom bilan va "Premium bilan to'lqin sizni o'rganadi" taklifi.
+ * Pleyer pastidagi "Shu trekdan to'lqin" tasmasi — yagona "To'lqin" funksiyasining kirish nuqtasi (`startWave`). Joriy
+ * trek to'xtamaydi — undan keyingi navbat to'lqin bilan almashtiriladi. Oqim huquqi bo'lmasa — bepul dvigatel (radio);
+ * Premium taklifi boshlanganda xabar (toast) bilan beriladi, pleyerda joy egallamaydi.
  */
 export function WaveFromTrackCard({
   track,
+  moving,
   onRequireLogin,
   onRequirePremium,
 }: {
   track: TrackSummary;
+  /** Pleyer ochiq va ijro ketyapti: to'lqin chiziqlari suriladi (yopiq bo'lsa batareya sarflanmaydi). */
+  moving: boolean;
   onRequireLogin: () => void;
   onRequirePremium: () => void;
 }) {
@@ -36,7 +53,6 @@ export function WaveFromTrackCard({
     activeForTrack: wave?.seed.type === 'track' && wave.seed.id === track.id,
   });
   if (state === 'hidden') return null;
-  const free = access.authed && !access.loading && !access.canPlay;
 
   const tint = getCoverColor(track.coverUrl);
   const start = () => {
@@ -49,93 +65,106 @@ export function WaveFromTrackCard({
 
   const active = state === 'active';
   return (
-    <View>
-      <PressableScale
-        onPress={start}
-        disabled={active}
-        scaleTo={0.985}
-        accessibilityRole="button"
-        accessibilityLabel={
-          active ? t('fromTrackActive') : `${t('fromTrack')}. ${t('fromTrackHint')}`
-        }
-        accessibilityState={{ busy: state === 'starting', disabled: active }}
-        style={styles.card}
-        testID="player-wave-card"
-      >
-        <LinearGradient
-          colors={[withAlpha(tint, 0.42), 'rgba(250,204,21,0.10)', 'rgba(255,255,255,0.04)']}
-          locations={[0, 0.6, 1]}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 1 }}
-          style={StyleSheet.absoluteFill}
-        />
-        {/* "Kayfiyat osmoni": yuqori o'ng burchakdan oltin nur */}
-        <LinearGradient
-          colors={['rgba(250,204,21,0.26)', 'rgba(250,204,21,0)']}
-          start={{ x: 1, y: 0 }}
-          end={{ x: 0.45, y: 0.9 }}
-          style={StyleSheet.absoluteFill}
-          pointerEvents="none"
-        />
-        <View style={styles.row}>
-          <View style={[styles.badge, active ? styles.badgeActive : null]}>
-            <Icon name="pulse" size={20} color={active ? colors.accent : colors.onAccent} />
-          </View>
-          <View style={styles.text}>
-            <Text variant="bodyStrong" numberOfLines={1}>
-              {active ? t('fromTrackActive') : t('fromTrack')}
-            </Text>
-            <Text variant="caption" color="rgba(255,255,255,0.74)" numberOfLines={2}>
-              {active ? t('seedSource', { title: track.title }) : t('fromTrackHint')}
-            </Text>
-          </View>
-          {state === 'starting' ? (
-            <ActivityIndicator color={colors.accent} />
-          ) : active ? null : (
-            <View style={styles.play}>
-              <Icon name="play" size={16} color={colors.onAccent} style={styles.playIcon} />
-            </View>
-          )}
-        </View>
-      </PressableScale>
-      {wave?.engine === 'radio' || free ? (
-        <WaveUpsellHint force={free} onPress={onRequirePremium} />
-      ) : null}
+    <PressableScale
+      onPress={start}
+      disabled={active}
+      scaleTo={0.98}
+      accessibilityRole="button"
+      accessibilityLabel={
+        active ? t('fromTrackActive') : `${t('fromTrack')}: ${track.title}. ${t('fromTrackHint')}`
+      }
+      accessibilityState={{ busy: state === 'starting', disabled: active }}
+      style={styles.card}
+      testID="player-wave-card"
+    >
+      <LinearGradient
+        colors={[withAlpha(tint, 0.5), 'rgba(250,204,21,0.16)', withAlpha(tint, 0.35)]}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 1, y: 1 }}
+        style={StyleSheet.absoluteFill}
+      />
+      <WaveLines moving={active && moving} />
+      <Text variant="caption" color={colors.accent} numberOfLines={1} style={styles.label}>
+        {active ? t('fromTrackActive') : t('fromTrack')}
+      </Text>
+      <View style={styles.titleRow}>
+        {state === 'starting' ? (
+          <ActivityIndicator size="small" color={colors.text} />
+        ) : (
+          <Icon name={active ? 'pulse' : 'play'} size={16} color={colors.text} />
+        )}
+        <Text variant="subheading" numberOfLines={1} style={styles.title}>
+          {track.title}
+        </Text>
+      </View>
+    </PressableScale>
+  );
+}
+
+/** Tasma ichidagi oltin to'lqin chiziqlari (bosh sahifadagi to'lqin rasmlari). Faqat to'lqin ijrosida suriladi. */
+function WaveLines({ moving }: { moving: boolean }) {
+  const reduce = useReducedMotion();
+  const x = useSharedValue(0);
+  const run = moving && !reduce;
+  useEffect(() => {
+    if (!run) return;
+    x.value = 0;
+    x.value = withRepeat(withTiming(1, { duration: 9000, easing: Easing.linear }), -1, false);
+    return () => cancelAnimation(x);
+  }, [run, x]);
+  const a = useAnimatedStyle(() => ({ transform: [{ translateX: -x.value * PERIOD }] }));
+  const b = useAnimatedStyle(() => ({ transform: [{ translateX: (x.value - 1) * PERIOD }] }));
+  return (
+    <View
+      style={StyleSheet.absoluteFill}
+      pointerEvents="none"
+      importantForAccessibility="no-hide-descendants"
+      accessibilityElementsHidden
+    >
+      {[
+        { src: WAVE_A, style: a, opacity: 0.55 },
+        { src: WAVE_B, style: b, opacity: 0.35 },
+      ].map((l, i) => (
+        <Animated.View key={i} style={[styles.lines, { opacity: l.opacity }, l.style]}>
+          {[0, 1, 2].map((n) => (
+            <Image
+              key={n}
+              source={l.src}
+              resizeMode="stretch"
+              tintColor={colors.accent}
+              style={styles.line}
+            />
+          ))}
+        </Animated.View>
+      ))}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   card: {
-    marginTop: 12,
+    marginTop: 4,
+    minHeight: 64,
     borderRadius: radius.lg,
     overflow: 'hidden',
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: 'rgba(250,204,21,0.35)',
-    padding: 16,
-  },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  badge: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: colors.accent,
+    paddingVertical: 10,
+    paddingHorizontal: 20,
     alignItems: 'center',
     justifyContent: 'center',
+    gap: 2,
   },
-  badgeActive: {
-    backgroundColor: 'rgba(250,204,21,0.16)',
-    borderWidth: 1,
-    borderColor: 'rgba(250,204,21,0.5)',
+  label: { fontWeight: '600' },
+  titleRow: { flexDirection: 'row', alignItems: 'center', gap: 8, maxWidth: '100%' },
+  title: { flexShrink: 1 },
+  lines: {
+    position: 'absolute',
+    top: 0,
+    bottom: 0,
+    left: 0,
+    width: PERIOD * 3,
+    flexDirection: 'row',
   },
-  text: { flex: 1, gap: 2 },
-  play: {
-    width: 34,
-    height: 34,
-    borderRadius: 17,
-    backgroundColor: colors.accent,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  playIcon: { marginLeft: 2 },
+  line: { width: PERIOD, height: '100%' },
 });

@@ -108,7 +108,8 @@ export interface PlayerActions {
   pause(): Promise<void>;
   /** @returns false — skip limiti tugagan. */
   next(opts?: { userInitiated?: boolean }): Promise<boolean>;
-  previous(): Promise<void>;
+  /** `skipRestart` — muqovani surish: 3 soniyadan keyin ham trek boshiga emas, oldingi trekka. */
+  previous(opts?: { skipRestart?: boolean }): Promise<void>;
   seek(seconds: number): Promise<void>;
   skipTo(index: number): Promise<boolean>;
   /** Navbat elementiga ijroni boshlamasdan o'tish (to'xtatilgan, 0-soniya). Masalan, navbat reklama bilan tugaganda. */
@@ -487,10 +488,11 @@ export function createPlayerStore(deps: PlayerStoreDeps): PlayerStore {
         return true;
       },
 
-      async previous() {
+      async previous(opts = {}) {
         const { index, position, queue, repeat } = get();
         if (index < 0) return;
-        if (position > PREVIOUS_RESTART_THRESHOLD_SEC || (index === 0 && repeat !== 'all')) {
+        const restart = !opts.skipRestart && position > PREVIOUS_RESTART_THRESHOLD_SEC;
+        if (restart || (index === 0 && repeat !== 'all')) {
           set({ position: 0 });
           await engine.seekTo(0);
           return;
