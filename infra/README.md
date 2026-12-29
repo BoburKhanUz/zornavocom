@@ -236,7 +236,7 @@ nusxalarni o'chira olmaydi.
 ```json
 [
   {
-    "AllowedOrigins": ["https://artist.zornavo.com", "https://leybl.zornavo.com", "https://admin.zornavo.com"],
+    "AllowedOrigins": ["https://zornavo.com", "https://www.zornavo.com", "https://artist.zornavo.com", "https://leybl.zornavo.com", "https://admin.zornavo.com"],
     "AllowedMethods": ["PUT", "POST", "GET", "HEAD"],
     "AllowedHeaders": ["content-type", "content-md5", "x-amz-*"],
     "ExposeHeaders": ["ETag"],
