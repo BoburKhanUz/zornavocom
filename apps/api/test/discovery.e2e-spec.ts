@@ -244,6 +244,43 @@ describe('Kashfiyot (discovery)', () => {
     });
   });
 
+  describe('Admin muharriri sozlamalari', () => {
+    it("bo'lim tili va tartibi (config), admin banneri faqat sarlavhasi bor tilda", async () => {
+      const startsAt = new Date(Date.now() - 60_000);
+      await prisma.featuredItem.create({
+        data: {
+          targetType: 'album',
+          targetId: c.albumA,
+          slot: 'banner',
+          titleI18n: { 'uz-Latn': 'Admin banneri' },
+          startsAt,
+        },
+      });
+      await prisma.homeLayoutSection.createMany({
+        data: [
+          { type: 'hero_banner', position: 1, config: { order: { ru: 5, 'uz-Latn': 0 } } },
+          { type: 'trending', position: 2, config: { order: { ru: 1, 'uz-Latn': 1 } } },
+          { type: 'artists', position: 3, config: { locales: ['ru'], order: { ru: 0 } } },
+        ],
+      });
+      await invalidate();
+      const get = async (lang: string) =>
+        homeFeedSchema.parse(
+          (
+            await http({ method: 'GET', url: '/home', headers: { 'accept-language': lang } })
+          ).json(),
+        ).sections;
+      const uz = await get('uz-Latn');
+      expect(uz.map((s) => s.type)).toEqual(['hero_banner', 'trending']);
+      expect(uz[0].items[0].kind === 'banner' && uz[0].items[0].banner.title).toBe('Admin banneri');
+      // Rus tilida: o'z tartibi, banner sarlavhasi yo'q — bo'sh bo'lim ko'rsatilmaydi.
+      expect((await get('ru')).map((s) => s.type)).toEqual(['artists', 'trending']);
+      await prisma.homeLayoutSection.deleteMany({});
+      await prisma.featuredItem.deleteMany({});
+      await invalidate();
+    });
+  });
+
   describe('Janrlar va kayfiyatlar', () => {
     it("ro'yxat, janr sahifasi, kayfiyat sahifasi", async () => {
       const list = (await http({ method: 'GET', url: '/genres' })).json();
