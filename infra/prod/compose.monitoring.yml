@@ -91,7 +91,7 @@ services:
         limits: { cpus: "0.25", memory: 128M }
 
   grafana:
-    image: grafana/grafana:13.0.16
+    image: grafana/grafana:13.4.1
     <<: *mon-hardened
     user: "472:0"
     read_only: true
@@ -137,7 +137,7 @@ services:
         limits: { cpus: "0.5", memory: 512M }
 
   loki:
-    image: grafana/loki:3.6.24
+    image: grafana/loki:3.7.11
     <<: *mon-hardened
     user: "10001:10001"
     read_only: true
@@ -196,7 +196,7 @@ services:
         limits: { cpus: "0.25", memory: 128M }
 
   cadvisor:
-    image: ghcr.io/google/cadvisor:v0.61.1
+    image: ghcr.io/google/cadvisor:v0.62.0
     <<: *mon-hardened
     read_only: true
     devices:

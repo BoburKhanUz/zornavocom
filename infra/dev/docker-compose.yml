@@ -4,7 +4,7 @@
 name: zornavo-dev
 services:
   postgres:
-    image: postgres:16-alpine
+    image: postgres:19-alpine
     environment:
       POSTGRES_USER: zornavo
       POSTGRES_PASSWORD: zornavo
@@ -17,11 +17,11 @@ services:
       retries: 10
 
   redis:
-    image: redis:7-alpine
+    image: redis:8-alpine
     ports: ["127.0.0.1:6379:6379"]
 
   meilisearch:
-    image: getmeili/meilisearch:v1.12
+    image: getmeili/meilisearch:v1.60
     environment:
       MEILI_MASTER_KEY: dev-master-key-change-me
       MEILI_ENV: development
