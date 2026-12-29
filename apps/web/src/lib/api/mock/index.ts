@@ -4,7 +4,9 @@
  * localStorage'da saqlanadi — bu faqat demo ma'lumot, token emas.
  */
 import { z } from 'zod';
+import { writeCookie } from '@/lib/utils/cookies';
 import {
+  AUTH_COOKIES,
   DEFAULT_LOCALE,
   DEFAULT_PUBLIC_SETTINGS,
   LISTENER_FLAG_KEYS,
@@ -259,6 +261,8 @@ export function createMockApi(opts: { latencyMs?: number } = {}): ZornavoApi {
   const db = loadDb();
   const save = () => {
     if (typeof localStorage !== 'undefined') localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
+    // Haqiqiy API kabi sessiya belgisi: server kirgan foydalanuvchini mehmondan shu cookie bilan ajratadi.
+    writeCookie(AUTH_COOKIES.csrf, 'mock', db.user ? undefined : 0);
   };
   const latency = opts.latencyMs ?? env.mockLatencyMs;
   const delay = <T>(fn: () => T): Promise<T> =>
