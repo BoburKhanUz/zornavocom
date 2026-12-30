@@ -61,6 +61,32 @@ describe('hls-source', () => {
     expect(load).not.toHaveBeenCalled();
   });
 
+  it('faqat tiklanmaydigan HLS xatosi xabar qilinadi', async () => {
+    let emit: (e: unknown, d: { fatal: boolean }) => void = () => undefined;
+    class FakeHls {
+      static isSupported() {
+        return true;
+      }
+      on(_n: string, cb: typeof emit) {
+        emit = cb;
+      }
+      loadSource() {}
+      attachMedia() {}
+      destroy() {}
+    }
+    const onFatal = vi.fn();
+    await attachAudioSource(
+      { src: '' } as HTMLMediaElement,
+      'http://cdn.test/i.m3u8',
+      async () => FakeHls as unknown as HlsModule,
+      onFatal,
+    );
+    emit(null, { fatal: false });
+    expect(onFatal).not.toHaveBeenCalled();
+    emit(null, { fatal: true });
+    expect(onFatal).toHaveBeenCalledTimes(1);
+  });
+
   it("hls.js qo'llamasa (Safari) — brauzerning o'z HLS'i", async () => {
     const audio = { src: '' } as HTMLMediaElement;
     const NoHls = { isSupported: () => false } as unknown as HlsModule;

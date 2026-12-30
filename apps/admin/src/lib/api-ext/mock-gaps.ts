@@ -1,4 +1,5 @@
 /** `gapsApi()` mock rejimi: xotiradagi namuna ma'lumotlar (API'siz ko'rish va skrinshotlar uchun). */
+import { demoClipUrl } from '../demo-clip';
 import type {
   AdvertiserView,
   RoyaltyHoldView,
@@ -389,6 +390,8 @@ export const mockGaps = (): GapsApi => {
           .filter((v) => !q || v.title.toLowerCase().includes(q.toLowerCase()))
           .map((v) => ({ ...v })),
       ),
+    videoPreview: async () =>
+      wait({ url: demoClipUrl(), expiresAt: new Date(Date.now() + 60_000).toISOString() }),
     createVideo: async (b) => {
       const v: AdminVideo = {
         id: mockId('vid'),

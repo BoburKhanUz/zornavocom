@@ -1,7 +1,7 @@
 'use client';
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Bell, EyeOff, Film, Pencil, Plus, Send, Upload, Youtube } from 'lucide-react';
+import { Bell, EyeOff, Film, Pencil, Play, Plus, Send, Upload, Youtube } from 'lucide-react';
 import { VIDEO_TYPES, isVideoFileBusy, videoFileNotices } from '@zornavo/shared';
 import {
   Badge,
@@ -22,6 +22,7 @@ import {
   TabsContent,
   TabsList,
   TabsTrigger,
+  VideoPreview,
   formatCompact,
   formatDate,
   toast,
@@ -35,6 +36,7 @@ import {
   type PickOption,
 } from '@/lib/api-ext/gaps';
 import { errorText } from '@/lib/api-ext/error-text';
+import { errorCode } from '@/lib/errors';
 import { useSession } from '@/components/session';
 import { EntityPicker } from '@/components/entity-picker';
 import { FilePreview } from '@/components/release-form';
@@ -73,6 +75,7 @@ function VideosTab() {
     refetchInterval: (query) => (query.state.data?.some(isVideoFileBusy) ? 15_000 : false),
   });
   const [editing, setEditing] = useState<AdminVideo | 'new' | null>(null);
+  const [watching, setWatching] = useState<AdminVideo | null>(null);
   const write = can('catalog.write');
   const setStatus = async (v: AdminVideo, status: 'published' | 'taken_down') => {
     try {
@@ -191,40 +194,54 @@ function VideosTab() {
             ),
           },
         ]}
-        rowActions={(v) =>
-          write && (
-            <>
+        rowActions={(v) => (
+          <>
+            {v.source === 'upload' && (
               <Button
                 size="icon-sm"
                 variant="ghost"
-                title={t('common.edit')}
-                aria-label={`${t('common.edit')}: ${v.title}`}
-                onClick={() => setEditing(v)}
+                title={t('xGaps.media.watch')}
+                aria-label={`${t('xGaps.media.watch')}: ${v.title}`}
+                onClick={() => setWatching(v)}
               >
-                <Pencil />
+                <Play />
               </Button>
-              {videoStatusAction(v.status) === 'hide' && (
+            )}
+            {write && (
+              <>
                 <Button
-                  size="sm"
-                  variant="danger-ghost"
-                  onClick={() => void setStatus(v, 'taken_down')}
+                  size="icon-sm"
+                  variant="ghost"
+                  title={t('common.edit')}
+                  aria-label={`${t('common.edit')}: ${v.title}`}
+                  onClick={() => setEditing(v)}
                 >
-                  <EyeOff /> {t('xGaps.media.hide')}
+                  <Pencil />
                 </Button>
-              )}
-              {videoStatusAction(v.status) === 'publish' && (
-                <Button
-                  size="sm"
-                  variant="secondary"
-                  onClick={() => void setStatus(v, 'published')}
-                >
-                  <Send /> {t('xGaps.media.publish')}
-                </Button>
-              )}
-            </>
-          )
-        }
+                {videoStatusAction(v.status) === 'hide' && (
+                  <Button
+                    size="sm"
+                    variant="danger-ghost"
+                    onClick={() => void setStatus(v, 'taken_down')}
+                  >
+                    <EyeOff /> {t('xGaps.media.hide')}
+                  </Button>
+                )}
+                {videoStatusAction(v.status) === 'publish' && (
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    onClick={() => void setStatus(v, 'published')}
+                  >
+                    <Send /> {t('xGaps.media.publish')}
+                  </Button>
+                )}
+              </>
+            )}
+          </>
+        )}
       />
+      {watching && <WatchDialog video={watching} onClose={() => setWatching(null)} />}
       {editing && (
         <VideoDialog
           key={editing === 'new' ? 'new' : editing.id}
@@ -233,6 +250,37 @@ function VideosTab() {
         />
       )}
     </>
+  );
+}
+
+/** Yuklangan klipni koʻrish. Havola imzolangan va qisqa muddatli — har ochilganda yangisi olinadi. */
+function WatchDialog({ video, onClose }: { video: AdminVideo; onClose: () => void }) {
+  const { t } = useT();
+  const q = useQuery({
+    queryKey: ['admin-video-preview', video.id],
+    queryFn: () => gapsApi().videoPreview(video.id),
+    gcTime: 0,
+    staleTime: Infinity,
+    retry: false,
+  });
+  return (
+    <Dialog open onOpenChange={(o) => !o && onClose()}>
+      <DialogContent title={video.title} description={video.artist} className="max-w-2xl">
+        {q.error ? (
+          <Callout tone="warning">
+            {errorCode(q.error) === 'VIDEO_NOT_READY'
+              ? t('xGaps.media.watchNotReady')
+              : errorText(q.error, t)}
+          </Callout>
+        ) : (
+          <VideoPreview
+            src={q.data?.url ?? null}
+            label={video.title}
+            errorLabel={t('xGaps.media.watchFailed')}
+          />
+        )}
+      </DialogContent>
+    </Dialog>
   );
 }
 

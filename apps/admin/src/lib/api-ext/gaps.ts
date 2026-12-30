@@ -248,6 +248,7 @@ const real = () => {
     // ---- video / ringtonlar
     videos: (q?: string) =>
       c.get<AdminVideo[]>('/admin/catalog/videos', { query: { q, limit: 100 } }),
+    videoPreview: (id: string) => c.get<SignedUrl>(`/admin/catalog/videos/${enc(id)}/preview`),
     createVideo: (b: VideoCreate) => c.post<AdminVideo>('/admin/catalog/videos', b),
     patchVideo: (id: string, b: VideoPatch) =>
       c.patch<{ status?: string }>(`/admin/catalog/videos/${enc(id)}`, b),

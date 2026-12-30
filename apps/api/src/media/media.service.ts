@@ -170,6 +170,17 @@ export class MediaService {
    * Cloudflare Worker shu imzoni tekshiradi. `noStore` (presale, premyeradan oldin) — `np=1` belgisi imzoga
    * kiradi; CDN kesh qoidasi shu belgili playlist'larni keshlamaydi (infra/README.md, docs/PRESALE.md).
    */
+  /** Yuklangan klipning HLS master havolasi (xodim ko'rigi uchun, reklama va huquq tekshiruvisiz); tayyor emas — `null`. */
+  async signVideoMaster(assetId: string | null, ttlSec: number): Promise<string | null> {
+    if (!assetId) return null;
+    const asset = await this.prisma.mediaAsset.findFirst({
+      where: { id: assetId, status: 'ready', deletedAt: null },
+      select: { metadata: true },
+    });
+    const master = (asset?.metadata as { hlsMaster?: string } | null)?.hlsMaster;
+    return master ? this.signCdnUrl(master, ttlSec) : null;
+  }
+
   signCdnUrl(storageKey: string, ttlSec: number, opts: { noStore?: boolean } = {}): string {
     const exp = Math.floor(Date.now() / 1000) + ttlSec;
     const prefix = `/${storageKey.replace(/^\//, '').split('/').slice(0, -1).join('/')}/`;

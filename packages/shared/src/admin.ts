@@ -200,6 +200,8 @@ export const moderationItemSchema = z.object({
   priority: z.enum(['normal', 'high']),
   coverUrl: z.string().nullable(),
   audioUrl: z.string().nullable(),
+  /** Yuklangan klip: `null` — hali tayyor emas; maydon yo'q — yuklangan klip emas. */
+  videoUrl: z.string().nullable().optional(),
   durationSec: z.number().nullable(),
   explicit: z.boolean(),
   body: z.string().nullable().describe('izoh yoki bio matni — oddiy matn'),

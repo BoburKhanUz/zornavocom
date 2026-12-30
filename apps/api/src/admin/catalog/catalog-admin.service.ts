@@ -28,8 +28,10 @@ import { maskPhone } from '../../common/security/mask.util';
 import { AuditService } from '../../audit/audit.service';
 import { Errors } from '../../common/errors/app-exception';
 import type { AuthUser } from '../../common/security/auth-user';
+import { MediaService } from '../../media/media.service';
 import { PrismaService } from '../../prisma/prisma.service';
 import { PermissionService } from '../../rbac/permission.service';
+import { SettingsService } from '../../settings/settings.service';
 import { AdminViewHelper, diffOf, iso, slugify } from '../common/admin-view.util';
 import { JobQueueService } from '../common/job-queue.service';
 
@@ -56,6 +58,8 @@ export class CatalogAdminService {
     private readonly view: AdminViewHelper,
     private readonly uploads: StudioUploadsService,
     private readonly replacements: VideoReplacementService,
+    private readonly media: MediaService,
+    private readonly settings: SettingsService,
   ) {}
 
   // ------------------------------------------------------------------ artistlar
@@ -587,6 +591,19 @@ export class CatalogAdminService {
         };
       }),
     );
+  }
+
+  /** Klipning hozirgi fayli (holatidan qat'i nazar — e'lon qilishdan oldin ko'rish uchun). YouTube — 404. */
+  async videoPreview(id: string): Promise<{ url: string; expiresAt: string }> {
+    const v = await this.prisma.video.findFirst({
+      where: { id, deletedAt: null, source: 'upload' },
+      select: { originalAssetId: true },
+    });
+    if (!v) throw Errors.notFound('Video topilmadi');
+    const ttl = await this.settings.get('moderation_preview_ttl_sec');
+    const url = await this.media.signVideoMaster(v.originalAssetId, ttl);
+    if (!url) throw Errors.notFound('Video hali tayyor emas', 'VIDEO_NOT_READY');
+    return { url, expiresAt: new Date(Date.now() + ttl * 1000).toISOString() };
   }
 
   /** Admin videosi: YouTube havolasi yoki yuklangan fayl (media_asset). Admin yaratgani darhol e'lon qilinishi

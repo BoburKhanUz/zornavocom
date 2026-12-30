@@ -34,6 +34,7 @@ export * from './components/charts';
 export * from './components/app-shell';
 export * from './components/command-palette';
 export * from './components/locale-switcher';
+export * from './components/video-preview';
 export * from './components/waveform';
 export * from './components/file-drop';
 export * from './components/turnstile';

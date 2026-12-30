@@ -52,7 +52,7 @@ export class ModerationController {
     return this.moderation.history(id);
   }
 
-  /** Qisqa muddatli imzolangan tinglash havolasi (`moderation_preview_ttl_sec`). */
+  /** Qisqa muddatli imzolangan tinglash (klip uchun — ko'rish) havolasi (`moderation_preview_ttl_sec`). */
   @RequirePermission('moderation.review')
   @Get('items/:id/preview')
   @ApiZodQuery(previewQuery)

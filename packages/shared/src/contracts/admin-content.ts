@@ -112,6 +112,8 @@ export const adminModerationItemSchema = z.object({
   priority: z.enum(['normal', 'high']),
   coverUrl: z.string().nullable(),
   audioUrl: z.string().nullable(),
+  /** Yuklangan klip: `null` — fayl hali tayyor emas; maydon yo'q — yuklangan klip emas (YouTube yoki boshqa tur). */
+  videoUrl: z.string().nullable().optional(),
   durationSec: z.number().nullable(),
   explicit: z.boolean(),
   body: z.string().nullable(),

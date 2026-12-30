@@ -169,6 +169,33 @@ describe('Klip: nashr qilish va faylni almashtirish', () => {
     expect(await visible(d.id)).toBe(false);
   });
 
+  it("admin ko'rigi: e'lon qilinmagan klipni imzolangan havola bilan ko'radi; tayyor emas / YouTube / ruxsatsiz — rad", async () => {
+    const preview = (id: string, headers?: Record<string, string>) =>
+      http({ method: 'GET', url: `/admin/catalog/videos/${id}/preview`, headers });
+    const a = await asset(cat.userId);
+    const id = (await create(a, false)).json().id;
+    const early = await preview(id, bearer(reader.at));
+    expect(early.statusCode).toBe(404);
+    expect(early.json().code).toBe('VIDEO_NOT_READY');
+    await finish(a);
+    const ok = await preview(id, bearer(reader.at));
+    expect(ok.statusCode).toBe(200);
+    const url = new URL(ok.json().url);
+    expect(url.pathname.endsWith(`/hls/v/${a}/m.m3u8`)).toBe(true);
+    expect(url.searchParams.get('sig')).toBeTruthy();
+    expect(new Date(ok.json().expiresAt).getTime()).toBeGreaterThan(Date.now());
+    expect(await visible(id)).toBe(false);
+    expect((await preview(id)).statusCode).toBe(401);
+    expect((await preview(id, owner.headers)).statusCode).toBe(403);
+    const yt = await http({
+      method: 'POST',
+      url: '/admin/catalog/videos',
+      headers: bearer(cat.at),
+      payload: { title: 'YT', artistId, youtubeUrl: 'https://youtu.be/dQw4w9WgXcQ' },
+    });
+    expect((await preview(yt.json().id, bearer(cat.at))).statusCode).toBe(404);
+  });
+
   it("ishlov xatosi: klip ochilmaydi, xato ko'rinadi, qayta nashr — tushunarli rad", async () => {
     const a = await asset(cat.userId);
     const id = (await create(a, true)).json().id;
@@ -322,6 +349,14 @@ describe('Klip: nashr qilish va faylni almashtirish', () => {
     expect(shown.json().diff).toEqual([
       { field: 'videoFile', before: 'clip.mp4', after: 'studio.mp4' },
     ]);
+    // moderator aynan YANGI faylni ko'radi (jonli eskisini emas)
+    expect(new URL(shown.json().videoUrl).pathname.endsWith(`/hls/v/${b}/m.m3u8`)).toBe(true);
+    const watch = await http({
+      method: 'GET',
+      url: `/admin/moderation/items/${item!.id}/preview`,
+      headers: bearer(mod.at),
+    });
+    expect(new URL(watch.json().url).pathname.endsWith(`/hls/v/${b}/m.m3u8`)).toBe(true);
     expect(await decide(item!.id, 'approve')).toMatchObject({ ok: true, status: 'published' });
     expect((await row(v.id)).originalAssetId).toBe(b);
     expect(await visible(v.id)).toBe(true);
@@ -404,6 +439,10 @@ describe('Klip: nashr qilish va faylni almashtirish', () => {
     expect(await visible(x.id)).toBe(true);
 
     const y = await mk();
+    const wait = { url: `/admin/moderation/items/${y.item.id}`, headers: bearer(mod.at) };
+    expect((await http({ method: 'GET', ...wait })).json().videoUrl).toBeNull();
+    const none = await http({ method: 'GET', ...wait, url: `${wait.url}/preview` });
+    expect(none.json()).toMatchObject({ statusCode: 404, code: 'VIDEO_NOT_READY' });
     await finish(y.a, false);
     expect(await decide(y.item.id, 'approve')).toMatchObject({
       ok: false,

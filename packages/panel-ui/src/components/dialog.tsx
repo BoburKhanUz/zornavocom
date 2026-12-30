@@ -62,7 +62,7 @@ export function DialogContent({
         )}
         {!hideClose && (
           <DialogPrimitive.Close
-            className="absolute right-3 top-3 inline-flex size-10 items-center justify-center rounded-lg text-fg-subtle hover:bg-bg-hover hover:text-fg"
+            className="absolute right-3 top-3 inline-flex size-10 [@media(pointer:coarse)]:size-11 items-center justify-center rounded-lg text-fg-subtle hover:bg-bg-hover hover:text-fg"
             aria-label={closeLabel}
           >
             <X className="size-5" />
@@ -119,7 +119,7 @@ export function Sheet({
               )}
             </div>
             <DialogPrimitive.Close
-              className="inline-flex size-10 shrink-0 items-center justify-center rounded-lg text-fg-subtle hover:bg-bg-hover hover:text-fg"
+              className="inline-flex size-10 [@media(pointer:coarse)]:size-11 shrink-0 items-center justify-center rounded-lg text-fg-subtle hover:bg-bg-hover hover:text-fg"
               aria-label={closeLabel}
             >
               <X className="size-5" />

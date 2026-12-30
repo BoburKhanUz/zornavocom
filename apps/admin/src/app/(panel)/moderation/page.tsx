@@ -21,6 +21,7 @@ import { ModerationFeatured } from '@/components/moderation-featured';
 import { REJECTION_REASONS, type ModerationItem, type RejectionReason } from '@zornavo/shared';
 import {
   AudioPreview,
+  VideoPreview,
   Badge,
   Button,
   Card,
@@ -47,6 +48,7 @@ import {
   type AudioPreviewHandle,
 } from '@zornavo/panel-ui';
 import { useT } from '@/lib/i18n';
+import { demoClipUrl } from '@/lib/demo-clip';
 import { getApi } from '@/lib/api';
 import { useResource } from '@/lib/hooks';
 import { ItemActivityCard } from './item-activity';
@@ -171,7 +173,7 @@ export default function ModerationPage() {
   const idx = active ? items.indexOf(active) : -1;
 
   useEffect(() => {
-    if (!active?.audioUrl) return setSrc(null);
+    if (!active?.audioUrl && !active?.videoUrl) return setSrc(null);
     // Haqiqiy API: har tanlovda yangi qisqa muddatli imzolangan havola (ro'yxatdagisi eskirgan bo'lishi mumkin).
     if (api.previewUrl) {
       let cancelled = false;
@@ -184,12 +186,13 @@ export default function ModerationPage() {
       };
     }
     // Mock rejim: sintetik namuna
+    if (active.videoUrl) return setSrc(demoClipUrl());
     const url = URL.createObjectURL(
       synthDemoSong(40, active.id.length + Number(active.id.slice(-2))),
     );
     setSrc(url);
     return () => URL.revokeObjectURL(url);
-  }, [active?.id, active?.audioUrl, api]);
+  }, [active?.id, active?.audioUrl, active?.videoUrl, api]);
   useEffect(() => {
     listRef.current
       ?.querySelector<HTMLElement>(`[data-id="${active?.id}"]`)
@@ -470,6 +473,17 @@ export default function ModerationPage() {
                       pauseLabel={t('moderation.pause')}
                       bars={isDesktop ? 140 : 70}
                     />
+                  )}
+                  {active.videoUrl && (
+                    <VideoPreview
+                      key={active.id}
+                      src={src}
+                      label={active.title}
+                      errorLabel={t('xGaps.media.watchFailed')}
+                    />
+                  )}
+                  {active.videoUrl === null && (
+                    <p className="text-sm text-fg-subtle">{t('xGaps.media.watchNotReady')}</p>
                   )}
                   <ModerationFeatured item={active} />
                   {active.body && (

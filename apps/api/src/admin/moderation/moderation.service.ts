@@ -244,6 +244,7 @@ export class ModerationService {
           title: true,
           explicit: true,
           youtubeVideoId: true,
+          originalAssetId: true,
           durationMs: true,
           thumbnailAssetId: true,
           ownerArtist: { select: { name: true } },
@@ -514,6 +515,14 @@ export class ModerationService {
                 ? `https://i.ytimg.com/vi/${v.youtubeVideoId}/hqdefault.jpg`
                 : null),
             body: v.youtubeVideoId ? `https://www.youtube.com/watch?v=${v.youtubeVideoId}` : null,
+            ...(v.youtubeVideoId && !replacementAssetOf(r)
+              ? {}
+              : {
+                  videoUrl: await this.media.signVideoMaster(
+                    replacementAssetOf(r) ?? v.originalAssetId,
+                    await this.settings.get('moderation_preview_ttl_sec'),
+                  ),
+                }),
             ...(replacementAssetOf(r) ? { diff: [replacedFileRow(r.snapshot)] } : {}),
           });
       } else if (r.targetType === 'comment') {
@@ -735,6 +744,11 @@ export class ModerationService {
 
   async previewUrl(itemId: string, trackId?: string): Promise<{ url: string; expiresAt: string }> {
     const item = await this.get(itemId);
+    if (item.targetType === 'video') {
+      if (!item.videoUrl) throw Errors.notFound('Video hali tayyor emas', 'VIDEO_NOT_READY');
+      const ttl = await this.settings.get('moderation_preview_ttl_sec');
+      return { url: item.videoUrl, expiresAt: new Date(Date.now() + ttl * 1000).toISOString() };
+    }
     const tid = trackId ?? item.tracks[0]?.id;
     if (!tid || !item.tracks.some((t) => t.id === tid)) throw Errors.notFound('Trek topilmadi');
     let audioId: string | null = null;

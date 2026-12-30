@@ -24,6 +24,7 @@ export interface HlsLike {
   loadSource(src: string): void;
   attachMedia(media: HTMLMediaElement): void;
   destroy(): void;
+  on?(event: 'hlsError', cb: (e: unknown, data: { fatal: boolean }) => void): void;
 }
 export interface HlsModule {
   isSupported(): boolean;
@@ -35,6 +36,8 @@ export async function attachAudioSource(
   audio: HTMLMediaElement,
   src: string,
   load: () => Promise<HlsModule> = loadHls,
+  /** Tiklanmaydigan HLS xatosi (muddati o'tgan havola, tarmoq, buzuq fayl). */
+  onFatal?: () => void,
 ): Promise<() => void> {
   if (!isHlsUrl(src)) {
     audio.src = src;
@@ -47,6 +50,10 @@ export async function attachAudioSource(
         xhr.withCredentials = isKeyRequest(url);
       },
     });
+    if (onFatal)
+      hls.on?.('hlsError', (_e, d) => {
+        if (d.fatal) onFatal();
+      });
     hls.loadSource(src);
     hls.attachMedia(audio);
     return () => hls.destroy();

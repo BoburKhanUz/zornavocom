@@ -179,6 +179,13 @@ export class CatalogAdminController {
     return this.catalog.createVideo(body, user);
   }
 
+  /** Yuklangan klipni panelda ko'rish: qisqa muddatli imzolangan HLS (`moderation_preview_ttl_sec`). */
+  @RequirePermission('catalog.read')
+  @Get('videos/:id/preview')
+  videoPreview(@Param('id', new ParseUUIDPipe()) id: string) {
+    return this.catalog.videoPreview(id);
+  }
+
   @RequirePermission('catalog.write')
   @RoutineStepUp(1800)
   @Audit('catalog.video.update', { entityType: 'video', entityIdParam: 'id' })
