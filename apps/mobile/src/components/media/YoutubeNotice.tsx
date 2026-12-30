@@ -33,11 +33,14 @@ export function YoutubeNotice({
         />
         <Button title={t('media.youtubeNoticeCancel')} kind="secondary" onPress={onCancel} />
       </View>
-      <Button
-        title={t('media.youtubeNoticePolicy')}
-        kind="ghost"
-        onPress={() => void Linking.openURL(POLICY_URL)}
-      />
+      {/* Button o'zi chapga tortiladi — markazlash uchun qator ichida */}
+      <View style={styles.actions}>
+        <Button
+          title={t('media.youtubeNoticePolicy')}
+          kind="ghost"
+          onPress={() => void Linking.openURL(POLICY_URL)}
+        />
+      </View>
     </View>
   );
 }

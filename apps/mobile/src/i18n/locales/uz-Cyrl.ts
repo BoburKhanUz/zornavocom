@@ -666,7 +666,7 @@ const uzCyrl: LocaleResource = {
     retry: "Қайта уриниш",
     youtube: "YouTube орқали",
     youtubeNoticeTitle: "Бу клип YouTube’дан очилади",
-    youtubeNoticeText: "Давом этсангиз, YouTube (Google) сизнинг IP манзилингиз ва қурилмангиз ҳақидаги маълумотни олади ҳамда ўз cookie файлларини сақлаши мумкин. Танламагунингизча YouTube’га ҳеч нарса юборилмайди.",
+    youtubeNoticeText: "Давом этсангиз, YouTube (Google) сизнинг IP манзилингиз ва қурилмангиз ҳақидаги маълумотни олади ҳамда ўз куки файлларини сақлаши мумкин. Танламагунингизча YouTube’га ҳеч нарса юборилмайди.",
     youtubeNoticePolicy: "Google махфийлик сиёсати",
     youtubeNoticeContinue: "Давом этиш",
     youtubeNoticeCancel: "Бекор қилиш",
