@@ -715,6 +715,12 @@ const uzLatn = {
     error: 'Videoni yuklab boʻlmadi',
     retry: 'Qayta urinish',
     youtube: 'YouTube orqali',
+    youtubeNoticeTitle: 'Bu klip YouTube’dan ochiladi',
+    youtubeNoticeText:
+      'Davom etsangiz, YouTube (Google) sizning IP manzilingiz va qurilmangiz haqidagi maʼlumotni oladi hamda oʻz cookie fayllarini saqlashi mumkin. Tanlamaguningizcha YouTube’ga hech narsa yuborilmaydi.',
+    youtubeNoticePolicy: 'Google maxfiylik siyosati',
+    youtubeNoticeContinue: 'Davom etish',
+    youtubeNoticeCancel: 'Bekor qilish',
     description: 'Tavsif',
     backgroundPremium:
       'Ilova fonga oʻtganda video toʻxtaydi. Premium bilan — fonda ham davom etadi.',

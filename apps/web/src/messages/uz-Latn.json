@@ -1149,6 +1149,13 @@
       "behind_the_scenes": "Sahna ortidan",
       "visualizer": "Vizualizer",
       "other": "Video"
+    },
+    "youtubeNotice": {
+      "title": "Bu klip YouTube’dan ochiladi",
+      "text": "Davom etsangiz, YouTube (Google) sizning IP manzilingiz va qurilmangiz haqidagi maʼlumotni oladi hamda oʻz cookie fayllarini saqlashi mumkin. Tanlamaguningizcha YouTube’ga hech narsa yuborilmaydi.",
+      "policy": "Google maxfiylik siyosati",
+      "continue": "Davom etish",
+      "cancel": "Bekor qilish"
     }
   },
   "ringtone": {

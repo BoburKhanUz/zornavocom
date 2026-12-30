@@ -713,6 +713,12 @@ const ru: LocaleResource = {
     error: 'Не удалось загрузить видео',
     retry: 'Повторить',
     youtube: 'Через YouTube',
+    youtubeNoticeTitle: 'Этот клип откроется с YouTube',
+    youtubeNoticeText:
+      'Если продолжить, YouTube (Google) получит ваш IP-адрес и сведения об устройстве и может сохранить свои файлы cookie. Пока вы не выбрали, на YouTube ничего не отправляется.',
+    youtubeNoticePolicy: 'Политика конфиденциальности Google',
+    youtubeNoticeContinue: 'Продолжить',
+    youtubeNoticeCancel: 'Отмена',
     description: 'Описание',
     backgroundPremium:
       'При сворачивании приложения видео останавливается. С Premium — продолжает играть в фоне.',

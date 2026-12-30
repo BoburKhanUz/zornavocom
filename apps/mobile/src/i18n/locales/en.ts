@@ -705,6 +705,12 @@ const en: LocaleResource = {
     error: 'Could not load the video',
     retry: 'Retry',
     youtube: 'Via YouTube',
+    youtubeNoticeTitle: 'This clip opens from YouTube',
+    youtubeNoticeText:
+      'If you continue, YouTube (Google) receives your IP address and device information and may store its own cookies. Nothing is sent to YouTube until you choose.',
+    youtubeNoticePolicy: 'Google privacy policy',
+    youtubeNoticeContinue: 'Continue',
+    youtubeNoticeCancel: 'Cancel',
     description: 'Description',
     backgroundPremium:
       'The video pauses when the app goes to the background. With Premium it keeps playing.',

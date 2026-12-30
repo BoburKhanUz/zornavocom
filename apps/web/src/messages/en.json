@@ -1149,6 +1149,13 @@
       "behind_the_scenes": "Behind the scenes",
       "visualizer": "Visualizer",
       "other": "Video"
+    },
+    "youtubeNotice": {
+      "title": "This clip opens from YouTube",
+      "text": "If you continue, YouTube (Google) receives your IP address and device information and may store its own cookies. Nothing is sent to YouTube until you choose.",
+      "policy": "Google privacy policy",
+      "continue": "Continue",
+      "cancel": "Cancel"
     }
   },
   "ringtone": {
