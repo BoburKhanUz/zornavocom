@@ -47,7 +47,7 @@ export function VideoView({ id }: { id: string }) {
   return (
     <div className="mx-auto grid max-w-7xl gap-8 px-4 py-6 md:px-6 lg:grid-cols-[minmax(0,1fr)_340px] lg:px-8">
       <div className="min-w-0">
-        <VideoPlayer video={data} />
+        <VideoPlayer key={data.id} video={data} />
         <p className="mt-5 text-xs font-bold uppercase tracking-wider text-accent">
           {t(`video.types.${data.type}`)}
         </p>

@@ -242,6 +242,45 @@ describe('Alohida platforma ulushi, komissiya va soliq', () => {
     expect(verify.json()).toMatchObject({ inputsMatch: true, resultMatch: true });
   });
 
+  it('30 kunlik qoida har uch stavkada: standart, sanʼatkor va leybl — muddatgacha har oyda eski ulush', async () => {
+    const shares = app.get(PlatformShareService);
+    await prisma.platformShareRate.deleteMany();
+    await prisma.platformShareStandard.deleteMany();
+    await prisma.setting.deleteMany({ where: { key: 'platform_share_bps' } });
+    await flushRedis();
+    const label = await prisma.label.create({ data: { slug: `l-${Date.now()}`, name: 'Leybl' } });
+    const holders = [
+      { holderType: 'artist', holderId: a1, old: 2000, raised: 3500 },
+      { holderType: 'label', holderId: label.id, old: 2500, raised: 4500 },
+    ] as const;
+    for (const { holderType, holderId, old, raised } of holders) {
+      const send = (shareBps: number | null, month: string) =>
+        set(boss, { holderType, holderId, shareBps, month });
+      expect((await send(old, cur)).statusCode).toBe(200);
+      for (let m = now; m < earliest; m = nextMonth(m))
+        for (const bps of [raised, old + 1, null])
+          expect((await send(bps, m.slice(0, 7))).json().code).toBe('PLATFORM_SHARE_NOTICE');
+      expect((await send(raised, from)).statusCode).toBe(200);
+    }
+    await app.get(SettingsService).set('platform_share_bps', 4000, boss.userId);
+
+    const at = async (month: string, holderType: 'artist' | 'label', holderId: string) =>
+      (await shares.effective(month)).find(
+        (r) => r.holderType === holderType && r.holderId === holderId,
+      )?.shareBps ?? (await shares.standard(month));
+    // Eʼlon qilingan oydan toki muddatgacha — eski ulush; muddatdan keyin — yangisi.
+    for (let m = now; m <= addMonths(earliest, 2); m = nextMonth(m)) {
+      const due = m >= earliest;
+      for (const { holderType, holderId, old, raised } of holders)
+        expect([m, await at(m, holderType, holderId)]).toEqual([m, due ? raised : old]);
+      expect([m, await at(m, 'artist', a2)]).toEqual([m, due ? 4000 : 3000]);
+    }
+    // Yangi ulush boshlanadigan kungacha haqiqatan ham kamida 30 toʻliq kun bor.
+    expect(tashkentMonthRange(earliest).start.getTime() - Date.now()).toBeGreaterThanOrEqual(
+      30 * 86400_000,
+    );
+  });
+
   it('DB: notoʻgʻri ulush va oy oʻrtasi rad etiladi', async () => {
     const bad = (data: { shareBps: number; validFrom: Date }) =>
       prisma.platformShareRate.create({ data: { holderType: 'artist', artistId: a2, ...data } });
