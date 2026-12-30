@@ -443,6 +443,9 @@ const ru: LocaleResource = {
     payment_failed_body: 'Не удалось списать оплату подписки. Проверьте карту.',
     payout_sent_title: 'Выплата отправлена',
     payout_sent_body: '{{amount}} сум отправлены на ваш счёт.',
+    platform_share_changed_title: 'Доля платформы изменится',
+    platform_share_changed_body:
+      '{{holder}}: с {{date}} доля платформы составит {{to}}% (ранее {{from}}%). До этой даты действует прежняя доля.',
     payout_account_verified_title: 'Реквизиты подтверждены',
     payout_account_verified_body:
       '{{holder}}: счёт {{account}} подтверждён. Выплаты будут поступать на него.',

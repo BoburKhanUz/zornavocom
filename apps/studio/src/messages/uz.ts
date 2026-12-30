@@ -399,6 +399,9 @@ export const uz = {
     monthlyListeners: 'oylik tinglovchi',
   },
   revenue: {
+    shareNow: 'Hozirgi platforma ulushi: {percent}%.',
+    shareUpcoming:
+      '{date} dan platforma ulushi {percent}% boʻladi. Shu sanagacha hozirgi ulush amal qiladi.',
     requestStatus: {
       pending: 'Koʻrib chiqilmoqda',
       approved: 'Tasdiqlandi',

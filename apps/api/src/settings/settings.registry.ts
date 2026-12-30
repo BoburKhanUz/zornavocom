@@ -68,6 +68,12 @@ export const SETTINGS = {
   /** Video kreativ fayli maksimal hajmi (MB) — admin yuklash bileti berilmaydi. */
   video_ad_max_upload_mb: { schema: z.number().int().min(1).max(200), default: 100, public: false },
   platform_share_bps: { schema: z.number().int().min(0).max(10000), default: 3000, public: false },
+  /** Platforma ulushi oshishidan necha kun oldin sherikka xabar beriladi (qonun bo'yicha kamida 30). */
+  platform_share_notice_days: {
+    schema: z.number().int().min(30).max(180),
+    default: 30,
+    public: false,
+  },
   /**
    * To'lov tizimlari komissiyasi (bps) — har to'lovdan 70/30 bo'linishidan oldin ushlanadi. Aniq foiz shartnomadan;
    * 0 — kiritilmagan. Daromad tan olinganda (sinxronlashda) qo'llanadi, tan olingan bo'laklar o'zgarmaydi.

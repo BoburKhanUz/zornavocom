@@ -124,6 +124,8 @@ export const SCHEDULES: ScheduleDef[] = [
   { id: 'artist-weekly', job: JOBS.artistWeekly, pattern: '10 10 * * 1', data: {} },
   // Royalti: har oyning 3-kuni o'tgan oy uchun (davr yopilishi va kechikkan hodisalar uchun 2 kun zaxira).
   { id: 'royalty-monthly', job: JOBS.royaltyCalculate, pattern: '0 5 3 * *', data: {} },
+  // Platforma ulushi o'zgarishi haqida sherikka xabar (oshirish — kamida 30 kun oldin).
+  { id: 'royalty-share-notices', job: JOBS.royaltyShareNotices, every: 5 * 60_000, data: {} },
 ];
 
 @Injectable()

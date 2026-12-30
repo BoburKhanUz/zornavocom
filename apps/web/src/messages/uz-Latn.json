@@ -643,6 +643,10 @@
       "title": "Toʻlov yuborildi",
       "body": "{amount} soʻm hisobingizga yuborildi."
     },
+    "platform_share_changed": {
+      "title": "Platforma ulushi oʻzgaradi",
+      "body": "{holder}: {date} dan platforma ulushi {to}% boʻladi (avval {from}%). Shu sanagacha avvalgi ulush amal qiladi."
+    },
     "payout_account_verified": {
       "title": "Rekvizitlar tasdiqlandi",
       "body": "{holder}: {account} hisobi tasdiqlandi. Toʻlovlar shu hisobga oʻtkaziladi."

@@ -121,6 +121,8 @@ export const JOBS = {
   royaltyCalculate: 'royalty-calculate',
   /** Admin yaratgan run'ni bajarish (API `RoyaltyCalculationService.execute(runId)`, idempotent). */
   royaltyExecuteRun: 'royalty-execute-run',
+  /** Platforma ulushi o'zgarishi haqida sherikka xabar (API `PlatformShareNoticeService`). */
+  royaltyShareNotices: 'royalty-share-notices',
   // billing (API BillingJobsService bajaradi)
   billingSweep: BILLING_JOBS.sweep,
   billingCharge: BILLING_JOBS.charge,
@@ -238,6 +240,7 @@ export const royaltyCalculateJobSchema = z.object({
 });
 /** Admin panelda yaratilgan (`running`) run — worker bajaradi; `running` bo'lmasa hech narsa qilinmaydi. */
 export const royaltyExecuteRunJobSchema = z.object({ runId: uuid });
+export const royaltyShareNoticesJobSchema = z.object({}).strict();
 
 // ---------------------------------------------------------------- maintenance
 export const dispatchOutboxJobSchema = z.object({}).strict();
@@ -302,6 +305,7 @@ export const jobPayloadSchemas = {
   [JOBS.artistWeekly]: z.object({ now: z.string().datetime().optional() }),
   [JOBS.royaltyCalculate]: royaltyCalculateJobSchema,
   [JOBS.royaltyExecuteRun]: royaltyExecuteRunJobSchema,
+  [JOBS.royaltyShareNotices]: royaltyShareNoticesJobSchema,
   [JOBS.billingSweep]: billingJobPayloadSchemas[BILLING_JOBS.sweep],
   [JOBS.billingCharge]: billingJobPayloadSchemas[BILLING_JOBS.charge],
   [JOBS.billingExpirePending]: billingJobPayloadSchemas[BILLING_JOBS.expirePending],
@@ -366,6 +370,7 @@ export const JOB_QUEUE: Record<JobName, WorkerQueueName> = {
   [JOBS.artistWeekly]: QUEUES.notifications,
   [JOBS.royaltyCalculate]: QUEUES.royalty,
   [JOBS.royaltyExecuteRun]: QUEUES.royalty,
+  [JOBS.royaltyShareNotices]: QUEUES.royalty,
   [JOBS.billingSweep]: QUEUES.billing,
   [JOBS.billingCharge]: QUEUES.billing,
   [JOBS.billingExpirePending]: QUEUES.billing,

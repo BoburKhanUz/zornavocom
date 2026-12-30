@@ -82,7 +82,7 @@ export class RoyaltyCalculationService {
   async config(cutoff: Date, month: string): Promise<RoyaltyConfigSnapshot> {
     const holderShares = await this.shares.effective(month);
     return {
-      platformShareBps: await this.settings.get('platform_share_bps'),
+      platformShareBps: await this.shares.standard(month),
       ...(holderShares.length ? { holderShares } : {}),
       minPlaySeconds: await this.settings.get('min_play_seconds'),
       fraudRulesVersion: FRAUD_RULES_VERSION,

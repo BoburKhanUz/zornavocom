@@ -643,6 +643,10 @@
       "title": "Payout sent",
       "body": "{amount} UZS has been sent to your account."
     },
+    "platform_share_changed": {
+      "title": "Platform share is changing",
+      "body": "{holder}: from {date} the platform share will be {to}% (previously {from}%). The previous share applies until then."
+    },
     "payout_account_verified": {
       "title": "Payout details verified",
       "body": "{holder}: account {account} is verified. Payouts will be sent to it."

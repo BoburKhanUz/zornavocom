@@ -207,6 +207,25 @@ export const TEMPLATES: Record<string, TemplateSet> = {
       body: '{holder}: account {account} was rejected. Reason: {reason}. Please re-enter your details in Studio.',
     },
   },
+  // Platforma ulushi (API `PlatformShareNoticeService`): params = { holder, date, from, to }.
+  'notifications.platform_share_changed': {
+    'uz-Latn': {
+      title: 'Platforma ulushi oʻzgaradi',
+      body: '{holder}: {date} dan platforma ulushi {to}% boʻladi (avval {from}%). Shu sanagacha avvalgi ulush amal qiladi.',
+    },
+    'uz-Cyrl': {
+      title: 'Платформа улуши ўзгаради',
+      body: '{holder}: {date} дан платформа улуши {to}% бўлади (аввал {from}%). Шу санагача аввалги улуш амал қилади.',
+    },
+    ru: {
+      title: 'Доля платформы изменится',
+      body: '{holder}: с {date} доля платформы составит {to}% (ранее {from}%). До этой даты действует прежняя доля.',
+    },
+    en: {
+      title: 'Platform share is changing',
+      body: '{holder}: from {date} the platform share will be {to}% (previously {from}%). The previous share applies until then.',
+    },
+  },
   // API admin `payout-requests` (I-1): params = { amount, holder, account, reference?, reason? }.
   'notifications.payout_request_approved': {
     'uz-Latn': {

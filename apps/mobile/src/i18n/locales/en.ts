@@ -437,6 +437,9 @@ const en: LocaleResource = {
     payment_failed_body: 'We could not charge your subscription. Please check your card.',
     payout_sent_title: 'Payout sent',
     payout_sent_body: '{{amount}} UZS has been sent to your account.',
+    platform_share_changed_title: 'Platform share is changing',
+    platform_share_changed_body:
+      '{{holder}}: from {{date}} the platform share will be {{to}}% (previously {{from}}%). The previous share applies until then.',
     payout_account_verified_title: 'Payout details verified',
     payout_account_verified_body:
       '{{holder}}: account {{account}} is verified. Payouts will be sent to it.',

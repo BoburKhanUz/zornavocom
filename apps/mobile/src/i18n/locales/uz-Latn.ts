@@ -443,6 +443,9 @@ const uzLatn = {
     payment_failed_body: 'Obuna toʻlovi amalga oshmadi. Kartangizni tekshiring.',
     payout_sent_title: 'Toʻlov yuborildi',
     payout_sent_body: '{{amount}} soʻm hisobingizga yuborildi.',
+    platform_share_changed_title: 'Platforma ulushi oʻzgaradi',
+    platform_share_changed_body:
+      '{{holder}}: {{date}} dan platforma ulushi {{to}}% boʻladi (avval {{from}}%). Shu sanagacha avvalgi ulush amal qiladi.',
     payout_account_verified_title: 'Rekvizitlar tasdiqlandi',
     payout_account_verified_body:
       '{{holder}}: {{account}} hisobi tasdiqlandi. Toʻlovlar shu hisobga oʻtkaziladi.',

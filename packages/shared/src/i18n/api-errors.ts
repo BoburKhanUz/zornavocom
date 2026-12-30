@@ -1020,10 +1020,10 @@ const T = {
     'Нельзя изменить долю за прошедший месяц',
     'You can’t change the share for a past month',
   ],
-  PLATFORM_SHARE_RAISE_CURRENT: [
-    'Platforma ulushi faqat keyingi oydan oshiriladi',
-    'Повысить долю платформы можно только со следующего месяца',
-    'The platform share can be raised only from next month',
+  PLATFORM_SHARE_NOTICE: [
+    'Platforma ulushini oshirish uchun kamida 30 kun oldin xabar berish kerak. Keyinroq oyni tanlang',
+    'О повышении доли платформы нужно предупредить не менее чем за 30 дней. Выберите более поздний месяц',
+    'Raising the platform share needs at least 30 days’ notice. Choose a later month',
   ],
   DUPLICATE_UPLOAD: [
     'Bitta fayl ikki marta tanlangan',

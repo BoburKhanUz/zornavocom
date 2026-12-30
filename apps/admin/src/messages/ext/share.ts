@@ -15,7 +15,10 @@ export const shareUz = {
   from: 'Qachondan',
   thisMonth: 'Shu oydan ({month})',
   raiseHint:
-    'Ulush faqat keyingi oydan oshadi. Shartnoma loyihasi boʻyicha sanʼatkorga kamida 30 kun oldin xabar bering.',
+    'Oshirish uchun kamida {days} kun oldin xabar beriladi, shuning uchun eng erta {month}. Ungacha {percent}% saqlanadi. Saqlashingiz bilan sherikka xabar boradi.',
+  standardUpcoming: 'Standart ulush {month} dan {percent}% boʻladi.',
+  standardHint:
+    'Kamaytirish shu oydan, oshirish esa kamida 30 kunlik xabar muddati tugagan oydan ishlaydi. Ungacha eski ulush saqlanadi, sheriklarga xabar avtomatik boradi.',
   note: 'Izoh (masalan, shartnoma raqami)',
   history: 'Oʻzgarishlar tarixi',
   none: 'Alohida foiz belgilanmagan, standart ulush ishlaydi.',
@@ -57,7 +60,10 @@ export const shareRu: typeof shareUz = {
   from: 'С какого месяца',
   thisMonth: 'С этого месяца ({month})',
   raiseHint:
-    'Повысить долю можно только со следующего месяца. По проекту договора артиста нужно предупредить не менее чем за 30 дней.',
+    'О повышении нужно предупредить не менее чем за {days} дней, поэтому самый ранний срок: {month}. До этого сохраняется {percent}%. Партнёр получит уведомление сразу после сохранения.',
+  standardUpcoming: 'Стандартная доля станет {percent}%: {month}.',
+  standardHint:
+    'Снижение действует с этого месяца, повышение — с месяца, который начнётся после 30-дневного уведомления. До этого сохраняется прежняя доля, партнёры получат уведомление автоматически.',
   note: 'Примечание (например, номер договора)',
   history: 'История изменений',
   none: 'Отдельный процент не задан, действует стандартная доля.',
@@ -99,7 +105,10 @@ export const shareEn: typeof shareUz = {
   from: 'Starting',
   thisMonth: 'This month ({month})',
   raiseHint:
-    'An increase can start from next month at the earliest. The draft contract requires at least 30 days’ notice to the artist.',
+    'An increase needs at least {days} days’ notice, so the earliest start is {month}. Until then {percent}% stays in effect. The partner is notified as soon as you save.',
+  standardUpcoming: 'The standard share changes to {percent}% from {month}.',
+  standardHint:
+    'A decrease applies from this month. An increase applies from the first month that starts after the 30-day notice period. Until then the previous share stays in effect, and partners are notified automatically.',
   note: 'Note (for example, contract number)',
   history: 'Change history',
   none: 'No custom percentage. The standard share applies.',

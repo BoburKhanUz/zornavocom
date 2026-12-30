@@ -573,6 +573,7 @@ export default function SettingsPage() {
             <CardBody className="grid gap-5 sm:grid-cols-2">
               <Field
                 label={t('settings.share')}
+                hint={t('xShare.standardHint')}
                 error={errors.platformSharePercent && t('validation.invalid')}
               >
                 <Input

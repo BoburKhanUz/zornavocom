@@ -60,6 +60,11 @@ export default function RevenuePage() {
     queryFn: () => api.bankDetails(),
     enabled: allowed && can('bank.edit'),
   });
+  const share = useQuery({
+    queryKey: ['platform-share', mode],
+    queryFn: () => api.platformShare(mode),
+    enabled: allowed,
+  });
   const freeMode = useQuery({
     queryKey: ['platform-free-mode'],
     queryFn: () => api.platformFreeMode(),
@@ -168,6 +173,14 @@ export default function RevenuePage() {
           {t('revenue.freeBody')}
         </Callout>
       )}
+      {share.data?.upcoming.map((s) => (
+        <Callout key={s.month} tone="info" icon={<Info />} className="mb-6">
+          {t('revenue.shareUpcoming', {
+            date: formatDate(`${s.month}-01`, locale),
+            percent: s.shareBps / 100,
+          })}
+        </Callout>
+      ))}
       {hiddenLabels.length > 0 && (
         <Callout tone="info" icon={<Lock />} className="mb-6">
           {t('publisher.revenueHiddenLabels', { labels: hiddenLabels.join(', ') })}
@@ -252,6 +265,11 @@ export default function RevenuePage() {
               <div>
                 <p className="font-semibold text-fg">{t('revenue.howItWorks')}</p>
                 <p className="mt-1 text-fg-muted">{t('revenue.formula')}</p>
+                {share.data && (
+                  <p className="mt-1 text-fg-muted">
+                    {t('revenue.shareNow', { percent: share.data.currentBps / 100 })}
+                  </p>
+                )}
               </div>
             </CardBody>
           </Card>

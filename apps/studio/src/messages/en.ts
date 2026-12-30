@@ -385,6 +385,9 @@ export const en: DeepStrings<StudioMessages> = {
     monthlyListeners: 'monthly listeners',
   },
   revenue: {
+    shareNow: 'Current platform share: {percent}%.',
+    shareUpcoming:
+      'From {date} the platform share will be {percent}%. The current share applies until then.',
     requestStatus: {
       pending: 'Under review',
       approved: 'Approved',
