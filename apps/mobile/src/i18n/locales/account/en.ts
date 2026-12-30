@@ -30,6 +30,11 @@ const accountEn: AccountStrings = {
   privacy: {
     title: 'Privacy & data',
     subtitle: 'Manage the data ZoʻrNavo keeps about you',
+    recsTitle: 'Recommendations',
+    personalRecs: 'Personalised recommendations',
+    personalRecsHint:
+      'Songs are picked using your listening history, likes and follows. If you turn this off, the server stops using them and you see popular and new songs instead.',
+    howRecsWork: 'How recommendations work',
     profileTitle: 'Profile',
     supporterBadges: 'Show supporter badges on your profile',
     supporterBadgesHint:

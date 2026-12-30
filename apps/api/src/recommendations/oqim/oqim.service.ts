@@ -46,6 +46,9 @@ interface OqimSession {
   seedGenreId?: string | null;
   /** Urug' (trek/artist/albom) va nomi — javobda qaytadi ("To'lqin: {nom}"). */
   seed?: WaveSeed | null;
+  /** Urug'dan olingan boshlang'ich og'irlik va treklar — shaxsiy tavsiyalar o'chiq bo'lsa faqat shular ishlatiladi. */
+  seedWeights?: Weights;
+  seedPositives?: string[];
 }
 
 /** `POST /oqim/start` urug'i — ko'pi bilan bittasi (kontrakt `refine` bilan tekshiradi). */
@@ -167,6 +170,8 @@ export class OqimService {
       session.seedArtistIds = seed.artistIds;
       session.seedGenreId = seed.genreId;
       session.lastArtistId = seed.lastArtistId;
+      session.seedWeights = seed.weights;
+      session.seedPositives = seed.positives;
       // Urug' trek — joriy trek: to'plamga qayta kirmaydi (seen), lekin unga fikr-mulohaza (complete/like) qabul
       // qilinadi. Ijobiy ro'yxat — co-occurrence qo'shnilari shu treklardan olinadi (albomda — albom treklari).
       const m = this.redis.multi();
@@ -327,16 +332,19 @@ export class OqimService {
     retried = false,
   ): Promise<OqimBatch> {
     const u = viewer.userId;
+    const personal = await this.recs.personalized(u);
     const [seen, excluded, disliked, weights] = await Promise.all([
       this.redis.smembers(k.seen(u, sid)).then((x) => new Set(x)),
       this.redis.smembers(k.excluded(u, sid)).then((x) => new Set(x)),
       this.dislikes.ids(u),
-      this.weights(u, sid),
+      personal ? this.weights(u, sid) : (session.seedWeights ?? {}),
     ]);
     const skip = new Set([...seen, ...excluded, ...disliked]);
     const candidates = await this.candidates(viewer, sid, session.settings, cfg, skip, {
       artistIds: session.seedArtistIds ?? [],
       genreId: session.seedGenreId ?? null,
+      positives: session.seedPositives ?? [],
+      personal,
     });
     const { picked, relaxed } = pickWithRelax(candidates, session.settings, cfg, weights, {
       limit,
@@ -401,28 +409,32 @@ export class OqimService {
     s: OqimSettings,
     cfg: OqimConfig,
     skip: Set<string>,
-    seed: { artistIds: string[]; genreId: string | null } = { artistIds: [], genreId: null },
+    seed: { artistIds: string[]; genreId: string | null; positives: string[]; personal: boolean },
   ): Promise<Candidate[]> {
     const u = viewer.userId;
     const pool = cfg.poolPerSource;
     const famCfg = cfg.familiarity[s.familiarity];
     const exclude = () => [...skip].slice(0, 2000);
-    const [seeds, liked, topArtists, followed, positives] = await Promise.all([
-      this.recs.seeds(u, 90, pool),
-      this.prisma.trackLike.findMany({
-        where: { userId: u },
-        orderBy: { createdAt: 'desc' },
-        take: pool,
-        select: { trackId: true },
-      }),
-      this.topArtists(u, 10),
-      this.prisma.artist.findMany({
-        where: { followers: { some: { userId: u } }, ...this.read.visibleArtistWhere() },
-        select: { id: true },
-        take: 30,
-      }),
-      this.redis.lrange(k.positive(u, sid), 0, 4),
-    ]);
+    // Shaxsiy tavsiyalar o'chirilgan: tarix, layk, obuna va sessiyadagi xatti-harakat o'qilmaydi — faqat tanlangan
+    // sozlamalar, urug', ommabop va tasodifiy treklar.
+    const [seeds, liked, topArtists, followed, positives] = !seed.personal
+      ? [[], [], [], [], seed.positives]
+      : await Promise.all([
+          this.recs.seeds(u, 90, pool),
+          this.prisma.trackLike.findMany({
+            where: { userId: u },
+            orderBy: { createdAt: 'desc' },
+            take: pool,
+            select: { trackId: true },
+          }),
+          this.topArtists(u, 10),
+          this.prisma.artist.findMany({
+            where: { followers: { some: { userId: u } }, ...this.read.visibleArtistWhere() },
+            select: { id: true },
+            take: 30,
+          }),
+          this.redis.lrange(k.positive(u, sid), 0, 4),
+        ]);
     const followedIds = followed.map((a) => a.id);
     // Urug' trek ijrochilari — "top artistlar" va "o'xshash artistlar" manbalarining boshida.
     const artistSeeds = [...new Set([...seed.artistIds, ...topArtists])];
@@ -479,7 +491,7 @@ export class OqimService {
     const ids = [...sources.keys()];
     if (!ids.length) return [];
     const heard =
-      famCfg.excludeHeardDays > 0
+      seed.personal && famCfg.excludeHeardDays > 0
         ? await this.recs.playedSet(u, famCfg.excludeHeardDays)
         : new Set<string>();
     const rows = await this.prisma.track.findMany({
@@ -680,7 +692,15 @@ export class OqimService {
       where: { id: input.trackId },
       select: META_SELECT,
     });
-    if (row) {
+    // Shaxsiy tavsiyalar o'chiq — xatti-harakat eslab qolinmaydi (aniq "kerak emas" sessiyada baribir chiqariladi).
+    if (row && !(await this.recs.personalized(userId))) {
+      if (excluded)
+        await this.redis
+          .multi()
+          .sadd(k.excluded(userId, sid), input.trackId)
+          .expire(k.excluded(userId, sid), cfg.sessionTtlHours * 3600)
+          .exec();
+    } else if (row) {
       const c = toCandidate(row, false);
       const next = applyDeltas(
         await this.weights(userId, sid),

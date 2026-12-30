@@ -30,6 +30,11 @@ const accountRu: AccountStrings = {
   privacy: {
     title: 'Конфиденциальность и данные',
     subtitle: 'Управляйте данными, которые ZoʻrNavo хранит о вас',
+    recsTitle: 'Рекомендации',
+    personalRecs: 'Персональные рекомендации',
+    personalRecsHint:
+      'Песни подбираются по истории прослушиваний, лайкам и подпискам. Если выключить, сервер их не использует — вы увидите популярные и новые песни.',
+    howRecsWork: 'Как работают рекомендации',
     profileTitle: 'Профиль',
     supporterBadges: 'Показывать значки поддержки в профиле',
     supporterBadgesHint:

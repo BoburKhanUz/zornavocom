@@ -4,7 +4,7 @@
  * doimiy "yoqmadi" (radio ham chiqaradi), kirish rejimlari (premium / tuning_premium / all + all_free_mode),
  * admin teglari, play source 'oqim'.
  */
-import { after, before, beforeEach, describe, it } from 'node:test';
+import { after, before, beforeEach, describe, it, mock } from 'node:test';
 import { expect } from 'expect';
 import type { NestFastifyApplication } from '@nestjs/platform-fastify';
 import { randomUUID } from 'node:crypto';
@@ -18,6 +18,8 @@ import {
   type OqimBatch,
 } from '@zornavo/shared';
 import { PrismaService } from '../src/prisma/prisma.service';
+import { OqimService } from '../src/recommendations/oqim/oqim.service';
+import { RecommendationsService } from '../src/recommendations/recommendations.service';
 import { SettingsService } from '../src/settings/settings.service';
 import { bearer, grantPermissions, makeUser } from './discovery-fixtures';
 import { bootApp, flushRedis, injector, resetDb, type Inject } from './utils';
@@ -197,6 +199,50 @@ describe('Oqim', () => {
       moods: ['energetic'],
       languages: [],
     });
+  });
+
+  it('shaxsiy tavsiyalar oʻchirilsa: toʻlqin tarix va xatti-harakatni ishlatmaydi, «yoqmadi» ishlaydi', async () => {
+    const recs = app.get(RecommendationsService);
+    const oqim = app.get(OqimService);
+    const reads = [
+      mock.method(recs, 'seeds'),
+      mock.method(recs, 'playedSet'),
+      mock.method(oqim as unknown as { topArtists(): Promise<string[]> }, 'topArtists'),
+    ];
+    const count = () => reads.reduce((n, m) => n + m.mock.callCount(), 0);
+    const toggle = (personalizedRecommendations: boolean) =>
+      http({
+        method: 'PATCH',
+        url: '/me',
+        headers: bearer(bob.token),
+        payload: { personalizedRecommendations },
+      });
+    try {
+      const on = await start(bob);
+      await feedback(bob, on.sessionId, on.tracks[0].id, 'skip', 1_000);
+      expect(Object.keys(await oqim.weights(bob.id, on.sessionId)).length).toBeGreaterThan(0);
+      expect(count()).toBeGreaterThan(0);
+
+      expect((await toggle(false)).statusCode).toBe(200);
+      reads.forEach((m) => m.mock.resetCalls());
+      // Ochiq sessiya ham darhol bo'ysunadi, yangisi ham ishlaydi
+      expect((await next(bob, on.sessionId)).tracks.length).toBeGreaterThan(0);
+      const off = await start(bob);
+      expect(off.tracks).toHaveLength(5);
+      await feedback(bob, off.sessionId, off.tracks[0].id, 'skip', 1_000);
+      await feedback(bob, off.sessionId, off.tracks[1].id, 'complete', 200_000);
+      expect(await oqim.weights(bob.id, off.sessionId)).toEqual({});
+      const d = await feedback(bob, off.sessionId, off.tracks[2].id, 'dislike');
+      expect(d.json()).toMatchObject({ excluded: true });
+      const more = await next(bob, off.sessionId);
+      expect(more.tracks.length).toBeGreaterThan(0);
+      expect(more.tracks.map((t) => t.id)).not.toContain(off.tracks[2].id);
+      expect(count()).toBe(0);
+    } finally {
+      reads.forEach((m) => m.mock.restore());
+      await toggle(true);
+      await prisma.userTrackDislike.deleteMany({ where: { userId: bob.id } });
+    }
   });
 
   it("moslashuv: dislike + erta skip artistni keyingi to'plamdan chiqaradi; dislike doimiy", async () => {

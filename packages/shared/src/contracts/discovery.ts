@@ -345,6 +345,8 @@ export type HomeFeed = z.infer<typeof homeFeedSchema>;
 
 // ---------- Tavsiyalar va radio ----------
 export const recommendationsSchema = z.object({
+  /** false — foydalanuvchi shaxsiy tavsiyalarni o'chirgan: `forYou` va `becauseYouListened` bo'sh. */
+  personalized: z.boolean().default(true),
   forYou: z.array(trackSummarySchema),
   becauseYouListened: z.array(
     z.object({ seed: trackSummarySchema, tracks: z.array(trackSummarySchema) }),

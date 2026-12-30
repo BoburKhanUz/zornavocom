@@ -401,6 +401,8 @@ export function createMockServer(opts: MockServerOptions = {}) {
     user: (uid: string) => users.get(uid),
     liked: (uid: string) => likes.get(uid) ?? new Set<string>(),
     followedArtists: (uid: string) => follows.get(uid) ?? new Set<string>(),
+    personalRecs: (uid: string) =>
+      users.get(uid)?.preferences?.personalizedRecommendations !== false,
     withLiked,
   });
   const usernameRoutes = createUsernameRoutes({
@@ -590,8 +592,18 @@ export function createMockServer(opts: MockServerOptions = {}) {
             audioQuality: 'auto',
             privateSession: false,
             privateSessionExpiresAt: null,
+            personalizedRecommendations: true,
             ...next.preferences,
             showSupporterBadges: body.showSupporterBadges,
+          };
+        if (typeof body.personalizedRecommendations === 'boolean')
+          next.preferences = {
+            audioQuality: 'auto',
+            privateSession: false,
+            privateSessionExpiresAt: null,
+            showSupporterBadges: true,
+            ...next.preferences,
+            personalizedRecommendations: body.personalizedRecommendations,
           };
         users.set(userId, next);
         return json(200, next);

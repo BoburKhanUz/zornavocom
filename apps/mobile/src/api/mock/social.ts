@@ -24,6 +24,8 @@ export interface SocialMockCtx {
   user(id: string): UserMe | undefined;
   liked(userId: string): Set<string>;
   followedArtists(userId: string): Set<string>;
+  /** Shaxsiy tavsiyalar yoqiqmi. */
+  personalRecs(userId: string): boolean;
   withLiked(userId: string | null): (t: TrackSummary) => TrackSummary;
 }
 
@@ -275,12 +277,11 @@ export function createSocialMock() {
         const mark = ctx.withLiked(userId);
         const liked = ctx.liked(userId);
         const followed = ctx.followedArtists(userId);
-        const seed = TRACKS.find((t) => liked.has(t.id));
+        const personalized = ctx.personalRecs(userId);
+        const seed = personalized ? TRACKS.find((t) => liked.has(t.id)) : undefined;
         return json(200, {
-          forYou: shuffle(
-            TRACKS.filter((t) => !liked.has(t.id)),
-            7,
-          )
+          personalized,
+          forYou: shuffle(personalized ? TRACKS.filter((t) => !liked.has(t.id)) : [], 7)
             .slice(0, 10)
             .map(mark),
           becauseYouListened: seed

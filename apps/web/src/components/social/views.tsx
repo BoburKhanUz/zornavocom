@@ -1,6 +1,8 @@
 'use client';
 
 import { usernamePath, type PublicUserProfile } from '@zornavo/shared';
+import { personalRecsOn } from '@/components/settings/privacy-section';
+import { useAuth } from '@/stores/auth';
 import { ProfileSupporterBadges } from '@/components/presale/supporter-badge';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Disc3, Link2Off, ListMusic, Sparkles, Users } from 'lucide-react';
@@ -121,7 +123,8 @@ export function RecommendationsSections() {
           </div>
         </section>
       )}
-      <DiscoverWeeklyCard />
+      {/* Shaxsiy tavsiyalar o'chirilgan — "siz uchun tanlangan" karta ko'rsatilmaydi */}
+      {data.personalized && <DiscoverWeeklyCard />}
       {because && (
         <section aria-labelledby="because">
           <SectionHeader
@@ -153,6 +156,7 @@ export function RecommendationsSections() {
 export function DiscoverWeeklyView() {
   const t = useTranslations();
   const authed = useIsAuthed();
+  const personal = useAuth((s) => personalRecsOn(s.user));
   const { data, isLoading, isError, refetch } = useQuery({
     queryKey: sk.discoverWeekly,
     queryFn: api.social.discoverWeekly,
@@ -182,7 +186,7 @@ export function DiscoverWeeklyView() {
         color="#1e1b4b"
         coverUrl={data.coverUrl}
         title={data.title}
-        label={t('social.madeForYou')}
+        label={personal ? t('social.madeForYou') : undefined}
         description={data.description}
         meta={<span>{t('common.tracks', { count: data.tracks.length })}</span>}
       />

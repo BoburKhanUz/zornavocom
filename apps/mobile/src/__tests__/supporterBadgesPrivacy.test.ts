@@ -18,7 +18,7 @@ jest.mock('@/api', () => ({
 jest.mock('@/lib/push', () => ({ push: { unregister: jest.fn() } }));
 
 // eslint-disable-next-line import/first
-import { supporterBadgesShown, useAuth } from '@/stores/auth';
+import { personalRecsOn, supporterBadgesShown, useAuth } from '@/stores/auth';
 
 const user = (prefs?: Partial<NonNullable<UserMe['preferences']>>): UserMe => ({
   id: '11111111-1111-4111-8111-111111111111',
@@ -37,6 +37,7 @@ const user = (prefs?: Partial<NonNullable<UserMe['preferences']>>): UserMe => ({
           privateSession: false,
           privateSessionExpiresAt: null,
           showSupporterBadges: true,
+          personalizedRecommendations: true,
           ...prefs,
         },
       }
@@ -174,6 +175,22 @@ describe("maxfiylik: qo'llab-quvvatlovchi nishonlari (mobil)", () => {
     ).toBe(false);
   });
 
+  it("shaxsiy tavsiyalar: server tasdig'idan keyin o'zgaradi, boshqa sozlamani bosib ketmaydi; xatoda eski holat", async () => {
+    useAuth.setState({ status: 'authed', user: user({ showSupporterBadges: false }) });
+    mockUpdate.mockResolvedValueOnce(
+      user({ showSupporterBadges: true, personalizedRecommendations: false }),
+    );
+    await useAuth.getState().setPersonalizedRecommendations(false);
+    expect(mockUpdate).toHaveBeenCalledWith({ personalizedRecommendations: false });
+    expect(personalRecsOn(useAuth.getState().user)).toBe(false);
+    expect(supporterBadgesShown(useAuth.getState().user)).toBe(false);
+    mockUpdate.mockRejectedValueOnce(new Error('offline'));
+    await expect(useAuth.getState().setPersonalizedRecommendations(true)).rejects.toThrow(
+      'offline',
+    );
+    expect(personalRecsOn(useAuth.getState().user)).toBe(false);
+  });
+
   it('matnlar 4 tilda', () => {
     for (const b of [uzLatn, uzCyrl, ru, en] as unknown as { privacy: Record<string, string> }[]) {
       for (const k of [
@@ -182,6 +199,10 @@ describe("maxfiylik: qo'llab-quvvatlovchi nishonlari (mobil)", () => {
         'supporterBadgesHint',
         'saved',
         'saveFailed',
+        'recsTitle',
+        'personalRecs',
+        'personalRecsHint',
+        'howRecsWork',
       ])
         expect(b.privacy[k]).toBeTruthy();
     }

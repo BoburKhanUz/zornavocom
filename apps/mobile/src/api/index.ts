@@ -293,6 +293,7 @@ export const api = {
         Pick<UserMe, 'displayName' | 'hideExplicit' | 'locale'> & {
           audioQuality: AudioQuality | 'auto';
           showSupporterBadges: boolean;
+          personalizedRecommendations: boolean;
         }
       >,
     ) => client.patch<UserMe>(EP.me, patch, { auth: 'required', schema: userMeSchema }),

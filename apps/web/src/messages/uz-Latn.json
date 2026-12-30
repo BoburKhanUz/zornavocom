@@ -436,7 +436,11 @@
     "editProfile": "Profilni tahrirlash",
     "guestHint": "Profil, bildirishnomalar va xavfsizlik sozlamalari hisobga kirgach ochiladi.",
     "sound": "Ovoz va ijro",
-    "publicProfile": "Ommaviy profil"
+    "publicProfile": "Ommaviy profil",
+    "recommendations": "Tavsiyalar",
+    "personalRecs": "Shaxsiy tavsiyalar",
+    "personalRecsHint": "Tinglash tarixi, yoqtirganlar va obunalaringiz asosida qoʻshiq tanlanadi. Oʻchirsangiz, server ulardan foydalanmaydi — ommabop va yangi qoʻshiqlar koʻrsatiladi.",
+    "howRecsWork": "Tavsiyalar qanday ishlaydi"
   },
   "auth": {
     "title": "ZoʻrNavoga xush kelibsiz",
@@ -1377,5 +1381,64 @@
     "getAppStore": "App Store orqali yuklash",
     "stay": "Saytda davom etish",
     "footer": "Mobil ilova"
+  },
+  "recsInfo": {
+    "title": "Tavsiyalar qanday ishlaydi",
+    "description": "ZoʻrNavo qoʻshiqlarni qanday maʼlumotlar asosida tavsiya qilishi va shaxsiy tavsiyalarni qanday oʻchirish mumkinligi.",
+    "intro": "Bu sahifada qoʻshiqlar sizga nima asosida tavsiya qilinishi va buni qanday boshqarishingiz mumkinligi oddiy tilda yozilgan.",
+    "manage": "Sozlamani ochish",
+    "sections": {
+      "signals": {
+        "title": "Nimalar hisobga olinadi",
+        "items": {
+          "1": "Yaqinda tinglagan qoʻshiqlaringiz va ularni qanchalik tez-tez tinglaganingiz",
+          "2": "“Yoqdi” bosgan qoʻshiqlaringiz va obuna boʻlgan sanʼatkorlaringiz",
+          "3": "“Mening toʻlqinim”da: oʻtkazib yuborish, oxirigacha tinglash, “kamroq” va “yoqmadi” belgilari hamda oʻzingiz tanlagan kayfiyat, mashgʻulot va til",
+          "4": "Qoʻshiqning umumiy mashhurligi, janri, kayfiyati, tempi va chiqqan vaqti",
+          "5": "Boshqa tinglovchilar birga tinglaydigan qoʻshiqlar (umumlashtirilgan hisob, ismlarsiz)"
+        }
+      },
+      "where": {
+        "title": "Qayerda ishlatiladi",
+        "items": {
+          "1": "“Siz uchun” va “…ni tinglaganingiz uchun” boʻlimlari",
+          "2": "“Haftalik kashfiyot” — har hafta yangilanadigan toʻplam",
+          "3": "“Mening toʻlqinim” — cheksiz oqim",
+          "4": "Sanʼatkor, albom yoki qoʻshiqqa oʻxshash toʻlqin asosan siz tanlagan qoʻshiqdan kelib chiqadi"
+        }
+      },
+      "common": {
+        "title": "Hammaga bir xil koʻrinadiganlar",
+        "items": {
+          "1": "Chartlar tinglashlar soni boʻyicha tuziladi",
+          "2": "Tahririyat toʻplamlari va bosh sahifadagi bannerlarni ZoʻrNavo jamoasi joylaydi"
+        }
+      },
+      "ads": {
+        "title": "Reklama",
+        "items": {
+          "1": "Tavsiyalardagi oʻrinlar pulga sotilmaydi: toʻlov qoʻshiqni tavsiyalarda yuqoriga chiqarmaydi",
+          "2": "Reklama alohida koʻrsatiladi va “Reklama” deb belgilanadi",
+          "3": "Shaxsiy tavsiyalarni oʻchirish reklama koʻrsatilishiga taʼsir qilmaydi"
+        }
+      },
+      "off": {
+        "title": "Qanday oʻchiriladi",
+        "items": {
+          "1": "Maxfiylik sahifasida “Shaxsiy tavsiyalar”ni oʻchiring",
+          "2": "Shundan keyin server tavsiya tanlashda tinglash tarixingiz, yoqtirganlaringiz va obunalaringizdan foydalanmaydi",
+          "3": "“Siz uchun” boʻlimi yashiriladi, “Mening toʻlqinim” esa ommabop va tasodifiy qoʻshiqlar hamda siz tanlagan sozlamalar bilan ishlaydi",
+          "4": "Siz obuna boʻlgan sanʼatkorlarning yangi relizlari koʻrinaveradi, “yoqmadi” bosgan qoʻshiqlaringiz esa chiqmaydi",
+          "5": "Tinglashlaringiz tarixda, chartlarda va umumlashtirilgan hisoblarda qoladi"
+        }
+      },
+      "more": {
+        "title": "Yana nimalar qila olasiz",
+        "items": {
+          "1": "Tinglash tarixini kutubxonada tozalash mumkin — tozalangan tarix keyingi tavsiyalarda ishlatilmaydi",
+          "2": "Sozlamani istalgan vaqtda qayta yoqish mumkin"
+        }
+      }
+    }
   }
 }

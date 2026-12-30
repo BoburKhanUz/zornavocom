@@ -31,6 +31,7 @@ describe('guestGateState — "faqat akkaunt bilan" (web)', () => {
       '/copyright',
       '/community-guidelines',
       '/advertising-policy',
+      '/how-recommendations-work',
       '/login',
       '/reset-password',
     ])

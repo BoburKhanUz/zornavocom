@@ -1052,6 +1052,56 @@ describe('Kashfiyot (discovery)', () => {
       ).toBe(1);
     });
 
+    it('shaxsiy tavsiyalar oʻchirilsa: server tarixdan foydalanmaydi (tavsiyalar, bosh sahifa, haftalik tanlov, worker)', async () => {
+      const get = async (url: string) =>
+        (await http({ method: 'GET', url, headers: bearer(alice.token) })).json();
+      const toggle = async (personalizedRecommendations: boolean) => {
+        const r = await http({
+          method: 'PATCH',
+          url: '/me',
+          headers: bearer(alice.token),
+          payload: { personalizedRecommendations },
+        });
+        expect(r.statusCode).toBe(200);
+        expect(r.json().preferences).toMatchObject({ personalizedRecommendations });
+      };
+      const dwRow = () =>
+        prisma.playlist.findFirstOrThrow({
+          where: { kind: 'system', ownerUserId: alice.id },
+          include: { tracks: true },
+        });
+      // Avval keshni to'ldiramiz: o'chirilgach eski shaxsiy natija ham qaytmasligi kerak
+      expect(recommendationsSchema.parse(await get('/me/recommendations'))).toMatchObject({
+        personalized: true,
+        forYou: expect.arrayContaining([expect.anything()]),
+      });
+      const hasRecs = (h: { sections: { type: string }[] }) =>
+        h.sections.some((s) => s.type === 'recommendations');
+      expect((await dwRow()).tracks.length).toBeGreaterThan(0);
+
+      await toggle(false);
+      const off = recommendationsSchema.parse(await get('/me/recommendations'));
+      expect(off).toMatchObject({ personalized: false, forYou: [], becauseYouListened: [] });
+      // O'zi obuna bo'lgan artistlar yangiliklari — tarix asosidagi tavsiya emas
+      expect(off.newFromFollowed.length).toBeGreaterThan(0);
+      expect(hasRecs(await get('/home'))).toBe(false);
+      // Tarix asosidagi haftalik tanlov darhol o'chiriladi va worker qayta yaratmaydi
+      expect((await dwRow()).tracks).toHaveLength(0);
+      await app.get(DiscoveryJobsService).run({ type: 'recs.discover_weekly' });
+      expect((await dwRow()).tracks).toHaveLength(0);
+      const dw = collectionDetailSchema.parse(await get('/me/discover-weekly'));
+      expect(dw.description).toContain('Tinglash tarixingiz hisobga olinmaydi');
+      expect((await dwRow()).metadata).toMatchObject({ personalized: false });
+
+      await toggle(true);
+      expect(recommendationsSchema.parse(await get('/me/recommendations'))).toMatchObject({
+        personalized: true,
+        forYou: expect.arrayContaining([expect.anything()]),
+      });
+      expect((await get('/me/discover-weekly')).description).toContain('Siz uchun');
+      expect((await dwRow()).metadata).toMatchObject({ personalized: true });
+    });
+
     it('oylik tinglovchilar (28 kun noyob) va kesh invalidatsiyasi vazifasi', async () => {
       const jobs = app.get(DiscoveryJobsService);
       await jobs.run({ type: 'artists.monthly_listeners' });

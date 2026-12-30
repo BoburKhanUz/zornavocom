@@ -80,6 +80,7 @@ describe('middleware — mehmonlarga kirish (guest_access_web)', () => {
       '/copyright',
       '/community-guidelines',
       '/advertising-policy',
+      '/how-recommendations-work',
     ]) {
       const res = await middleware(req(p));
       expect({ p, loc: res.headers.get('location') }).toEqual({ p, loc: null });

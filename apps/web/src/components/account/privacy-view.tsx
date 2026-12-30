@@ -8,7 +8,10 @@ import { useLocale, useTranslations } from 'next-intl';
 import { useId, useState, type FormEvent } from 'react';
 import { useErrorMessage } from '@/components/auth/error-message';
 import { Section } from '@/components/settings/controls';
-import { PrivacySection } from '@/components/settings/privacy-section';
+import {
+  PrivacySection,
+  RecommendationsPrivacySection,
+} from '@/components/settings/privacy-section';
 import { GuestCard, SettingsPage } from '@/components/settings/settings-shell';
 import { Button } from '@/components/ui/button';
 import { Modal } from '@/components/ui/modal';
@@ -377,6 +380,8 @@ export function PrivacyView() {
           </Button>
         </div>
       )}
+
+      <RecommendationsPrivacySection />
 
       <PrivacySection />
 

@@ -14,7 +14,7 @@ import { playTracks } from '@/features/playback';
 import { useVisibleTracks } from '@/features/useVisibleTracks';
 import { joinArtists } from '@/lib/format';
 import { useFontScale } from '@/lib/qaFontScale';
-import { useAuth } from '@/stores/auth';
+import { personalRecsOn, useAuth } from '@/stores/auth';
 import { colors, radius } from '@/theme';
 import { useDiscoverWeekly, useMoods, useRecommendations } from './hooks';
 import { useSocialT } from './i18n';
@@ -190,6 +190,7 @@ export function HomeSocialSections({
 }) {
   const { t } = useSocialT();
   const authed = useAuth((s) => s.status === 'authed');
+  const personal = useAuth((s) => personalRecsOn(s.user));
   const rec = useRecommendations();
   const moodsOn = useFlag('listener.moods') && part !== 'recommendations';
   const moods = useMoods(moodsOn);
@@ -207,7 +208,7 @@ export function HomeSocialSections({
   if (part === 'moods') return moodsBlock;
   return (
     <>
-      {authed ? <DiscoverWeeklyCard /> : null}
+      {authed && personal ? <DiscoverWeeklyCard /> : null}
       {authed && rec.isPending ? <CardRowSkeleton /> : null}
       {rec.data && rec.data.forYou.length > 0 ? (
         <>
