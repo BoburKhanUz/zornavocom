@@ -477,11 +477,20 @@ sudo -u deploy $D production edge-site -       # Caddy sayt faylini ekranga chiq
 sudo -u deploy $D production compose logs --tail 100 api   # istalgan docker compose buyrug'i (to'g'ri fayllar bilan)
 ```
 
-**Reboot'dan keyin**: `/run/zornavo` (sirlar) tozalanadi, `bootstrap.sh` siz serverda systemd xizmati yo'q. Bir marta
-`deploy` foydalanuvchisining crontab'iga qo'shing (`sudo crontab -u deploy -e`):
+**Reboot'dan keyin**: `/run/zornavo` (sirlar) tozalanadi. Sirlar Docker'dan **oldin** qayta chiqishi kerak — aks holda
+postgres ko'tarilmaydi, Docker esa yo'q fayllar o'rniga `root` egaligida bo'sh papkalar yaratadi. Bir marta yoqing:
 
-```cron
-@reboot sleep 60 && /opt/zornavo/infra/prod/deploy.sh production up >>/opt/zornavo/state/production/reboot.log 2>&1
+```bash
+sudo install -m 0644 /opt/zornavo/infra/server/files/zornavo-secrets@.service /etc/systemd/system/
+sudo systemctl daemon-reload && sudo systemctl enable --now zornavo-secrets@production.service
+systemctl status zornavo-secrets@production.service --no-pager   # active (exited)
+```
+
+Baribir ko'tarilmasa (qo'lda tiklash):
+
+```bash
+sudo find /run/zornavo -mindepth 1 -depth -type d -empty -delete   # faqat bo'sh papkalar
+cd / && sudo -H -u deploy /opt/zornavo/infra/prod/deploy.sh production up
 ```
 
 Cloudflare IP ro'yxati o'zgarsa (yiliga 1-2 marta): `deploy.sh production edge-site` → `diff` → `install` + `reload.sh`.

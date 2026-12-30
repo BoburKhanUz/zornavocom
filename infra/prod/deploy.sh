@@ -186,10 +186,26 @@ write_secret_optional() {
   if [[ -n "$2" ]]; then write_secret "$1" "$2"; else rm -f "${SECRETS_DIR}/$1"; fi
 }
 
+# Reboot'dan keyin Docker sirlardan oldin ishga tushsa, yo'q bind-mount fayllari o'rniga root egaligida bo'sh papkalar
+# yaratadi (/run/zornavo/<env>/secrets/pgbouncer_userlist/) — deploy foydalanuvchisi ularga yoza olmaydi. Bunday qoldiq
+# chetga suriladi (o'zinikimas papkani o'chira olmaymiz, lekin /run/zornavo bizniki — nomini almashtirish mumkin).
+reclaim_run_dir() {
+  [[ -d "$RUN_DIR" ]] || return 0
+  [[ -O "$RUN_DIR" && ( ! -d "$SECRETS_DIR" || -O "$SECRETS_DIR" ) \
+    && -z "$(find "$SECRETS_DIR" -mindepth 1 -maxdepth 1 -type d -print -quit 2>/dev/null)" ]] && return 0
+  if [[ -n "$(find "$RUN_DIR" ! -type d -print -quit 2>/dev/null)" ]]; then
+    die "${RUN_DIR} ichida begona papka bor, lekin fayllar ham bor — qo'lda tekshiring: sudo ls -lAR ${RUN_DIR}"
+  fi
+  mv -T "$RUN_DIR" "${RUN_DIR}.stale-$(date +%s)" \
+    || die "Docker yaratgan bo'sh papkalarni surib bo'lmadi: sudo find ${RUN_DIR%/*} -mindepth 1 -depth -type d -empty -delete"
+  log "reboot qoldig'i (bo'sh papkalar) chetga surildi: ${RUN_DIR}"
+}
+
 render() {
   local enc="${here}/secrets/${ENV_NAME}.env.sops"
   [[ -f "$enc" ]] || die "shifrlangan fayl yo'q: ${enc}"
   [[ -r "$SOPS_AGE_KEY_FILE" ]] || die "age kaliti o'qilmaydi: ${SOPS_AGE_KEY_FILE}"
+  reclaim_run_dir
   install -d -m 0700 "$RUN_DIR"
   install -d -m 0711 "$SECRETS_DIR"
   if [[ "$(stat -f -c %T "$RUN_DIR")" != "tmpfs" ]]; then
