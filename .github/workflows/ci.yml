@@ -308,6 +308,7 @@ jobs:
         run: |
           infra/ci/ci-plan.test.sh
           infra/ci/ci-base.test.sh
+          infra/ci/run-dir.test.sh
 
       - name: Backup drill skripti (sintaksis)
         run: bash -n infra/backup/drill.sh
