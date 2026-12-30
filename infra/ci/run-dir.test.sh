@@ -9,10 +9,21 @@ work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 chmod 0755 "$work"
 {
-  echo 'set -euo pipefail; RUN_DIR="$1/run/production"; SECRETS_DIR="$RUN_DIR/secrets"'
-  echo 'log() { echo "$*" >&2; }; die() { log "XATO: $*"; exit 1; }'
+  cat <<'SH'
+set -euo pipefail
+RUN_DIR="$1/run/production"
+SECRETS_DIR="$RUN_DIR/secrets"
+log() { echo "$*" >&2; }
+die() { log "XATO: $*"; exit 1; }
+SH
   sed -n '/^reclaim_run_dir() {/,/^}/p' "$script"
-  echo 'reclaim_run_dir; install -d -m 0700 "$RUN_DIR"; install -d -m 0711 "$SECRETS_DIR"; echo x >"$SECRETS_DIR/pgbouncer_userlist"; test -f "$SECRETS_DIR/pgbouncer_userlist"'
+  cat <<'SH'
+reclaim_run_dir
+install -d -m 0700 "$RUN_DIR"
+install -d -m 0711 "$SECRETS_DIR"
+echo x >"$SECRETS_DIR/pgbouncer_userlist"
+test -f "$SECRETS_DIR/pgbouncer_userlist"
+SH
 } >"$work/case.sh"
 grep -q '^reclaim_run_dir() {' "$work/case.sh" || { echo "funksiya topilmadi" >&2; exit 1; }
 
