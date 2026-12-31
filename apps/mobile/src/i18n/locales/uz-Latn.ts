@@ -720,7 +720,7 @@ const uzLatn = {
     youtube: 'YouTube orqali',
     youtubeNoticeTitle: 'Bu klip YouTubeʼdan ochiladi',
     youtubeNoticeText:
-      'Davom etsangiz, YouTube (Google) sizning IP manzilingiz va qurilmangiz haqidagi maʼlumotni oladi hamda oʻz cookie fayllarini saqlashi mumkin. Tanlamaguningizcha YouTubeʼga hech narsa yuborilmaydi.',
+      'Davom etsangiz, YouTube (Google) sizning IP manzilingiz va qurilmangiz haqidagi maʼlumotni oladi hamda oʻz cookie fayllarini saqlashi mumkin. Tanlamaguningizcha YouTubeʼga hech narsa yuborilmaydi. Ruxsatingiz shu qurilmada eslab qolinadi, uni «Maxfiylik» sahifasida bekor qilish mumkin.',
     youtubeNoticePolicy: 'Google maxfiylik siyosati',
     youtubeNoticeContinue: 'Davom etish',
     youtubeNoticeCancel: 'Bekor qilish',

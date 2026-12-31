@@ -27,6 +27,8 @@ export interface SettingsState {
   hapticsEnabled: boolean;
   /** Navbat tugagach to'lqin avtomatik davom etadi. */
   autoplay: boolean;
+  /** YouTube kliplariga ruxsat bergan foydalanuvchi ID'si (null — har safar so'raladi). Rad etish saqlanmaydi. */
+  youtubeConsentUserId: string | null;
   setLocale(l: Locale): void;
   setHideExplicit(v: boolean): void;
   setAudioQuality(q: QualityPreference): void;
@@ -36,6 +38,7 @@ export interface SettingsState {
   setEqPreset(p: EqPresetId): void;
   setHapticsEnabled(v: boolean): void;
   setAutoplay(v: boolean): void;
+  setYoutubeConsent(userId: string | null): void;
 }
 
 export const SETTINGS_STORE_VERSION = 3;
@@ -72,6 +75,7 @@ export const useSettings = create<SettingsState>()(
       eqPreset: 'flat',
       hapticsEnabled: true,
       autoplay: true,
+      youtubeConsentUserId: null,
       setLocale: (locale) => set({ locale }),
       setHideExplicit: (hideExplicit) => set({ hideExplicit }),
       setAudioQuality: (audioQuality) => set({ audioQuality }),
@@ -81,6 +85,7 @@ export const useSettings = create<SettingsState>()(
       setEqPreset: (eqPreset) => set({ eqPreset: isEqPresetId(eqPreset) ? eqPreset : 'flat' }),
       setHapticsEnabled: (hapticsEnabled) => set({ hapticsEnabled }),
       setAutoplay: (autoplay) => set({ autoplay }),
+      setYoutubeConsent: (youtubeConsentUserId) => set({ youtubeConsentUserId }),
     }),
     {
       name: 'zornavo.settings.v1',

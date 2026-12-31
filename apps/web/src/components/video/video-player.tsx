@@ -11,6 +11,8 @@ import { createViewTracker, viewThresholdSec } from '@/lib/media/media';
 import { cn } from '@/lib/utils/cn';
 import { safeUrl } from '@/lib/utils/safe-url';
 import { getPlayerStore } from '@/stores/player-instance';
+import { useAuth } from '@/stores/auth';
+import { useSettings } from '@/stores/settings';
 import { useUi } from '@/stores/ui';
 import { VideoAdOverlay } from './video-ad-overlay';
 import { VideoThumb } from './video-card';
@@ -26,7 +28,8 @@ type State =
 /**
  * Klip pleyeri. Bosilmaguncha faqat muqova (tarmoq so'rovi yo'q). Bosilganda `POST /videos/:id/play`:
  * HLS — `<video>` + hls.js (Safari'da native), YouTube — youtube-nocookie iframe (sandbox).
- * YouTube'da avval ogohlantirish chiqadi: `play` so'rovi va iframe faqat «Davom etish»dan keyin.
+ * YouTube'da avval ogohlantirish chiqadi: `play` so'rovi va iframe faqat «Davom etish»dan keyin. Ruxsat shu
+ * qurilmada shu akkaunt uchun eslab qolinadi (bekor qilish — «Maxfiylik»); rad etilsa keyingi safar yana so'raladi.
  * Ko'rish `min(30 s, davomiylik/2)` dan keyin bir marta `POST /videos/:id/views` ga yuboriladi.
  * Musiqa pleyeri ijro etayotgan bo'lsa — to'xtatiladi.
  * Javobda `ad` bo'lsa (bepul foydalanuvchi, chastota serverda) — avval pre-roll (`VideoAdOverlay`), keyin klip.
@@ -48,9 +51,15 @@ export function VideoPlayer({
       useUi.getState().openLogin('play');
       return;
     }
-    if (video.source === 'youtube' && !youtubeAccepted) {
-      setState({ kind: 'notice' });
-      return;
+    if (video.source === 'youtube') {
+      const { youtubeConsentUserId, setYoutubeConsent } = useSettings.getState();
+      const userId = useAuth.getState().user?.id;
+      if (youtubeAccepted) {
+        if (userId) setYoutubeConsent(userId);
+      } else if (!userId || youtubeConsentUserId !== userId) {
+        setState({ kind: 'notice' });
+        return;
+      }
     }
     setState({ kind: 'loading' });
     getPlayerStore().getState().pause();

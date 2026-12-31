@@ -710,7 +710,7 @@ const en: LocaleResource = {
     youtube: 'Via YouTube',
     youtubeNoticeTitle: 'This clip opens from YouTube',
     youtubeNoticeText:
-      'If you continue, YouTube (Google) receives your IP address and device information and may store its own cookies. Nothing is sent to YouTube until you choose.',
+      'If you continue, YouTube (Google) receives your IP address and device information and may store its own cookies. Nothing is sent to YouTube until you choose. Your permission is remembered on this device and can be withdrawn on the Privacy page.',
     youtubeNoticePolicy: 'Google privacy policy',
     youtubeNoticeContinue: 'Continue',
     youtubeNoticeCancel: 'Cancel',

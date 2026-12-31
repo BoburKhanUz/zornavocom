@@ -10,6 +10,7 @@ import { api } from '@/lib/api';
 import { qk } from '@/lib/query-keys';
 import { sk } from '@/lib/social-keys';
 import { useAuth } from '@/stores/auth';
+import { useSettings } from '@/stores/settings';
 import { toast } from '@/stores/toast';
 import { Section, Switch } from './controls';
 
@@ -107,6 +108,27 @@ export function RecommendationsPrivacySection() {
         {t('howRecsWork')}
         <ChevronRight className="size-5 shrink-0 text-fg-3" aria-hidden />
       </Link>
+    </Section>
+  );
+}
+
+/** YouTube kliplariga berilgan ruxsat (shu qurilmada): yoqilsa ogohlantirish chiqmaydi, o'chirilsa yana so'raladi. */
+export function YoutubePrivacySection() {
+  const t = useTranslations('settings');
+  const userId = useAuth((s) => s.user?.id);
+  const consentId = useSettings((s) => s.youtubeConsentUserId);
+  const setConsent = useSettings((s) => s.setYoutubeConsent);
+  if (!userId) return null;
+  return (
+    <Section title={t('youtubeClips')}>
+      <div data-testid="settings-youtube-consent">
+        <Switch
+          checked={consentId === userId}
+          onChange={(v) => setConsent(v ? userId : null)}
+          label={t('youtubeConsent')}
+          hint={t('youtubeConsentHint')}
+        />
+      </div>
     </Section>
   );
 }
