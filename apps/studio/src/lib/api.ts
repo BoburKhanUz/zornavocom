@@ -16,6 +16,7 @@ import {
   labelTeamMemberSchema,
   releaseSummarySchema,
   revenueStatementSchema,
+  studioPlatformShareSchema,
   statsOverviewSchema,
   studioContextSchema,
   totpSetupResultSchema,
@@ -52,6 +53,7 @@ import {
   type ReleaseInput,
   type ReleaseSummary,
   type RevenueStatement,
+  type StudioPlatformShare,
   type StatsOverview,
   type StatsRange,
   type StudioContextResponse,
@@ -145,6 +147,8 @@ export interface StudioApi extends StudioGapsApi {
   profile(): Promise<ArtistProfile>;
   updateProfile(data: ArtistProfileUpdate): Promise<ArtistProfile>;
   statements(mode: StudioMode, publisher?: PublisherScope): Promise<RevenueStatement[]>;
+  /** Hozirgi platforma ulushi va oldindan e'lon qilingan o'zgarishlar. */
+  platformShare(mode: StudioMode): Promise<StudioPlatformShare>;
   contracts(): Promise<ContractDetail[]>;
   startContractSign(id: string): Promise<void>;
   confirmContractSign(id: string, code: string): Promise<ContractDetail>;
@@ -481,6 +485,8 @@ function realApi(): StudioApi {
         query: { publisher },
         schema: z.array(revenueStatementSchema),
       }),
+    platformShare: (mode) =>
+      api.get(`/studio/${mode}/revenue/platform-share`, { schema: studioPlatformShareSchema }),
     contracts: () =>
       api.get('/studio/contracts', {
         query: { mode: currentMode },

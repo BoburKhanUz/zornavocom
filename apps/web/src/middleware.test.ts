@@ -50,6 +50,12 @@ describe('CSP — storage (R2) va CDN', () => {
     expect(csp).not.toContain('not a url');
   });
 
+  it('brauzer YouTube muqovasini toʻgʻridan-toʻgʻri yuklay olmaydi (muqova API orqali)', () => {
+    const csp = buildCsp('n', false);
+    expect(csp).not.toMatch(/ytimg|googlevideo|\/\/(www\.)?youtube\.com/);
+    expect(csp.match(/youtube/g)).toHaveLength(1); // faqat frame-src: youtube-nocookie
+  });
+
   it('NEXT_PUBLIC_CDN_URL ishga tushish vaqtida media-src va connect-src ga tushadi', () => {
     vi.stubEnv('NEXT_PUBLIC_CDN_URL', 'https://cdn.zornavo.com');
     const csp = buildCsp('n', false);

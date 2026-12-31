@@ -6,6 +6,7 @@ import { viewThresholdSec } from '@/lib/media';
 import { reportView, useVideoPlayback } from './usePlayback';
 import { VideoAdOverlay } from './VideoAdOverlay';
 import { VideoPoster } from './VideoPoster';
+import { YoutubeNotice } from './YoutubeNotice';
 
 /** Veb (expo web): HLS — expo-video (<video>), YouTube — iframe (react-native-webview vebda yo'q). */
 function HlsPlayer({ url }: { url: string }) {
@@ -21,7 +22,7 @@ function HlsPlayer({ url }: { url: string }) {
 }
 
 export function VideoPlayerView({ video }: { video: VideoSummary }) {
-  const { authed, state, start, adFinished } = useVideoPlayback(video);
+  const { authed, state, start, cancel, adFinished } = useVideoPlayback(video);
   const pb = state.kind === 'ready' ? state.playback : null;
   const preroll = state.kind === 'ready' && !state.adDone && pb?.kind === 'hls' ? pb.ad : null;
   useEffect(() => {
@@ -30,6 +31,8 @@ export function VideoPlayerView({ video }: { video: VideoSummary }) {
     const timer = setTimeout(() => reportView(video.id, sec), sec * 1000);
     return () => clearTimeout(timer);
   }, [pb, preroll, video.id, video.durationSec]);
+  if (state.kind === 'notice')
+    return <YoutubeNotice onContinue={() => void start(true)} onCancel={cancel} />;
   return (
     <View style={styles.box}>
       {preroll ? <VideoAdOverlay ad={preroll} onDone={adFinished} /> : null}

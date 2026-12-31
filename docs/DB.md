@@ -294,6 +294,10 @@ Davr             Asia/Tashkent kalendar oyi [oy boshi 00:00 +05, keyingi oy bosh
 Sof daromad      N = Σ(royalty_revenue_inputs.gross − fees − taxes)      -- UZS; asl valyuta va fx_rate saqlanadi
 Hovuz            P = N − ⌊N × platform_share_bps / 10000⌋                -- config_snapshot'dan
 Alohida ulush    platform_share_rates (artist/leybl, oydan): egasining N dagi qismidan o'z foizi; farq platforma ulushidan
+Standart ulush   platform_share_standards (oylik tarix): shu oyda amaldagi foiz, bo'sh bo'lsa — `platform_share_bps` sozlamasi
+Ulush oshishi    faqat e'lon kunidan keyin kamida platform_share_notice_days (≥ 30) kun o'tib boshlanadigan oydan;
+                 ungacha avvalgi (yoki avval e'lon qilingan) foiz saqlanadi. Kamayish — joriy oydan. O'tgan oylar o'zgarmaydi.
+                 Xabar: `royalty-share-notices` (worker, 5 daqiqada) → egalarga `system` turidagi bildirishnoma (o'chirib bo'lmaydi)
 Hisoblanadigan:  counted = true AND fraud_flagged = false AND fraud_flags(exclude) ga tushmaydi
 Held:            hisoblanadigan VA royalty_holds oynasida              -- maxrajda BOR, summasi escrow'da
 Excluded:        qolganlari                                            -- maxrajda YO'Q

@@ -437,6 +437,12 @@ const en: LocaleResource = {
     payment_failed_body: 'We could not charge your subscription. Please check your card.',
     payout_sent_title: 'Payout sent',
     payout_sent_body: '{{amount}} UZS has been sent to your account.',
+    platform_share_cancelled_title: 'Platform share stays the same',
+    platform_share_cancelled_body:
+      '{{holder}}: the {{from}}% planned from {{date}} has been cancelled. The platform share stays at {{to}}%.',
+    platform_share_changed_title: 'Platform share is changing',
+    platform_share_changed_body:
+      '{{holder}}: from {{date}} the platform share will be {{to}}% (previously {{from}}%). The previous share applies until then.',
     payout_account_verified_title: 'Payout details verified',
     payout_account_verified_body:
       '{{holder}}: account {{account}} is verified. Payouts will be sent to it.',
@@ -702,6 +708,12 @@ const en: LocaleResource = {
     error: 'Could not load the video',
     retry: 'Retry',
     youtube: 'Via YouTube',
+    youtubeNoticeTitle: 'This clip opens from YouTube',
+    youtubeNoticeText:
+      'If you continue, YouTube (Google) receives your IP address and device information and may store its own cookies. Nothing is sent to YouTube until you choose. Your permission is remembered on this device and can be withdrawn on the Privacy page.',
+    youtubeNoticePolicy: 'Google privacy policy',
+    youtubeNoticeContinue: 'Continue',
+    youtubeNoticeCancel: 'Cancel',
     description: 'Description',
     backgroundPremium:
       'The video pauses when the app goes to the background. With Premium it keeps playing.',

@@ -11,6 +11,7 @@ import { SHARE_ORIGIN } from '@/social/share';
 import { reportView, useVideoPlayback } from './usePlayback';
 import { VideoAdOverlay } from './VideoAdOverlay';
 import { VideoPoster } from './VideoPoster';
+import { YoutubeNotice } from './YoutubeNotice';
 
 /** HLS (imzolangan master): expo-video; fon ijrosi va PiP faqat Premium (`backgroundPlay`). */
 function HlsPlayer({
@@ -89,9 +90,11 @@ function YoutubePlayer({ video, embedUrl }: { video: VideoSummary; embedUrl: str
 }
 
 export function VideoPlayerView({ video }: { video: VideoSummary }) {
-  const { authed, state, start, fail, adFinished } = useVideoPlayback(video);
+  const { authed, state, start, cancel, fail, adFinished } = useVideoPlayback(video);
   const pb = state.kind === 'ready' ? state.playback : null;
   const preroll = state.kind === 'ready' && !state.adDone && pb?.kind === 'hls' ? pb.ad : null;
+  if (state.kind === 'notice')
+    return <YoutubeNotice onContinue={() => void start(true)} onCancel={cancel} />;
   return (
     <View style={styles.box}>
       {preroll ? <VideoAdOverlay ad={preroll} onDone={adFinished} /> : null}

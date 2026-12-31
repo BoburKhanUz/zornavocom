@@ -3,7 +3,8 @@ import { AUDIO_QUALITY_PREFERENCES } from '@zornavo/shared';
 
 /**
  * `users.preferences` JSON tuzilmasi (migratsiyasiz):
- * `{ audioQuality, privateSession: { startedAt, expiresAt } | null, privateIntervals: [{ from, to }], showSupporterBadges }`.
+ * `{ audioQuality, privateSession: { startedAt, expiresAt } | null, privateIntervals: [{ from, to }], showSupporterBadges,
+ * personalizedRecommendations }`.
  * Shaxsiy seans oraliqlari (oxirgi 50 tasi) "yaqinda tinglangan"dan chiqarib tashlanadi.
  */
 export interface StoredPreferences {
@@ -12,6 +13,8 @@ export interface StoredPreferences {
   privateIntervals?: { from: string; to: string }[];
   /** false — erta tinglash nishonlari ommaviy profilda yashirin (yo'q/true — ko'rinadi). */
   showSupporterBadges?: boolean;
+  /** false — shaxsiy tavsiyalar o'chirilgan (yo'q/true — yoqiq). */
+  personalizedRecommendations?: boolean;
   [k: string]: unknown;
 }
 
@@ -34,12 +37,18 @@ export function publicPreferences(json: unknown, now = new Date()): UserPreferen
     privateSession: active,
     privateSessionExpiresAt: active ? p.privateSession!.expiresAt : null,
     showSupporterBadges: supporterBadgesVisible(p),
+    personalizedRecommendations: recommendationsPersonalized(p),
   };
 }
 
 /** Qo'llab-quvvatlovchi nishonlari ommaviy ko'rinadimi (standart — ha; faqat aniq `false` yashiradi). */
 export function supporterBadgesVisible(json: unknown): boolean {
   return asStored(json).showSupporterBadges !== false;
+}
+
+/** Shaxsiy tavsiyalar yoqiqmi (standart — ha; faqat aniq `false` o'chiradi). */
+export function recommendationsPersonalized(json: unknown): boolean {
+  return asStored(json).personalizedRecommendations !== false;
 }
 
 /** Tarixdan yashiriladigan oraliqlar (faol seans — tugash vaqtigacha: klient soati biroz oldinda bo'lsa ham yashiriladi). */

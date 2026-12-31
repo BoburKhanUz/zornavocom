@@ -4127,6 +4127,10 @@ model PlatformShareRate {
   /// Oyning 1-kuni (Toshkent oyi).
   validFrom   DateTime         @map("valid_from") @db.Date
   note        String?          @db.VarChar(255)
+  /// Shu oyda bundan oldin amal qilishi kerak bo'lgan ulush (xabarnoma matni uchun).
+  prevBps     Int?             @map("prev_bps")
+  /// Egasiga xabar yuborilgan vaqt (null — worker yuboradi).
+  notifiedAt  DateTime?        @map("notified_at") @db.Timestamptz(3)
   createdById String?          @map("created_by_id") @db.Uuid
   createdAt   DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt   DateTime         @updatedAt @map("updated_at") @db.Timestamptz(3)
@@ -4137,6 +4141,22 @@ model PlatformShareRate {
   @@unique([artistId, validFrom])
   @@unique([labelId, validFrom])
   @@map("platform_share_rates")
+}
+
+/// Standart platforma ulushining oylar bo'yicha tarixi. `platform_share_bps` sozlamasi o'zgarganda yoziladi:
+/// kamayish joriy oydan, oshish faqat `platform_share_notice_days` o'tgach boshlanadigan oydan.
+model PlatformShareStandard {
+  id          String    @id @default(uuid(7)) @db.Uuid
+  shareBps    Int       @map("share_bps")
+  prevBps     Int?      @map("prev_bps")
+  /// Oyning 1-kuni (Toshkent oyi).
+  validFrom   DateTime  @unique @map("valid_from") @db.Date
+  notifiedAt  DateTime? @map("notified_at") @db.Timestamptz(3)
+  createdById String?   @map("created_by_id") @db.Uuid
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@map("platform_share_standards")
 }
 
 /// Huquq egasi (artist yoki leybl) bo'yicha run hisoboti.

@@ -47,6 +47,23 @@ keyingi / kamroq, daraja indikatori); pauzada osmon xiralashadi.
 - **Sozlash paneli** — jonli "Natijaviy kayfiyat" ko'rinishi (o'sha osmon), rangli mashg'ulot plitkalari,
   ikonkali kartalar.
 
+## Shaxsiy tavsiyalar o'chirilganda
+
+`users.preferences.personalizedRecommendations = false` (`PATCH /me`; web: Maxfiylik sahifasi, mobil: Maxfiylik ekrani).
+Tekshiruv **serverda**, har so'rovda (keshdan oldin), shuning uchun ochiq sessiya ham darhol bo'ysunadi:
+
+| Joy | O'chiq bo'lganda |
+| --- | --- |
+| `/me/recommendations` | `personalized: false`, `forYou` va `becauseYouListened` bo'sh; `newFromFollowed` qoladi (obuna — foydalanuvchining o'z tanlovi) |
+| Bosh sahifa `recommendations` bo'limi | chiqmaydi |
+| Haftalik tanlov | tarix asosidagi treklar darhol o'chiriladi, worker yaratmaydi; ochilsa — ommabop treklardan (`metadata.personalized=false`) |
+| To'lqin (`/oqim`) | tarix, layk, obuna va sessiya fikr-mulohazasi o'qilmaydi va yozilmaydi; tanlangan sozlama, urug', ommabop va tasodifiy treklar |
+| Doimiy "yoqmadi" | ishlaydi — bu aniq taqiq |
+| Chart va co-occurrence | tinglash umumlashtirilgan hisobda qoladi (sahifada yozilgan) |
+
+Ommaviy tushuntirish: `/how-recommendations-work` (`recsInfo` matnlari, 4 til). Signal yoki manba o'zgarsa — shu
+sahifa matni ham yangilanadi.
+
 ## Endpointlar
 
 | Metod | Yo'l | Huquq | Limit |

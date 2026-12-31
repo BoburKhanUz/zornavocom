@@ -387,6 +387,9 @@ export const ru: DeepStrings<StudioMessages> = {
     monthlyListeners: 'слушателей в месяц',
   },
   revenue: {
+    shareNow: 'Текущая доля платформы: {percent}%.',
+    shareUpcoming:
+      'С {date} доля платформы составит {percent}%. До этой даты действует текущая доля.',
     requestStatus: {
       pending: 'На рассмотрении',
       approved: 'Одобрен',

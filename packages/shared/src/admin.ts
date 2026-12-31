@@ -131,6 +131,7 @@ export const FOUR_EYES_SETTING_KEYS = [
   'guest_access_web',
   'guest_access_mobile',
   'platform_share_bps',
+  'platform_share_notice_days',
   'payment_fees_bps',
   'revenue_tax',
   'payout_min_amount_minor',

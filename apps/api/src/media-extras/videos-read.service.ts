@@ -141,12 +141,24 @@ export class VideosReadService {
     return ids.flatMap((id) => byId.get(id) ?? []);
   }
 
-  /** Muqova: faqat CDN'dagi tayyor rasm; YouTube — rasmiy muqova. */
-  thumbnailUrl(row: Pick<VideoRow, 'thumbnail' | 'youtubeVideoId'>): string | null {
+  /** Muqova: faqat CDN'dagi tayyor rasm; YouTube — API orqali (tinglovchi qurilmasi Google'ga murojaat qilmasin). */
+  thumbnailUrl(row: Pick<VideoRow, 'id' | 'thumbnail' | 'youtubeVideoId'>): string | null {
     const t = row.thumbnail;
     if (t && t.status === 'ready' && t.bucket === this.config.get('S3_BUCKET_MEDIA'))
       return this.read.url(t.storageKey);
-    return row.youtubeVideoId ? `https://i.ytimg.com/vi/${row.youtubeVideoId}/hqdefault.jpg` : null;
+    if (!row.youtubeVideoId) return null;
+    const api = this.config.get('API_PUBLIC_URL').replace(/\/+$/, '');
+    return `${api}/videos/${row.id}/thumbnail`;
+  }
+
+  /** Ko'rinadigan klipning YouTube ID'si (muqova proksisi uchun). Rasm hammaga bir xil — foydalanuvchi hisobga olinmaydi. */
+  async youtubeIdOf(id: string): Promise<string> {
+    const row = await this.prisma.video.findFirst({
+      where: { AND: [this.visibleVideoWhere({ hideExplicit: false }), { id }] },
+      select: { youtubeVideoId: true },
+    });
+    if (!row?.youtubeVideoId) throw Errors.notFound('Video topilmadi');
+    return row.youtubeVideoId;
   }
 
   toSummary(r: VideoRow): VideoSummary {

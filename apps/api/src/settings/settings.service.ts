@@ -4,6 +4,7 @@ import Redis from 'ioredis';
 import { Errors } from '../common/errors/app-exception';
 import { PrismaService } from '../prisma/prisma.service';
 import { REDIS } from '../redis/redis.module';
+import { recordStandardShare } from '../royalty/platform-share-rules';
 import { isSettingKey, SETTINGS, type SettingKey, type SettingValue } from './settings.registry';
 
 const REDIS_HASH = 'settings:v1';
@@ -100,11 +101,25 @@ export class SettingsService implements OnModuleInit, OnModuleDestroy {
   ): Promise<SettingValue<K>> {
     const data = this.validate(key, value);
     const json = data as Prisma.InputJsonValue;
-    await this.prisma.setting.upsert({
-      where: { key },
-      create: { key, value: json, isPublic: SETTINGS[key].public, updatedById: actorUserId },
-      update: { value: json, updatedById: actorUserId },
-    });
+    const write = (db: Prisma.TransactionClient) =>
+      db.setting.upsert({
+        where: { key },
+        create: { key, value: json, isPublic: SETTINGS[key].public, updatedById: actorUserId },
+        update: { value: json, updatedById: actorUserId },
+      });
+    if (key === 'platform_share_bps') {
+      // Standart ulush hisobga sozlamadan emas, oylik tarixdan o'qiladi: oshish oldindan xabar muddatidan keyin.
+      const noticeDays = await this.get('platform_share_notice_days');
+      await this.prisma.$transaction(async (tx) => {
+        await recordStandardShare(tx, {
+          target: data as number,
+          fallbackBps: SETTINGS.platform_share_bps.default,
+          noticeDays,
+          actorUserId,
+        });
+        await write(tx);
+      });
+    } else await write(this.prisma);
     await this.invalidate(key);
     return data;
   }

@@ -258,6 +258,14 @@ export function mockApi(): StudioApi {
       db.profile = { ...db.profile, stageName: d.stageName, bio: d.bio, socials: d.socials };
       return mockDelay(db.profile, 600);
     },
+    platformShare: () => {
+      const d = new Date();
+      const month = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 2, 1));
+      return mockDelay({
+        currentBps: 3000,
+        upcoming: [{ month: month.toISOString().slice(0, 7), shareBps: 3500 }],
+      });
+    },
     statements: (mode, publisher = PUBLISHER_SCOPE_ALL) => {
       const scopes =
         mode === 'label'

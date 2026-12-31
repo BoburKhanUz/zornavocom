@@ -378,7 +378,7 @@ export function createMockSocialApi(ctx: MockSocialCtx): {
     },
     recommendations: () =>
       ctx.delay(() => {
-        ctx.requireUser();
+        const personalized = ctx.requireUser().preferences?.personalizedRecommendations !== false;
         const liked = new Set(ctx.liked());
         const forYou = shuffle(trackNs(), 7)
           .filter((n) => !liked.has(ids.track(n)))
@@ -398,7 +398,12 @@ export function createMockSocialApi(ctx: MockSocialCtx): {
         const newFromFollowed = ALBUMS.filter((a) => followed.has(a.artist))
           .sort((a, b) => b.releaseDate.localeCompare(a.releaseDate))
           .map((a) => ctx.albumSummary(a.n));
-        return { forYou, becauseYouListened, newFromFollowed };
+        return {
+          personalized,
+          forYou: personalized ? forYou : [],
+          becauseYouListened: personalized ? becauseYouListened : [],
+          newFromFollowed,
+        };
       }),
     discoverWeekly: () =>
       ctx.delay((): ClientPlaylistDetail => {

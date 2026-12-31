@@ -29,6 +29,15 @@ const accountUzLatn = {
   privacy: {
     title: 'Maxfiylik va maʼlumotlar',
     subtitle: 'ZoʻrNavo siz haqingizda saqlayotgan maʼlumotlarni boshqaring',
+    recsTitle: 'Tavsiyalar',
+    youtubeTitle: 'YouTube kliplari',
+    youtubeConsent: 'Ogohlantirishsiz ochish',
+    youtubeConsentHint:
+      'Yoqilsa, klip darhol ochiladi va YouTube (Google) IP manzilingiz hamda qurilmangiz haqidagi maʼlumotni oladi. Oʻchirsangiz, keyingi safar yana soʻraymiz. Tanlov shu qurilmada saqlanadi.',
+    personalRecs: 'Shaxsiy tavsiyalar',
+    personalRecsHint:
+      'Tinglash tarixi, yoqtirganlar va obunalaringiz asosida qoʻshiq tanlanadi. Oʻchirsangiz, server ulardan foydalanmaydi — ommabop va yangi qoʻshiqlar koʻrsatiladi.',
+    howRecsWork: 'Tavsiyalar qanday ishlaydi',
     profileTitle: 'Profil',
     supporterBadges: 'Qoʻllab-quvvatlovchi nishonlarini profilda koʻrsatish',
     supporterBadgesHint:

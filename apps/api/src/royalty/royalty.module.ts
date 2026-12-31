@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { AdminModule } from '../admin/admin.module';
+import { PlatformShareNoticeService } from './platform-share-notice.service';
 import { PlatformShareService } from './platform-share.service';
 import { RevenueRecognitionService } from './revenue-recognition.service';
 import { RoyaltyCalculationService } from './royalty-calculation.service';
@@ -11,6 +12,7 @@ import { RoyaltyLedgerService } from './royalty-ledger.service';
   imports: [AdminModule],
   providers: [
     PlatformShareService,
+    PlatformShareNoticeService,
     RoyaltyInputsRepository,
     RoyaltyCalculationService,
     RoyaltyLedgerService,
@@ -18,6 +20,7 @@ import { RoyaltyLedgerService } from './royalty-ledger.service';
   ],
   exports: [
     PlatformShareService,
+    PlatformShareNoticeService,
     RoyaltyCalculationService,
     RoyaltyLedgerService,
     RevenueRecognitionService,

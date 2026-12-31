@@ -15,8 +15,13 @@ describe('parseSharePercent', () => {
 });
 
 describe('shareMonths', () => {
-  it('oshirish — keyingi oydan, kamaytirish — joriy oydan ham (yil almashadi)', () => {
-    expect(shareMonths('2026-12', true)).toEqual(['2027-01', '2027-02', '2027-03']);
-    expect(shareMonths('2026-12', false)).toEqual(['2027-01', '2027-02', '2027-03', '2026-12']);
+  it('oshirish — xabar muddati tugagan oydan, kamaytirish — joriy oydan ham (yil almashadi)', () => {
+    expect(shareMonths('2026-12', true, '2027-02')).toEqual(['2027-02', '2027-03', '2027-04']);
+    expect(shareMonths('2026-12', false, '2027-02')).toEqual([
+      '2027-01',
+      '2027-02',
+      '2027-03',
+      '2026-12',
+    ]);
   });
 });

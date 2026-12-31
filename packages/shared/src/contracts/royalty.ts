@@ -137,6 +137,11 @@ export const platformShareViewSchema = z.object({
   custom: z.boolean(),
   currentMonth: royaltyMonthSchema,
   nextMonth: royaltyMonthSchema,
+  /** Oshirish eng erta shu oydan (oldindan xabar muddati hisobga olingan). */
+  earliestRaiseMonth: royaltyMonthSchema,
+  noticeDays: z.number().int(),
+  /** Standart ulushning rejalashtirilgan o'zgarishlari. */
+  standardUpcoming: z.array(z.object({ month: royaltyMonthSchema, shareBps: z.number().int() })),
   history: z.array(
     z.object({
       id: z.string(),
@@ -153,6 +158,13 @@ export const platformShareCurrentSchema = z.object({
   holders: z.array(z.object({ ...holderRef, shareBps: z.number().int() })),
 });
 export type PlatformShareCurrent = z.infer<typeof platformShareCurrentSchema>;
+
+/** Kabinet: egasining hozirgi va oldindan e'lon qilingan ulushi. */
+export const studioPlatformShareSchema = z.object({
+  currentBps: z.number().int(),
+  upcoming: z.array(z.object({ month: royaltyMonthSchema, shareBps: z.number().int() })),
+});
+export type StudioPlatformShare = z.infer<typeof studioPlatformShareSchema>;
 
 /** Komissiyasi sozlanadigan to'lov tizimlari (`card` — Octo). */
 export const PAYMENT_FEE_PROVIDERS = [

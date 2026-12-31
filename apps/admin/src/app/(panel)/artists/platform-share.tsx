@@ -94,10 +94,10 @@ export function PlatformShareDialog({
   }, [holder]);
   const typed = parseSharePercent(value);
   const bps = standard ? (v?.standardBps ?? null) : typed;
-  // Oshirish faqat keyingi oydan (API ham shuni tekshiradi).
+  // Oshirish faqat oldindan xabar muddati tugagan oydan (API ham shuni tekshiradi).
   const raise = !!v && bps !== null && bps > v.currentBps;
-  const months = v ? shareMonths(v.currentMonth, raise) : [];
-  const start = months.includes(from) ? from : (v?.nextMonth ?? '');
+  const months = v ? shareMonths(v.currentMonth, raise, v.earliestRaiseMonth) : [];
+  const start = months.includes(from) ? from : (months[0] ?? '');
   const month = (m: string) => formatDate(`${m}-01`, locale, { month: 'long', year: 'numeric' });
 
   const save = async () => {
@@ -158,6 +158,11 @@ export function PlatformShareDialog({
                 {t(v.custom ? 'xShare.custom' : 'xShare.standard')}
               </Badge>
             </p>
+            {v.standardUpcoming.map((s) => (
+              <p key={s.month} className="text-sm text-fg-muted">
+                {t('xShare.standardUpcoming', { month: month(s.month), percent: s.shareBps / 100 })}
+              </p>
+            ))}
             {editable && (
               <>
                 <Field
@@ -185,7 +190,18 @@ export function PlatformShareDialog({
                   />
                   {t('xShare.useStandard', { percent: v.standardBps / 100 })}
                 </label>
-                <Field label={t('xShare.from')} hint={raise ? t('xShare.raiseHint') : undefined}>
+                <Field
+                  label={t('xShare.from')}
+                  hint={
+                    raise
+                      ? t('xShare.raiseHint', {
+                          days: v.noticeDays,
+                          month: month(v.earliestRaiseMonth),
+                          percent: v.currentBps / 100,
+                        })
+                      : undefined
+                  }
+                >
                   <Select
                     value={start}
                     onValueChange={setFrom}

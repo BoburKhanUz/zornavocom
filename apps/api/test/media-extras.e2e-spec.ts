@@ -7,6 +7,9 @@ import { randomUUID } from 'node:crypto';
 import { ModerationService } from '../src/admin/moderation/moderation.service';
 import type { AuthUser } from '../src/common/security/auth-user';
 import { afterVideoProcessed } from '../src/media-extras/video-lifecycle';
+import type Redis from 'ioredis';
+import { YoutubeThumbnailService } from '../src/media-extras/youtube-thumbnail.service';
+import { REDIS } from '../src/redis/redis.module';
 import { PrismaService } from '../src/prisma/prisma.service';
 import { makeTrack, makeUser, setSetting, type TestUser } from './listener-fixtures';
 import { fakeStorage, type FakeStorage } from './studio-helpers';
@@ -487,6 +490,48 @@ describe('Videolar va ringtonlar API', () => {
       artists: [{ id: ids.artist }],
     });
     expect(d.more.map((x: { id: string }) => x.id)).toEqual([ids.yt]);
+
+    // YouTube muqovasi: manzil bizning API; tinglovchi qurilmasi i.ytimg.com ga murojaat qilmaydi
+    const thumbUrl: string = d.more[0].thumbnailUrl;
+    expect(thumbUrl).toMatch(new RegExp(`/videos/${ids.yt}/thumbnail$`));
+    const thumbs = app.get(YoutubeThumbnailService);
+    const original = thumbs.fetchFn;
+    const asked: [string, RequestInit | undefined][] = [];
+    const jpeg = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3]);
+    thumbs.fetchFn = async (u, init) => {
+      asked.push([String(u), init]);
+      return new Response(jpeg);
+    };
+    try {
+      for (let i = 0; i < 2; i++) {
+        const t = await http({
+          method: 'GET',
+          url: `/videos/${ids.yt}/thumbnail`,
+          headers: { 'user-agent': 'secret-agent' },
+        });
+        expect(t.statusCode).toBe(200);
+        expect(t.headers['content-type']).toBe('image/jpeg');
+        expect(t.headers['cache-control']).toBe('public, max-age=86400');
+        expect(t.rawPayload.equals(jpeg)).toBe(true);
+      }
+      expect(asked).toHaveLength(1); // ikkinchisi keshdan
+      expect(asked[0][0]).toBe('https://i.ytimg.com/vi/dQw4w9WgXcQ/hqdefault.jpg');
+      expect(asked[0][1]).not.toHaveProperty('headers');
+      // JPEG bo'lmagan javob uzatilmaydi
+      await app.get<Redis>(REDIS).del('ytthumb:dQw4w9WgXcQ');
+      thumbs.fetchFn = async () =>
+        new Response('<html>', { headers: { 'content-type': 'image/jpeg' } });
+      expect((await http({ method: 'GET', url: `/videos/${ids.yt}/thumbnail` })).statusCode).toBe(
+        404,
+      );
+      // Yuklangan klipda YouTube muqovasi yo'q; noto'g'ri ID
+      for (const v of [ids.video, 'x'])
+        expect(
+          (await http({ method: 'GET', url: `/videos/${v}/thumbnail` })).statusCode,
+        ).toBeGreaterThanOrEqual(400);
+    } finally {
+      thumbs.fetchFn = original;
+    }
     const bySlug = (await http({ method: 'GET', url: `/videos/${d.slug}` })).json();
     expect(bySlug.id).toBe(ids.video);
     expect((await http({ method: 'GET', url: '/videos/no-such-video' })).statusCode).toBe(404);

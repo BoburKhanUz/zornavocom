@@ -1,4 +1,9 @@
-import { applyPrivateSession, publicPreferences, supporterBadgesVisible } from './preferences';
+import {
+  applyPrivateSession,
+  publicPreferences,
+  recommendationsPersonalized,
+  supporterBadgesVisible,
+} from './preferences';
 
 describe('users.preferences', () => {
   it("qo'llab-quvvatlovchi nishonlari: standart ko'rinadi, faqat aniq false yashiradi", () => {
@@ -23,5 +28,15 @@ describe('users.preferences', () => {
       showSupporterBadges: false,
       privateSession: true,
     });
+  });
+
+  it('shaxsiy tavsiyalar: standart — yoqiq, faqat aniq false oʻchiradi', () => {
+    for (const v of [null, {}, { personalizedRecommendations: 'false' }])
+      expect(recommendationsPersonalized(v)).toBe(true);
+    const off = { personalizedRecommendations: false };
+    expect(recommendationsPersonalized(off)).toBe(false);
+    expect(publicPreferences(applyPrivateSession(off, true, 6)).personalizedRecommendations).toBe(
+      false,
+    );
   });
 });

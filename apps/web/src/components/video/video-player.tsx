@@ -8,14 +8,19 @@ import { useIsAuthed } from '@/hooks/use-library';
 import { api, isApiError } from '@/lib/api';
 import { attachVideoSource } from '@/lib/media/hls-attach';
 import { createViewTracker, viewThresholdSec } from '@/lib/media/media';
+import { cn } from '@/lib/utils/cn';
 import { safeUrl } from '@/lib/utils/safe-url';
 import { getPlayerStore } from '@/stores/player-instance';
+import { useAuth } from '@/stores/auth';
+import { useSettings } from '@/stores/settings';
 import { useUi } from '@/stores/ui';
 import { VideoAdOverlay } from './video-ad-overlay';
 import { VideoThumb } from './video-card';
 
 type State =
   | { kind: 'idle' }
+  /** YouTube klip: ma'lumot uzatilishi haqida ogohlantirish — tanlovgacha hech narsa yuklanmaydi. */
+  | { kind: 'notice' }
   | { kind: 'loading' }
   | { kind: 'ready'; playback: VideoPlayback; adDone: boolean }
   | { kind: 'error'; code: 'notReady' | 'error' };
@@ -23,6 +28,8 @@ type State =
 /**
  * Klip pleyeri. Bosilmaguncha faqat muqova (tarmoq so'rovi yo'q). Bosilganda `POST /videos/:id/play`:
  * HLS — `<video>` + hls.js (Safari'da native), YouTube — youtube-nocookie iframe (sandbox).
+ * YouTube'da avval ogohlantirish chiqadi: `play` so'rovi va iframe faqat «Davom etish»dan keyin. Ruxsat shu
+ * qurilmada shu akkaunt uchun eslab qolinadi (bekor qilish — «Maxfiylik»); rad etilsa keyingi safar yana so'raladi.
  * Ko'rish `min(30 s, davomiylik/2)` dan keyin bir marta `POST /videos/:id/views` ga yuboriladi.
  * Musiqa pleyeri ijro etayotgan bo'lsa — to'xtatiladi.
  * Javobda `ad` bo'lsa (bepul foydalanuvchi, chastota serverda) — avval pre-roll (`VideoAdOverlay`), keyin klip.
@@ -39,10 +46,20 @@ export function VideoPlayer({
   const [state, setState] = useState<State>({ kind: 'idle' });
   const videoRef = useRef<HTMLVideoElement>(null);
 
-  const start = async () => {
+  const start = async (youtubeAccepted = false) => {
     if (!authed) {
       useUi.getState().openLogin('play');
       return;
+    }
+    if (video.source === 'youtube') {
+      const { youtubeConsentUserId, setYoutubeConsent } = useSettings.getState();
+      const userId = useAuth.getState().user?.id;
+      if (youtubeAccepted) {
+        if (userId) setYoutubeConsent(userId);
+      } else if (!userId || youtubeConsentUserId !== userId) {
+        setState({ kind: 'notice' });
+        return;
+      }
     }
     setState({ kind: 'loading' });
     getPlayerStore().getState().pause();
@@ -108,7 +125,51 @@ export function VideoPlayer({
 
   const embed = playback?.kind === 'youtube' ? safeUrl(playback.embedUrl) : null;
   return (
-    <div className="relative aspect-video w-full overflow-hidden rounded-2xl bg-black shadow-pop">
+    <div
+      className={cn(
+        'relative w-full overflow-hidden rounded-2xl bg-black shadow-pop',
+        // Ogohlantirish matni kichik telefonda 16:9 ga sig'maydi — balandlik matnga moslashadi
+        state.kind === 'notice' ? 'grid min-h-56 place-items-center md:min-h-96' : 'aspect-video',
+      )}
+    >
+      {state.kind === 'notice' && (
+        <div
+          role="group"
+          aria-labelledby="youtube-notice-title"
+          data-testid="youtube-notice"
+          className="flex max-w-lg flex-col items-center gap-3 p-6 text-center"
+        >
+          <h2 id="youtube-notice-title" className="text-lg font-bold text-white">
+            {t('youtubeNotice.title')}
+          </h2>
+          <p className="text-sm leading-relaxed text-white/80">{t('youtubeNotice.text')}</p>
+          <a
+            href="https://policies.google.com/privacy"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-sm text-accent underline"
+          >
+            {t('youtubeNotice.policy')}
+          </a>
+          <div className="mt-1 flex flex-wrap justify-center gap-3">
+            <button
+              type="button"
+              autoFocus
+              onClick={() => void start(true)}
+              className="min-h-11 rounded-full bg-accent px-6 font-semibold text-on-accent hover:brightness-110"
+            >
+              {t('youtubeNotice.continue')}
+            </button>
+            <button
+              type="button"
+              onClick={() => setState({ kind: 'idle' })}
+              className="min-h-11 rounded-full bg-white/10 px-6 font-semibold text-white hover:bg-white/20"
+            >
+              {t('youtubeNotice.cancel')}
+            </button>
+          </div>
+        </div>
+      )}
       {playback?.kind === 'hls' && (
         <video
           ref={videoRef}
@@ -137,7 +198,7 @@ export function VideoPlayer({
           className="size-full border-0"
         />
       )}
-      {!playback && (
+      {!playback && state.kind !== 'notice' && (
         <button
           type="button"
           onClick={() => void start()}

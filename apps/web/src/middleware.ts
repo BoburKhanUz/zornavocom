@@ -27,9 +27,9 @@ export function buildCsp(nonce: string, isDev: boolean): string {
   const cdn = origin(config.cdnUrl);
   const turnstile = 'https://challenges.cloudflare.com';
   const google = 'https://accounts.google.com';
-  // YouTube kliplari: privacy-enhanced embed va muqovalar (API `embedUrl` faqat youtube-nocookie.com beradi).
+  // YouTube kliplari: privacy-enhanced embed (API `embedUrl` faqat youtube-nocookie.com beradi). Muqovalar API orqali
+  // keladi — brauzer Google rasm serveriga umuman murojaat qilmaydi.
   const youtubeEmbed = 'https://www.youtube-nocookie.com';
-  const youtubeThumbs = 'https://i.ytimg.com';
   // Xatolarni kuzatish: brauzer SDK hodisalarni DSN manbasiga yuboradi (build vaqtidagi NEXT_PUBLIC_SENTRY_DSN).
   const sentry = sentryDsnOrigin(process.env.NEXT_PUBLIC_SENTRY_DSN) ?? '';
   // Storage (R2/S3 API): avatar/murojaat ilovalari presigned PUT bilan to'g'ridan-to'g'ri yuklanadi. Vergul bilan.
@@ -47,7 +47,7 @@ export function buildCsp(nonce: string, isDev: boolean): string {
     ],
     // Inline style atributlari (animatsiya, dinamik ranglar) uchun; skriptlardan farqli o'laroq XSS xavfi past
     'style-src': ["'self'", "'unsafe-inline'"],
-    'img-src': ["'self'", 'data:', 'blob:', cdn, api, youtubeThumbs, ...storage].filter(Boolean),
+    'img-src': ["'self'", 'data:', 'blob:', cdn, api, ...storage].filter(Boolean),
     'font-src': ["'self'", 'data:'],
     'media-src': ["'self'", 'blob:', cdn].filter(Boolean),
     'connect-src': [

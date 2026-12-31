@@ -32,6 +32,8 @@ interface AuthState {
    * emas); `superseded` — keyingi bosish bu tanlovni almashtirdi.
    */
   setShowSupporterBadges(show: boolean): Promise<SupporterBadgesSaveResult>;
+  /** Shaxsiy tavsiyalar (`PATCH /me`): cheklovni server qo'llaydi. Optimistik emas — server tasdig'idan keyin o'zgaradi. */
+  setPersonalizedRecommendations(on: boolean): Promise<void>;
   logout(): Promise<void>;
 }
 
@@ -46,6 +48,7 @@ const withSupporterBadges = (user: UserMe, show: boolean): UserMe => ({
       privateSession: false,
       privateSessionExpiresAt: null,
       showSupporterBadges: true,
+      personalizedRecommendations: true,
     }),
     showSupporterBadges: show,
   },
@@ -58,6 +61,11 @@ export function supporterBadgesShown(
   user: Pick<UserMe, 'preferences'> | null | undefined,
 ): boolean {
   return user?.preferences?.showSupporterBadges !== false;
+}
+
+/** Shaxsiy tavsiyalar yoqiqmi: standart — ha. */
+export function personalRecsOn(user: Pick<UserMe, 'preferences'> | null | undefined): boolean {
+  return user?.preferences?.personalizedRecommendations !== false;
 }
 
 export const authFlows = createAuthFlows({
@@ -173,6 +181,24 @@ export const useAuth = create<AuthState>()((set, get) => ({
       });
     badgeSave.inFlight = tracked;
     return run;
+  },
+
+  async setPersonalizedRecommendations(on) {
+    const id = get().user?.id;
+    if (!id) return;
+    const res = await api.me.update({ personalizedRecommendations: on });
+    const cur = get().user;
+    // Faqat shu maydon olinadi: parallel saqlanayotgan boshqa sozlama (nishonlar) bosib ketilmaydi.
+    if (cur?.id === id && res.preferences)
+      set({
+        user: {
+          ...cur,
+          preferences: {
+            ...(cur.preferences ?? res.preferences),
+            personalizedRecommendations: personalRecsOn(res),
+          },
+        },
+      });
   },
 
   async logout() {

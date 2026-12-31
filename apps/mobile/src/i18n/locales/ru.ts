@@ -443,6 +443,12 @@ const ru: LocaleResource = {
     payment_failed_body: 'Не удалось списать оплату подписки. Проверьте карту.',
     payout_sent_title: 'Выплата отправлена',
     payout_sent_body: '{{amount}} сум отправлены на ваш счёт.',
+    platform_share_cancelled_title: 'Доля платформы не изменится',
+    platform_share_cancelled_body:
+      '{{holder}}: запланированные с {{date}} {{from}}% отменены. Доля платформы остаётся {{to}}%.',
+    platform_share_changed_title: 'Доля платформы изменится',
+    platform_share_changed_body:
+      '{{holder}}: с {{date}} доля платформы составит {{to}}% (ранее {{from}}%). До этой даты действует прежняя доля.',
     payout_account_verified_title: 'Реквизиты подтверждены',
     payout_account_verified_body:
       '{{holder}}: счёт {{account}} подтверждён. Выплаты будут поступать на него.',
@@ -710,6 +716,12 @@ const ru: LocaleResource = {
     error: 'Не удалось загрузить видео',
     retry: 'Повторить',
     youtube: 'Через YouTube',
+    youtubeNoticeTitle: 'Этот клип откроется с YouTube',
+    youtubeNoticeText:
+      'Если продолжить, YouTube (Google) получит ваш IP-адрес и сведения об устройстве и может сохранить свои файлы cookie. Пока вы не выбрали, на YouTube ничего не отправляется. Мы запомним разрешение на этом устройстве, отменить его можно на странице «Конфиденциальность».',
+    youtubeNoticePolicy: 'Политика конфиденциальности Google',
+    youtubeNoticeContinue: 'Продолжить',
+    youtubeNoticeCancel: 'Отмена',
     description: 'Описание',
     backgroundPremium:
       'При сворачивании приложения видео останавливается. С Premium — продолжает играть в фоне.',

@@ -4,7 +4,7 @@ import en from '@/messages/en.json';
 import ru from '@/messages/ru.json';
 import uzCyrl from '@/messages/uz-Cyrl.json';
 import uzLatn from '@/messages/uz-Latn.json';
-import { supporterBadgesShown } from './privacy-section';
+import { personalRecsOn, supporterBadgesShown } from './privacy-section';
 
 const UUID = '11111111-1111-4111-8111-111111111111';
 const me = (prefs?: Record<string, unknown>) => ({
@@ -104,5 +104,31 @@ describe('mock API', () => {
     expect(supporterBadgesShown(await api.me())).toBe(false);
     await api.updateMe({ hideExplicit: true });
     expect(supporterBadgesShown(await api.me())).toBe(false);
+  });
+});
+
+describe('shaxsiy tavsiyalar', () => {
+  it('standart — yoqiq; PATCH /me kontrakti', () => {
+    expect(personalRecsOn(null)).toBe(true);
+    // Eski API javobida maydon yo'q — yoqiq deb o'qiladi
+    expect(personalRecsOn(userMeSchema.parse(me({ showSupporterBadges: true })))).toBe(true);
+    const off = me({ showSupporterBadges: true, personalizedRecommendations: false });
+    expect(personalRecsOn(userMeSchema.parse(off))).toBe(false);
+    expect(updateMeSchema.safeParse({ personalizedRecommendations: false }).success).toBe(true);
+    expect(updateMeSchema.safeParse({ personalizedRecommendations: 0 }).success).toBe(false);
+  });
+
+  it('algoritm sahifasi: 4 tilda bir xil bandlar', () => {
+    const shape = (m: { recsInfo: { sections: Record<string, { items: object }> } }) =>
+      Object.entries(m.recsInfo.sections).map(([k, s]) => [k, Object.keys(s.items).length]);
+    for (const m of [uzLatn, uzCyrl, ru, en])
+      expect(shape(m)).toEqual([
+        ['signals', 5],
+        ['where', 4],
+        ['common', 2],
+        ['ads', 3],
+        ['off', 5],
+        ['more', 2],
+      ]);
   });
 });

@@ -30,6 +30,15 @@ const accountEn: AccountStrings = {
   privacy: {
     title: 'Privacy & data',
     subtitle: 'Manage the data ZoʻrNavo keeps about you',
+    recsTitle: 'Recommendations',
+    youtubeTitle: 'YouTube clips',
+    youtubeConsent: 'Open without asking',
+    youtubeConsentHint:
+      'When on, clips open right away and YouTube (Google) receives your IP address and device information. If you turn it off, we will ask again next time. This choice is stored on this device.',
+    personalRecs: 'Personalised recommendations',
+    personalRecsHint:
+      'Songs are picked using your listening history, likes and follows. If you turn this off, the server stops using them and you see popular and new songs instead.',
+    howRecsWork: 'How recommendations work',
     profileTitle: 'Profile',
     supporterBadges: 'Show supporter badges on your profile',
     supporterBadgesHint:

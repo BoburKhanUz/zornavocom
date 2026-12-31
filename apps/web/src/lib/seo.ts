@@ -36,4 +36,5 @@ export const SITEMAP_PATHS: Array<{
   { path: '/copyright', priority: 0.2, changeFrequency: 'yearly' },
   { path: '/community-guidelines', priority: 0.2, changeFrequency: 'yearly' },
   { path: '/advertising-policy', priority: 0.2, changeFrequency: 'yearly' },
+  { path: '/how-recommendations-work', priority: 0.2, changeFrequency: 'yearly' },
 ];

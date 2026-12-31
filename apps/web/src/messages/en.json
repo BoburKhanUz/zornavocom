@@ -436,7 +436,14 @@
     "editProfile": "Edit profile",
     "guestHint": "Sign in to manage your profile, notifications and security.",
     "sound": "Sound and playback",
-    "publicProfile": "Public profile"
+    "publicProfile": "Public profile",
+    "recommendations": "Recommendations",
+    "youtubeClips": "YouTube clips",
+    "youtubeConsent": "Open without asking",
+    "youtubeConsentHint": "When on, clips open right away and YouTube (Google) receives your IP address and device information. If you turn it off, we will ask again next time. This choice is stored on this device.",
+    "personalRecs": "Personalised recommendations",
+    "personalRecsHint": "Songs are picked using your listening history, likes and follows. If you turn this off, the server stops using them and you see popular and new songs instead.",
+    "howRecsWork": "How recommendations work"
   },
   "auth": {
     "title": "Welcome to ZoʻrNavo",
@@ -642,6 +649,14 @@
     "payout_sent": {
       "title": "Payout sent",
       "body": "{amount} UZS has been sent to your account."
+    },
+    "platform_share_cancelled": {
+      "title": "Platform share stays the same",
+      "body": "{holder}: the {from}% planned from {date} has been cancelled. The platform share stays at {to}%."
+    },
+    "platform_share_changed": {
+      "title": "Platform share is changing",
+      "body": "{holder}: from {date} the platform share will be {to}% (previously {from}%). The previous share applies until then."
     },
     "payout_account_verified": {
       "title": "Payout details verified",
@@ -1141,6 +1156,13 @@
       "behind_the_scenes": "Behind the scenes",
       "visualizer": "Visualizer",
       "other": "Video"
+    },
+    "youtubeNotice": {
+      "title": "This clip opens from YouTube",
+      "text": "If you continue, YouTube (Google) receives your IP address and device information and may store its own cookies. Nothing is sent to YouTube until you choose. Your permission is remembered on this device and can be withdrawn on the Privacy page.",
+      "policy": "Google privacy policy",
+      "continue": "Continue",
+      "cancel": "Cancel"
     }
   },
   "ringtone": {
@@ -1373,5 +1395,64 @@
     "getAppStore": "Download on the App Store",
     "stay": "Continue on the site",
     "footer": "Mobile app"
+  },
+  "recsInfo": {
+    "title": "How recommendations work",
+    "description": "What data ZoʻrNavo uses to recommend songs and how to turn personalised recommendations off.",
+    "intro": "This page explains in plain words what song recommendations are based on and how you can control them.",
+    "manage": "Open the setting",
+    "sections": {
+      "signals": {
+        "title": "What is taken into account",
+        "items": {
+          "1": "Songs you played recently and how often you played them",
+          "2": "Songs you liked and artists you follow",
+          "3": "In My Wave: skips, plays to the end, “less like this” and “not for me”, plus the mood, activity and language you choose",
+          "4": "A song’s overall popularity, genre, mood, tempo and release date",
+          "5": "Songs that other listeners play together (an aggregated calculation, without names)"
+        }
+      },
+      "where": {
+        "title": "Where it is used",
+        "items": {
+          "1": "The “Made for you” and “Because you listened to…” sections",
+          "2": "Discover Weekly, a playlist refreshed every week",
+          "3": "My Wave, the endless stream",
+          "4": "A wave based on an artist, album or song mainly follows what you picked"
+        }
+      },
+      "common": {
+        "title": "What is the same for everyone",
+        "items": {
+          "1": "Charts are built from the number of plays",
+          "2": "Editorial playlists and home page banners are placed by the ZoʻrNavo team"
+        }
+      },
+      "ads": {
+        "title": "Advertising",
+        "items": {
+          "1": "Places in recommendations are not sold: paying does not move a song up in recommendations",
+          "2": "Ads are shown separately and labelled as advertising",
+          "3": "Turning off personalised recommendations does not affect ads"
+        }
+      },
+      "off": {
+        "title": "How to turn it off",
+        "items": {
+          "1": "Turn off “Personalised recommendations” on the privacy page",
+          "2": "After that the server does not use your history, likes or follows when choosing recommendations",
+          "3": "The “Made for you” section is hidden, and My Wave uses popular and random songs plus the settings you choose",
+          "4": "New releases from artists you follow still appear, and songs you marked “not for me” stay out",
+          "5": "Your plays remain in your history, in charts and in aggregated calculations"
+        }
+      },
+      "more": {
+        "title": "What else you can do",
+        "items": {
+          "1": "You can clear your listening history in your library — cleared history is no longer used for recommendations",
+          "2": "You can turn the setting back on at any time"
+        }
+      }
+    }
   }
 }
