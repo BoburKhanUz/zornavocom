@@ -647,6 +647,10 @@
       "title": "Toʻlov yuborildi",
       "body": "{amount} soʻm hisobingizga yuborildi."
     },
+    "platform_share_cancelled": {
+      "title": "Platforma ulushi oʻzgarmaydi",
+      "body": "{holder}: {date} dan rejalashtirilgan {from}% bekor qilindi. Platforma ulushi {to}% boʻlib qoladi."
+    },
     "platform_share_changed": {
       "title": "Platforma ulushi oʻzgaradi",
       "body": "{holder}: {date} dan platforma ulushi {to}% boʻladi (avval {from}%). Shu sanagacha avvalgi ulush amal qiladi."

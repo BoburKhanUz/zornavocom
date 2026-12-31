@@ -427,6 +427,8 @@ const uzCyrl: LocaleResource = {
     payment_failed_body: "Обуна тўлови амалга ошмади. Картангизни текширинг.",
     payout_sent_title: "Тўлов юборилди",
     payout_sent_body: "{{amount}} сўм ҳисобингизга юборилди.",
+    platform_share_cancelled_title: "Платформа улуши ўзгармайди",
+    platform_share_cancelled_body: "{{holder}}: {{date}} дан режалаштирилган {{from}}% бекор қилинди. Платформа улуши {{to}}% бўлиб қолади.",
     platform_share_changed_title: "Платформа улуши ўзгаради",
     platform_share_changed_body:
       "{{holder}}: {{date}} дан платформа улуши {{to}}% бўлади (аввал {{from}}%). Шу санагача аввалги улуш амал қилади.",

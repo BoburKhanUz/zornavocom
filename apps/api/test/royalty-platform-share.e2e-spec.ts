@@ -281,6 +281,50 @@ describe('Alohida platforma ulushi, komissiya va soliq', () => {
     );
   });
 
+  it('bekor qilingan oshirish — alohida xabar; kech qolgan xabar xato sifatida qayd etiladi', async () => {
+    const notices = app.get(PlatformShareNoticeService);
+    const settings = app.get(SettingsService);
+    await prisma.platformShareRate.deleteMany();
+    await prisma.platformShareStandard.deleteMany();
+    await prisma.setting.deleteMany({ where: { key: 'platform_share_bps' } });
+    await prisma.notification.deleteMany();
+    await flushRedis();
+    const owner = await prisma.artistMember.findFirstOrThrow({ where: { artistId: a2 } });
+    const sent = async () => {
+      await notices.sendPending();
+      const rows = await prisma.notification.findMany({
+        where: { userId: owner.userId },
+        orderBy: { createdAt: 'asc' },
+      });
+      await prisma.notification.deleteMany();
+      return rows.map((r) => {
+        const p = r.params as { from: string; to: string };
+        return [r.titleKey, p.from, p.to];
+      });
+    };
+    const changed = 'notifications.platform_share_changed';
+    await settings.set('platform_share_bps', 4000, boss.userId);
+    expect(await sent()).toEqual([[changed, '30', '40']]);
+    await settings.set('platform_share_bps', 3000, boss.userId);
+    expect(await sent()).toEqual([['notifications.platform_share_cancelled', '40', '30']]);
+    // 40% eʼlon qilinib, 35% ga tushirildi: hozirgi ulush 30% — «avval 40%» deyilmaydi
+    await settings.set('platform_share_bps', 4000, boss.userId);
+    await sent();
+    await settings.set('platform_share_bps', 3500, boss.userId);
+    expect(await sent()).toEqual([[changed, '30', '35']]);
+
+    const errors: unknown[] = [];
+    const logger = (notices as unknown as { logger: { error: (x: unknown) => void } }).logger;
+    logger.error = (x) => void errors.push(x);
+    await settings.set('platform_share_bps', 4500, boss.userId);
+    await prisma.$executeRaw`UPDATE platform_share_standards SET updated_at = now() - interval '40 days' WHERE notified_at IS NULL`;
+    // Muddat uzaytirilsa, shu oy endi "kech" hisoblanadi (soatni surmasdan tekshirish)
+    await settings.set('platform_share_notice_days', 120, boss.userId);
+    expect(await sent()).toEqual([[changed, '30', '45']]);
+    expect(errors).toHaveLength(1);
+    await settings.set('platform_share_notice_days', 30, boss.userId);
+  });
+
   it('DB: notoʻgʻri ulush va oy oʻrtasi rad etiladi', async () => {
     const bad = (data: { shareBps: number; validFrom: Date }) =>
       prisma.platformShareRate.create({ data: { holderType: 'artist', artistId: a2, ...data } });

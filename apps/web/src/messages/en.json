@@ -647,6 +647,10 @@
       "title": "Payout sent",
       "body": "{amount} UZS has been sent to your account."
     },
+    "platform_share_cancelled": {
+      "title": "Platform share stays the same",
+      "body": "{holder}: the {from}% planned from {date} has been cancelled. The platform share stays at {to}%."
+    },
     "platform_share_changed": {
       "title": "Platform share is changing",
       "body": "{holder}: from {date} the platform share will be {to}% (previously {from}%). The previous share applies until then."

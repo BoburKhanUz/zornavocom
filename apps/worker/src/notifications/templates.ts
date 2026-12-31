@@ -226,6 +226,25 @@ export const TEMPLATES: Record<string, TemplateSet> = {
       body: '{holder}: from {date} the platform share will be {to}% (previously {from}%). The previous share applies until then.',
     },
   },
+  // Rejalashtirilgan o'zgarish bekor qilindi: `from` — bekor bo'lgan foiz, `to` — amalda qoladigani.
+  'notifications.platform_share_cancelled': {
+    'uz-Latn': {
+      title: 'Platforma ulushi oʻzgarmaydi',
+      body: '{holder}: {date} dan rejalashtirilgan {from}% bekor qilindi. Platforma ulushi {to}% boʻlib qoladi.',
+    },
+    'uz-Cyrl': {
+      title: 'Платформа улуши ўзгармайди',
+      body: '{holder}: {date} дан режалаштирилган {from}% бекор қилинди. Платформа улуши {to}% бўлиб қолади.',
+    },
+    ru: {
+      title: 'Доля платформы не изменится',
+      body: '{holder}: запланированные с {date} {from}% отменены. Доля платформы остаётся {to}%.',
+    },
+    en: {
+      title: 'Platform share stays the same',
+      body: '{holder}: the {from}% planned from {date} has been cancelled. The platform share stays at {to}%.',
+    },
+  },
   // API admin `payout-requests` (I-1): params = { amount, holder, account, reference?, reason? }.
   'notifications.payout_request_approved': {
     'uz-Latn': {

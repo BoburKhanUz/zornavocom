@@ -60,43 +60,46 @@ export class UsersService {
       ...profile
     } = patch;
     const data: Prisma.UserUpdateInput = { ...profile };
-    if (
+    const prefsChange =
       audioQuality !== undefined ||
       privateSession !== undefined ||
       showSupporterBadges !== undefined ||
-      personalizedRecommendations !== undefined
-    ) {
-      const current = await this.findActiveById(id);
-      let prefs = { ...asStored(current.preferences) };
-      if (audioQuality !== undefined) prefs.audioQuality = audioQuality;
-      if (showSupporterBadges !== undefined) prefs.showSupporterBadges = showSupporterBadges;
-      if (personalizedRecommendations !== undefined)
-        prefs.personalizedRecommendations = personalizedRecommendations;
-      if (privateSession !== undefined) {
-        const active = publicPreferences(prefs).privateSession;
-        if (privateSession !== active || privateSession) {
-          prefs = applyPrivateSession(
-            prefs,
-            privateSession,
-            await this.settings.get('private_session_hours'),
-          );
-        }
-      }
-      data.preferences = prefs as Prisma.InputJsonValue;
-    }
+      personalizedRecommendations !== undefined;
+    const sessionHours =
+      privateSession !== undefined ? await this.settings.get('private_session_hours') : 0;
     await this.prisma.$transaction(async (tx) => {
+      if (prefsChange) {
+        // Qator qulflanadi: parallel saqlangan boshqa sozlama shaxsiy tavsiyalar tanlovini bosib ketmasin.
+        const [current] = await tx.$queryRaw<{ preferences: unknown }[]>`
+          SELECT preferences FROM users WHERE id = ${id}::uuid AND deleted_at IS NULL FOR UPDATE`;
+        if (!current) throw Errors.unauthorized('Foydalanuvchi topilmadi', 'USER_NOT_FOUND');
+        let prefs = { ...asStored(current.preferences) };
+        if (audioQuality !== undefined) prefs.audioQuality = audioQuality;
+        if (showSupporterBadges !== undefined) prefs.showSupporterBadges = showSupporterBadges;
+        if (personalizedRecommendations !== undefined)
+          prefs.personalizedRecommendations = personalizedRecommendations;
+        if (privateSession !== undefined) {
+          const active = publicPreferences(prefs).privateSession;
+          if (privateSession !== active || privateSession)
+            prefs = applyPrivateSession(prefs, privateSession, sessionHours);
+        }
+        data.preferences = prefs as Prisma.InputJsonValue;
+      }
       await tx.user.update({ where: { id }, data });
-      // Tarix asosida tuzilgan haftalik tanlov o'chiriladi; keyingi ochilishda shaxsiy bo'lmagani yaratiladi.
-      if (personalizedRecommendations === false)
-        await tx.playlistTrack.deleteMany({
-          where: {
-            playlist: {
-              ownerUserId: id,
-              kind: 'system',
-              metadata: { path: ['system'], equals: DISCOVER_WEEKLY },
-            },
-          },
+      // Tarix asosida tuzilgan haftalik tanlov o'chiriladi. `metadata` dan hafta ham olib tashlanadi: keyingi ochilishda
+      // (yoki qayta yoqilgach) yangisi yaratiladi, bo'sh ro'yxat qolmaydi.
+      if (personalizedRecommendations === false) {
+        const mine: Prisma.PlaylistWhereInput = {
+          ownerUserId: id,
+          kind: 'system',
+          metadata: { path: ['system'], equals: DISCOVER_WEEKLY },
+        };
+        await tx.playlistTrack.deleteMany({ where: { playlist: mine } });
+        await tx.playlist.updateMany({
+          where: mine,
+          data: { trackCount: 0, durationSec: 0, metadata: { system: DISCOVER_WEEKLY } },
         });
+      }
     });
     return this.getMe(id);
   }

@@ -1052,6 +1052,34 @@ describe('Kashfiyot (discovery)', () => {
       ).toBe(1);
     });
 
+    it('sozlamalar parallel saqlansa ham shaxsiy tavsiyalarni oʻchirish yoʻqolmaydi', async () => {
+      const patch = (payload: Record<string, unknown>) =>
+        http({ method: 'PATCH', url: '/me', headers: bearer(alice.token), payload });
+      for (let i = 0; i < 5; i++) {
+        await patch({ personalizedRecommendations: true, showSupporterBadges: true });
+        const res = await Promise.all([
+          patch({ personalizedRecommendations: false }),
+          patch({ showSupporterBadges: false }),
+          patch({ audioQuality: i % 2 ? 'high' : 'low' }),
+        ]);
+        expect(res.map((r) => r.statusCode)).toEqual([200, 200, 200]);
+        const me = await http({ method: 'GET', url: '/me', headers: bearer(alice.token) });
+        expect(me.json().preferences).toMatchObject({
+          personalizedRecommendations: false,
+          showSupporterBadges: false,
+          audioQuality: i % 2 ? 'high' : 'low',
+        });
+      }
+      await patch({ personalizedRecommendations: true, showSupporterBadges: true });
+      // Oʻchirib, haftalik tanlovni ochmasdan qayta yoqilsa ham u boʻsh qolmaydi
+      const dw = await http({
+        method: 'GET',
+        url: '/me/discover-weekly',
+        headers: bearer(alice.token),
+      });
+      expect(dw.json().tracks.length).toBeGreaterThan(0);
+    });
+
     it('shaxsiy tavsiyalar oʻchirilsa: server tarixdan foydalanmaydi (tavsiyalar, bosh sahifa, haftalik tanlov, worker)', async () => {
       const get = async (url: string) =>
         (await http({ method: 'GET', url, headers: bearer(alice.token) })).json();

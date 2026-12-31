@@ -80,6 +80,11 @@ export class PlatformShareService {
     return rateAt(await this.standards(), month) ?? this.settings.get('platform_share_bps');
   }
 
+  /** Oshirishdan necha kun oldin xabar beriladi. */
+  noticeDays(): Promise<number> {
+    return this.settings.get('platform_share_notice_days');
+  }
+
   /** Admin ro'yxatlari uchun: hozir amaldagi standart va alohida ulushlar. */
   async current(): Promise<PlatformShareCurrent> {
     const month = tashkentMonth(new Date());
