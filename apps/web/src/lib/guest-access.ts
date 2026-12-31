@@ -18,6 +18,7 @@ export const GUEST_OPEN_PATHS = [
   '/copyright',
   '/community-guidelines',
   '/advertising-policy',
+  '/how-recommendations-work',
   '/health',
   '/robots.txt',
   '/sitemap.xml',

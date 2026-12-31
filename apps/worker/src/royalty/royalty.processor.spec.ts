@@ -6,6 +6,9 @@ import { RoyaltyEngineNotIntegrated } from './royalty-engine';
 
 const ctx = { job: {} as never, log: pino({ level: 'silent' }), workDir: async () => '/tmp' };
 
+const sendPending = jest.fn().mockResolvedValue({ changes: 1, notified: 2 });
+const notices = { sendPending } as never;
+
 describe('royalty job shell', () => {
   const period = {
     id: 'p1',
@@ -37,7 +40,7 @@ describe('royalty job shell', () => {
       executeRun: jest.fn(),
     };
     const db = prisma();
-    const p = new RoyaltyProcessor(db as never, engine);
+    const p = new RoyaltyProcessor(db as never, engine, notices);
     await expect(p.calculate({ month: '2026-04-01' }, ctx)).resolves.toEqual({
       runId: 'r1',
       status: 'completed',
@@ -57,13 +60,16 @@ describe('royalty job shell', () => {
   it('tasdiqlangan davr qayta hisoblanmaydi, hisoblangan — faqat rerun bilan', async () => {
     const engine = { calculate: jest.fn(), executeRun: jest.fn() };
     await expect(
-      new RoyaltyProcessor(prisma({ status: 'approved' }) as never, engine).calculate(
+      new RoyaltyProcessor(prisma({ status: 'approved' }) as never, engine, notices).calculate(
         { periodId: '0190f0f0-0000-7000-8000-000000000001' },
         ctx,
       ),
     ).resolves.toEqual({ skipped: 'period_approved' });
     await expect(
-      new RoyaltyProcessor(prisma({ status: 'calculated' }) as never, engine).calculate({}, ctx),
+      new RoyaltyProcessor(prisma({ status: 'calculated' }) as never, engine, notices).calculate(
+        {},
+        ctx,
+      ),
     ).resolves.toEqual({ skipped: 'already_calculated' });
     expect(engine.calculate).not.toHaveBeenCalled();
   });
@@ -73,12 +79,13 @@ describe('royalty job shell', () => {
     const p = new RoyaltyProcessor(
       prisma({}, { id: 'r0', createdAt: new Date() }) as never,
       engine,
+      notices,
     );
     await expect(p.calculate({}, ctx)).rejects.not.toBeInstanceOf(PermanentJobError);
   });
 
   it("dvigatel ulanmagan — qaytarib bo'lmaydigan xato (DLQ + alert)", async () => {
-    const p = new RoyaltyProcessor(prisma() as never, new RoyaltyEngineNotIntegrated());
+    const p = new RoyaltyProcessor(prisma() as never, new RoyaltyEngineNotIntegrated(), notices);
     await expect(p.calculate({}, ctx)).rejects.toThrow(/ROYALTY_ENGINE_NOT_INTEGRATED/);
   });
 });
@@ -102,6 +109,14 @@ describe('billing processor', () => {
   });
 });
 
+it('royalty-share-notices: API servisiga topshiradi', async () => {
+  const p = new RoyaltyProcessor({} as never, new RoyaltyEngineNotIntegrated(), notices);
+  await expect(p.handlers()['royalty-share-notices']!({}, ctx)).resolves.toEqual({
+    changes: 1,
+    notified: 2,
+  });
+});
+
 describe('royalty-execute-run', () => {
   const ctx2 = { job: {} as never, log: pino({ level: 'silent' }), workDir: async () => '/tmp' };
   it("run'ni ROYALTY_ENGINE.executeRun ga topshiradi", async () => {
@@ -109,7 +124,7 @@ describe('royalty-execute-run', () => {
       calculate: jest.fn(),
       executeRun: jest.fn().mockResolvedValue({ runId: 'r9', status: 'completed' }),
     };
-    const p = new RoyaltyProcessor({} as never, engine);
+    const p = new RoyaltyProcessor({} as never, engine, notices);
     await expect(p.executeRun({ runId: 'r9' }, ctx2)).resolves.toEqual({
       runId: 'r9',
       status: 'completed',
@@ -117,7 +132,7 @@ describe('royalty-execute-run', () => {
     expect(engine.executeRun).toHaveBeenCalledWith('r9');
   });
   it("dvigatel ulanmagan — qaytarib bo'lmaydigan xato", async () => {
-    const p = new RoyaltyProcessor({} as never, new RoyaltyEngineNotIntegrated());
+    const p = new RoyaltyProcessor({} as never, new RoyaltyEngineNotIntegrated(), notices);
     await expect(p.executeRun({ runId: 'r9' }, ctx2)).rejects.toThrow(
       /ROYALTY_ENGINE_NOT_INTEGRATED/,
     );

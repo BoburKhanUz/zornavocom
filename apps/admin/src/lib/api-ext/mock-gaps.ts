@@ -56,6 +56,9 @@ const shareView = (key: string): PlatformShareView => {
     custom: now?.shareBps != null,
     currentMonth: shareMonth(0),
     nextMonth: shareMonth(1),
+    earliestRaiseMonth: shareMonth(2),
+    noticeDays: 30,
+    standardUpcoming: [],
     history,
   };
 };

@@ -443,6 +443,12 @@ const uzLatn = {
     payment_failed_body: 'Obuna toʻlovi amalga oshmadi. Kartangizni tekshiring.',
     payout_sent_title: 'Toʻlov yuborildi',
     payout_sent_body: '{{amount}} soʻm hisobingizga yuborildi.',
+    platform_share_cancelled_title: 'Platforma ulushi oʻzgarmaydi',
+    platform_share_cancelled_body:
+      '{{holder}}: {{date}} dan rejalashtirilgan {{from}}% bekor qilindi. Platforma ulushi {{to}}% boʻlib qoladi.',
+    platform_share_changed_title: 'Platforma ulushi oʻzgaradi',
+    platform_share_changed_body:
+      '{{holder}}: {{date}} dan platforma ulushi {{to}}% boʻladi (avval {{from}}%). Shu sanagacha avvalgi ulush amal qiladi.',
     payout_account_verified_title: 'Rekvizitlar tasdiqlandi',
     payout_account_verified_body:
       '{{holder}}: {{account}} hisobi tasdiqlandi. Toʻlovlar shu hisobga oʻtkaziladi.',
@@ -712,6 +718,12 @@ const uzLatn = {
     error: 'Videoni yuklab boʻlmadi',
     retry: 'Qayta urinish',
     youtube: 'YouTube orqali',
+    youtubeNoticeTitle: 'Bu klip YouTubeʼdan ochiladi',
+    youtubeNoticeText:
+      'Davom etsangiz, YouTube (Google) sizning IP manzilingiz va qurilmangiz haqidagi maʼlumotni oladi hamda oʻz cookie fayllarini saqlashi mumkin. Tanlamaguningizcha YouTubeʼga hech narsa yuborilmaydi.',
+    youtubeNoticePolicy: 'Google maxfiylik siyosati',
+    youtubeNoticeContinue: 'Davom etish',
+    youtubeNoticeCancel: 'Bekor qilish',
     description: 'Tavsif',
     backgroundPremium:
       'Ilova fonga oʻtganda video toʻxtaydi. Premium bilan — fonda ham davom etadi.',

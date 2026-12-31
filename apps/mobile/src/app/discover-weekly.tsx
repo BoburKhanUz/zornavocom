@@ -12,13 +12,14 @@ import { useVisibleTracks } from '@/features/useVisibleTracks';
 import { usePlayer } from '@/player';
 import { useDiscoverWeekly } from '@/social/hooks';
 import { useSocialT } from '@/social/i18n';
-import { useAuth } from '@/stores/auth';
+import { personalRecsOn, useAuth } from '@/stores/auth';
 
 /** "Haftalik kashfiyot" — har hafta yangilanadigan shaxsiy pleylist. */
 export default function DiscoverWeeklyScreen() {
   const { t } = useTranslation();
   const { t: st } = useSocialT();
   const authed = useAuth((s) => s.status === 'authed');
+  const personal = useAuth((s) => personalRecsOn(s.user));
   const q = useDiscoverWeekly();
   const tracks = useVisibleTracks(q.data?.tracks);
   const title = st('discoverWeekly');
@@ -45,12 +46,12 @@ export default function DiscoverWeeklyScreen() {
       title={title}
       coverUri={q.data.coverUrl ?? tracks[0]?.coverUrl}
       accentColor="#312e81"
-      overline={st('madeForYou')}
+      overline={personal ? st('madeForYou') : undefined}
       refreshing={q.isRefetching}
       onRefresh={() => void q.refetch()}
       subtitle={
         <>
-          <Text variant="body">{st('discoverWeeklyHint')}</Text>
+          <Text variant="body">{personal ? st('discoverWeeklyHint') : q.data.description}</Text>
           <Text variant="caption">{t('common.tracksCount', { count: tracks.length })}</Text>
         </>
       }

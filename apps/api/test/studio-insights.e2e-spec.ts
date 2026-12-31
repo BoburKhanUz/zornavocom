@@ -386,6 +386,22 @@ describe("Studio API: statistika, daromad, to'lovlar, izohlar", () => {
     expect(csv.headers['content-disposition']).toContain('attachment');
     expect(text(csv)).toContain('indie,300,10000,3000000.00');
 
+    // Platforma ulushi: o'ziniki ko'rinadi, begonaniki yo'q
+    const share = (mode: string, at: string, q = '') =>
+      http({
+        method: 'GET',
+        url: `/studio/${mode}/revenue/platform-share${q}`,
+        headers: bearer(at),
+      });
+    expect((await share('artist', u.artist.at)).json()).toEqual({ currentBps: 3000, upcoming: [] });
+    expect((await share('label', u.labelOwner.at)).json()).toEqual({
+      currentBps: 3000,
+      upcoming: [],
+    });
+    expect((await share('artist', u.labelOwner.at, `?artistId=${ids.artist}`)).statusCode).toBe(
+      404,
+    );
+
     // Leybl a'zolari artist daromadini ko'rmaydi; leybl o'z hisobotini ko'radi
     expect(
       (

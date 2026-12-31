@@ -74,6 +74,8 @@ export const userPreferencesSchema = z.object({
   privateSessionExpiresAt: z.string().nullable(),
   /** Erta tinglash qo'llab-quvvatlovchi nishonlari ommaviy profilda ko'rinadimi (standart: ha). */
   showSupporterBadges: z.boolean(),
+  /** Tinglash tarixi, layk va obunalar asosidagi shaxsiy tavsiyalar (standart: ha; server ham shuni qo'llaydi). */
+  personalizedRecommendations: z.boolean().default(true),
 });
 export type UserPreferences = z.infer<typeof userPreferencesSchema>;
 

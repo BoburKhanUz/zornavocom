@@ -1,4 +1,14 @@
-import { Controller, Get, HttpCode, Param, ParseUUIDPipe, Post, Req } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Header,
+  HttpCode,
+  Param,
+  ParseUUIDPipe,
+  Post,
+  Req,
+  StreamableFile,
+} from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import {
@@ -20,7 +30,7 @@ import {
 } from '@zornavo/shared';
 import type { FastifyRequest } from 'fastify';
 import { z } from 'zod';
-import { CurrentUser, Public } from '../common/decorators/auth.decorators';
+import { CurrentUser, GuestAllowed, Public } from '../common/decorators/auth.decorators';
 import {
   ApiZodBody,
   ApiZodQuery,
@@ -35,6 +45,7 @@ import type { AuthUser } from '../common/security/auth-user';
 import { AppConfig } from '../config/app-config.service';
 import { CatalogReadService } from '../discovery/common/catalog-read.service';
 import { VideosReadService } from './videos-read.service';
+import { YoutubeThumbnailService } from './youtube-thumbnail.service';
 
 /** `:id` — UUID yoki slug (katalog bilan bir xil); noto'g'ri belgilar 404. */
 function idParam(v: string): string {
@@ -53,6 +64,7 @@ export class MediaExtrasController {
     private readonly videos: VideosReadService,
     private readonly read: CatalogReadService,
     private readonly config: AppConfig,
+    private readonly youtubeThumbs: YoutubeThumbnailService,
   ) {}
 
   @Public()
@@ -76,6 +88,21 @@ export class MediaExtrasController {
     @CurrentUser() user?: AuthUser,
   ) {
     return this.videos.detail(idParam(id), await this.read.viewer(req, user));
+  }
+
+  /**
+   * YouTube klip muqovasi (server orqali). `<img>` token yubormaydi — "faqat akkaunt bilan" rejimida ham ochiq:
+   * faqat e'lon qilingan klip rasmi beriladi.
+   */
+  @Public()
+  @GuestAllowed()
+  @Throttle({ default: { limit: 300, ttl: 60_000 } })
+  @Get('videos/:id/thumbnail')
+  @Header('Cache-Control', 'public, max-age=86400')
+  @Header('Cross-Origin-Resource-Policy', 'cross-origin')
+  async thumbnail(@Param('id', ParseUUIDPipe) id: string) {
+    const image = await this.youtubeThumbs.get(await this.videos.youtubeIdOf(id));
+    return new StreamableFile(image, { type: 'image/jpeg', length: image.length });
   }
 
   /**

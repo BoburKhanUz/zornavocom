@@ -6,10 +6,13 @@ export function parseSharePercent(raw: string): number | null {
   return bps <= 10_000 ? bps : null;
 }
 
-/** Ulush qaysi oylardan boshlanishi mumkin: keyingi 3 oy; kamayganda joriy oy ham. */
-export function shareMonths(currentMonth: string, raise: boolean): string[] {
-  const [y, m] = currentMonth.split('-').map(Number) as [number, number];
-  return [1, 2, 3, ...(raise ? [] : [0])].map((add) =>
+/**
+ * Ulush qaysi oylardan boshlanishi mumkin: keyingi 3 oy; kamayganda joriy oy ham. Oshirish — `earliestRaise` oyidan
+ * (oldindan xabar muddati, API hisoblaydi va qayta tekshiradi).
+ */
+export function shareMonths(currentMonth: string, raise: boolean, earliestRaise: string): string[] {
+  const [y, m] = (raise ? earliestRaise : currentMonth).split('-').map(Number) as [number, number];
+  return (raise ? [0, 1, 2] : [1, 2, 3, 0]).map((add) =>
     new Date(Date.UTC(y, m - 1 + add, 1)).toISOString().slice(0, 7),
   );
 }

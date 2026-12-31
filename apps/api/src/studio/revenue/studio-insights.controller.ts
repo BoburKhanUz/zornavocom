@@ -32,6 +32,7 @@ import {
   studioCommentsPageSchema,
   studioCommentsQuerySchema,
   studioFanCommentSchema,
+  studioPlatformShareSchema,
   studioRevenueStatementSchema,
   type StatsQuery,
 } from '@zornavo/shared';
@@ -47,6 +48,7 @@ import {
 import { Errors } from '../../common/errors/app-exception';
 import type { AuthUser } from '../../common/security/auth-user';
 import { PrismaService } from '../../prisma/prisma.service';
+import { PlatformShareService } from '../../royalty/platform-share.service';
 import { StudioCommentsService } from '../comments/studio-comments.service';
 import { StudioMfaGuard } from '../common/studio-mfa.guard';
 import { StudioScopeService } from '../common/studio-scope.service';
@@ -85,6 +87,7 @@ export class StudioInsightsController {
     private readonly comments: StudioCommentsService,
     private readonly scope: StudioScopeService,
     private readonly prisma: PrismaService,
+    private readonly shares: PlatformShareService,
   ) {}
 
   // ---------- Statistika ----------
@@ -228,6 +231,18 @@ export class StudioInsightsController {
     @ZodQuery(revenueQuerySchema) q: RevenueQuery,
   ) {
     return this.revenue.statements(await this.readHolder(user, 'label', q), undefined, q.limit);
+  }
+
+  /** Platforma ulushi: hozirgi foiz va oldindan e'lon qilingan o'zgarishlar. */
+  @Get(':mode/revenue/platform-share')
+  @ApiZodResponse(studioPlatformShareSchema)
+  async platformShare(
+    @CurrentUser() user: AuthUser,
+    @Param('mode') mode: string,
+    @ZodQuery(revenueQuerySchema) q: RevenueQuery,
+  ) {
+    const holder = await this.readHolder(user, this.mode(mode), q);
+    return this.shares.schedule(holder.type, holder.id);
   }
 
   /** Leybl daromadi san'atkorlar kesimida (gross, leybl ulushi, san'atkor ulushi; davr filtri). Leybl a'zolari (viewer+). */

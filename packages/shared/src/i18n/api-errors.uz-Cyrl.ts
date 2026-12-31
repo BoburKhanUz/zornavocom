@@ -228,7 +228,7 @@ export const apiErrorMessagesUzCyrl: Record<string, string> = {
   "FEATURED_IS_PRIMARY": "Асосий санъаткорни иштирокчи қилиб қўшиб бўлмайди",
   "ARTIST_EXISTS": "Бу номли артист каталогда бор. Уни рўйхатдан танланг",
   "PLATFORM_SHARE_PAST": "Ўтган ой улушини ўзгартириб бўлмайди",
-  "PLATFORM_SHARE_RAISE_CURRENT": "Платформа улуши фақат кейинги ойдан оширилади",
+  "PLATFORM_SHARE_NOTICE": "Платформа улушини ошириш учун камида 30 кун олдин хабар бериш керак. Кейинроқ ойни танланг",
   "DUPLICATE_UPLOAD": "Битта файл икки марта танланган",
   "PARTNER_REQUIRED": "Бу амал фақат тасдиқланган ҳамкорлар учун",
   "PAYLOAD_TOO_LARGE": "Сўров ҳажми жуда катта",

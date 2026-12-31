@@ -5,6 +5,7 @@ import { CatalogModule } from '../catalog/catalog.module';
 import { PartnersModule } from '../partners/partners.module';
 import { SmsModule } from '../sms/sms.module';
 import { StudioApplicationsService } from './applications/studio-applications.service';
+import { PlatformShareService } from '../royalty/platform-share.service';
 import { StudioMfaGuard } from './common/studio-mfa.guard';
 import { StudioQueueService } from './common/studio-queue.service';
 import { StudioScopeService } from './common/studio-scope.service';
@@ -52,6 +53,8 @@ import { StudioUploadsService } from './uploads/studio-uploads.service';
     StudioRevisionsService,
     StudioLabelsService,
     StudioContractsService,
+    // Holatsiz servis: RoyaltyModule → AdminModule → StudioModule aylanma bog'lanishini oldini olish uchun bevosita.
+    PlatformShareService,
     StudioStatsService,
     StudioRevenueService,
     StudioCommentsService,

@@ -656,6 +656,8 @@ export const uzCyrl: DeepStrings<StudioMessages> = {
     "monthlyListeners": "ойлик тингловчи"
   },
   "revenue": {
+    "shareNow": "Ҳозирги платформа улуши: {percent}%.",
+    "shareUpcoming": "{date} дан платформа улуши {percent}% бўлади. Шу санагача ҳозирги улуш амал қилади.",
     "requestStatus": {
       "pending": "Кўриб чиқилмоқда",
       "approved": "Тасдиқланди",

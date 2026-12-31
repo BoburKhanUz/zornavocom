@@ -25,7 +25,8 @@ import { Text } from '@/components/ui/Text';
 import { openLegalPage } from '@/features/legal/LegalBanner';
 import { useFontScale } from '@/lib/qaFontScale';
 import { textBasis } from '@/lib/responsive';
-import { supporterBadgesShown, useAuth } from '@/stores/auth';
+import { sk } from '@/social/hooks';
+import { personalRecsOn, supporterBadgesShown, useAuth } from '@/stores/auth';
 import { toast } from '@/stores/toast';
 import { colors } from '@/theme';
 
@@ -300,6 +301,50 @@ function SupporterBadgesCard() {
   );
 }
 
+/** Shaxsiy tavsiyalar: cheklovni server qo'llaydi; saqlangach ekrandagi eski tavsiyalar ham almashtiriladi. */
+function RecommendationsCard() {
+  const { t } = useAccountT();
+  const qc = useQueryClient();
+  const on = useAuth((s) => personalRecsOn(s.user));
+  const uid = useAuth((s) => s.user?.id ?? '');
+  const save = useMutation({
+    mutationFn: (v: boolean) => useAuth.getState().setPersonalizedRecommendations(v),
+    onSuccess: () => {
+      qc.removeQueries({ queryKey: sk.recommendations(uid) });
+      qc.removeQueries({ queryKey: sk.discoverWeekly(uid) });
+      void qc.invalidateQueries({ queryKey: ['home'] });
+    },
+    onError: () => toast({ message: t('privacy.saveFailed'), tone: 'error' }),
+  });
+  return (
+    <Card>
+      <Text variant="heading">{t('privacy.recsTitle')}</Text>
+      <View style={accountStyles.row}>
+        <View style={styles.flex}>
+          <Text variant="bodyStrong">{t('privacy.personalRecs')}</Text>
+          <Text variant="caption">{t('privacy.personalRecsHint')}</Text>
+        </View>
+        <Switch
+          value={save.isPending ? save.variables : on}
+          disabled={save.isPending}
+          onValueChange={(v) => save.mutate(v)}
+          trackColor={{ true: colors.accent, false: '#3f3f46' }}
+          thumbColor={colors.text}
+          {...({ activeThumbColor: colors.text } as object)}
+          accessibilityLabel={t('privacy.personalRecs')}
+          testID="personal-recs-switch"
+        />
+      </View>
+      <LinkRow
+        icon="information-circle-outline"
+        label={t('privacy.howRecsWork')}
+        inCard
+        onPress={() => openLegalPage('how-recommendations-work')}
+      />
+    </Card>
+  );
+}
+
 export default function PrivacyScreen() {
   const { t } = useAccountT();
   const date = useDate();
@@ -371,6 +416,8 @@ export default function PrivacyScreen() {
           />
         </View>
       ) : null}
+
+      <RecommendationsCard />
 
       <SupporterBadgesCard />
 

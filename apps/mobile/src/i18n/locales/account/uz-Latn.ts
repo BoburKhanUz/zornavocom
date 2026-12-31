@@ -29,6 +29,11 @@ const accountUzLatn = {
   privacy: {
     title: 'Maxfiylik va maʼlumotlar',
     subtitle: 'ZoʻrNavo siz haqingizda saqlayotgan maʼlumotlarni boshqaring',
+    recsTitle: 'Tavsiyalar',
+    personalRecs: 'Shaxsiy tavsiyalar',
+    personalRecsHint:
+      'Tinglash tarixi, yoqtirganlar va obunalaringiz asosida qoʻshiq tanlanadi. Oʻchirsangiz, server ulardan foydalanmaydi — ommabop va yangi qoʻshiqlar koʻrsatiladi.',
+    howRecsWork: 'Tavsiyalar qanday ishlaydi',
     profileTitle: 'Profil',
     supporterBadges: 'Qoʻllab-quvvatlovchi nishonlarini profilda koʻrsatish',
     supporterBadgesHint:

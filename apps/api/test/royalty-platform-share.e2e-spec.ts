@@ -7,6 +7,9 @@ import { randomUUID } from 'node:crypto';
 import { expect } from 'expect';
 import type { NestFastifyApplication } from '@nestjs/platform-fastify';
 import { PrismaService } from '../src/prisma/prisma.service';
+import { PlatformShareNoticeService } from '../src/royalty/platform-share-notice.service';
+import { earliestRaiseMonth } from '../src/royalty/platform-share-rules';
+import { PlatformShareService } from '../src/royalty/platform-share.service';
 import { addMonths } from '../src/royalty/royalty-calc';
 import { nextMonth, tashkentMonth, tashkentMonthRange } from '../src/royalty/royalty-rules';
 import { SettingsService } from '../src/settings/settings.service';
@@ -22,6 +25,8 @@ describe('Alohida platforma ulushi, komissiya va soliq', () => {
   const past = addMonths(now, -1);
   const cur = now.slice(0, 7);
   const next = nextMonth(now).slice(0, 7);
+  const earliest = earliestRaiseMonth(new Date(), 30);
+  const from = earliest.slice(0, 7);
   let boss: TestAdmin;
   let reader: TestAdmin;
   let a1 = '';
@@ -97,26 +102,39 @@ describe('Alohida platforma ulushi, komissiya va soliq', () => {
     );
   });
 
-  it('oʻtgan oy — rad; joriy oydan faqat kamaytirish; oshirish keyingi oydan', async () => {
+  it('oʻtgan oy — rad; joriy oydan faqat kamaytirish; oshirish — kamida 30 kunlik xabardan keyin', async () => {
     expect((await set(boss, { shareBps: 2000, month: past.slice(0, 7) })).json().code).toBe(
       'PLATFORM_SHARE_PAST',
     );
     expect((await set(boss, { shareBps: 4000, month: cur })).json().code).toBe(
-      'PLATFORM_SHARE_RAISE_CURRENT',
+      'PLATFORM_SHARE_NOTICE',
     );
     const low = await set(boss, { shareBps: 2000, month: cur, note: 'Shartnoma 12' });
     expect(low.statusCode).toBe(200);
-    expect(low.json()).toMatchObject({ currentBps: 2000, custom: true });
-    const up = await set(boss, { shareBps: 4000, month: next });
-    expect(up.json()).toMatchObject({ currentBps: 2000, custom: true });
+    expect(low.json()).toMatchObject({ currentBps: 2000, custom: true, noticeDays: 30 });
+    // Muddatdan bir oy oldin ham rad (standartga qaytish ham oshirish hisoblanadi)
+    const early = addMonths(earliest, -1).slice(0, 7);
+    for (const shareBps of [4000, null]) {
+      const r = await set(boss, { shareBps, month: early });
+      expect(r.json()).toMatchObject({
+        code: 'PLATFORM_SHARE_NOTICE',
+        details: { days: 30, earliestMonth: from },
+      });
+    }
+    const up = await set(boss, { shareBps: 4000, month: from });
+    expect(up.json()).toMatchObject({
+      currentBps: 2000,
+      custom: true,
+      earliestRaiseMonth: from,
+    });
     expect(up.json().history).toMatchObject([
-      { month: next, shareBps: 4000 },
+      { month: from, shareBps: 4000 },
       { month: cur, shareBps: 2000, note: 'Shartnoma 12' },
     ]);
-    // Standartga qaytarish — rejalashtirilgan 40% o'rniga
-    const back = await set(boss, { shareBps: null, month: next });
+    // Standartga qaytarish — rejalashtirilgan 40% o'rniga (kamayish, muddat kutilmaydi)
+    const back = await set(boss, { shareBps: null, month: from });
     expect(back.json().history).toHaveLength(2);
-    expect(back.json().history[0]).toMatchObject({ month: next, shareBps: null });
+    expect(back.json().history[0]).toMatchObject({ month: from, shareBps: null });
     const list = await http({
       method: 'GET',
       url: `${url}/current`,
@@ -125,6 +143,44 @@ describe('Alohida platforma ulushi, komissiya va soliq', () => {
     expect(list.json()).toEqual({
       standardBps: 3000,
       holders: [{ holderType: 'artist', holderId: a1, shareBps: 2000 }],
+    });
+  });
+
+  it('standart 30% → 40%: sozlama oʻzgarsa ham muddatgacha 30% saqlanadi, sheriklarga xabar boradi', async () => {
+    const shares = app.get(PlatformShareService);
+    const notices = app.get(PlatformShareNoticeService);
+    const [u1, u2] = await Promise.all(
+      ['+998903300011', '+998903300012'].map((phone) =>
+        prisma.user.create({ data: { phone, displayName: 'Ega' } }),
+      ),
+    );
+    await prisma.artistMember.create({ data: { artistId: a1, userId: u1!.id, role: 'owner' } });
+    await prisma.artistMember.create({ data: { artistId: a2, userId: u2!.id, role: 'owner' } });
+    // a1: 20% hozirdan, muddatdan keyin standart (30%) — ikkala o'zgarish xabari
+    expect(await notices.sendPending()).toEqual({ changes: 2, notified: 2 });
+
+    await app.get(SettingsService).set('platform_share_bps', 4000, boss.userId);
+    expect(await shares.standard(past)).toBe(3000);
+    expect(await shares.standard(now)).toBe(3000);
+    expect(await shares.standard(addMonths(earliest, -1))).toBe(3000);
+    expect(await shares.standard(earliest)).toBe(4000);
+    expect(await shares.schedule('artist', a2)).toEqual({
+      currentBps: 3000,
+      upcoming: [{ month: from, shareBps: 4000 }],
+    });
+    expect(await notices.sendPending()).toEqual({ changes: 1, notified: 2 });
+    expect(await notices.sendPending()).toEqual({ changes: 0, notified: 0 });
+    const n = await prisma.notification.findMany({ where: { userId: u2!.id } });
+    expect(n).toHaveLength(1);
+    expect(n[0]).toMatchObject({
+      type: 'system',
+      titleKey: 'notifications.platform_share_changed',
+      params: {
+        holder: 'oddiy',
+        from: '30',
+        to: '40',
+        date: `01.${earliest.slice(5, 7)}.${earliest.slice(0, 4)}`,
+      },
     });
   });
 
@@ -184,6 +240,89 @@ describe('Alohida platforma ulushi, komissiya va soliq', () => {
       headers: bearer(boss.at),
     });
     expect(verify.json()).toMatchObject({ inputsMatch: true, resultMatch: true });
+  });
+
+  it('30 kunlik qoida har uch stavkada: standart, sanʼatkor va leybl — muddatgacha har oyda eski ulush', async () => {
+    const shares = app.get(PlatformShareService);
+    await prisma.platformShareRate.deleteMany();
+    await prisma.platformShareStandard.deleteMany();
+    await prisma.setting.deleteMany({ where: { key: 'platform_share_bps' } });
+    await flushRedis();
+    const label = await prisma.label.create({ data: { slug: `l-${Date.now()}`, name: 'Leybl' } });
+    const holders = [
+      { holderType: 'artist', holderId: a1, old: 2000, raised: 3500 },
+      { holderType: 'label', holderId: label.id, old: 2500, raised: 4500 },
+    ] as const;
+    for (const { holderType, holderId, old, raised } of holders) {
+      const send = (shareBps: number | null, month: string) =>
+        set(boss, { holderType, holderId, shareBps, month });
+      expect((await send(old, cur)).statusCode).toBe(200);
+      for (let m = now; m < earliest; m = nextMonth(m))
+        for (const bps of [raised, old + 1, null])
+          expect((await send(bps, m.slice(0, 7))).json().code).toBe('PLATFORM_SHARE_NOTICE');
+      expect((await send(raised, from)).statusCode).toBe(200);
+    }
+    await app.get(SettingsService).set('platform_share_bps', 4000, boss.userId);
+
+    const at = async (month: string, holderType: 'artist' | 'label', holderId: string) =>
+      (await shares.effective(month)).find(
+        (r) => r.holderType === holderType && r.holderId === holderId,
+      )?.shareBps ?? (await shares.standard(month));
+    // Eʼlon qilingan oydan toki muddatgacha — eski ulush; muddatdan keyin — yangisi.
+    for (let m = now; m <= addMonths(earliest, 2); m = nextMonth(m)) {
+      const due = m >= earliest;
+      for (const { holderType, holderId, old, raised } of holders)
+        expect([m, await at(m, holderType, holderId)]).toEqual([m, due ? raised : old]);
+      expect([m, await at(m, 'artist', a2)]).toEqual([m, due ? 4000 : 3000]);
+    }
+    // Yangi ulush boshlanadigan kungacha haqiqatan ham kamida 30 toʻliq kun bor.
+    expect(tashkentMonthRange(earliest).start.getTime() - Date.now()).toBeGreaterThanOrEqual(
+      30 * 86400_000,
+    );
+  });
+
+  it('bekor qilingan oshirish — alohida xabar; kech qolgan xabar xato sifatida qayd etiladi', async () => {
+    const notices = app.get(PlatformShareNoticeService);
+    const settings = app.get(SettingsService);
+    await prisma.platformShareRate.deleteMany();
+    await prisma.platformShareStandard.deleteMany();
+    await prisma.setting.deleteMany({ where: { key: 'platform_share_bps' } });
+    await prisma.notification.deleteMany();
+    await flushRedis();
+    const owner = await prisma.artistMember.findFirstOrThrow({ where: { artistId: a2 } });
+    const sent = async () => {
+      await notices.sendPending();
+      const rows = await prisma.notification.findMany({
+        where: { userId: owner.userId },
+        orderBy: { createdAt: 'asc' },
+      });
+      await prisma.notification.deleteMany();
+      return rows.map((r) => {
+        const p = r.params as { from: string; to: string };
+        return [r.titleKey, p.from, p.to];
+      });
+    };
+    const changed = 'notifications.platform_share_changed';
+    await settings.set('platform_share_bps', 4000, boss.userId);
+    expect(await sent()).toEqual([[changed, '30', '40']]);
+    await settings.set('platform_share_bps', 3000, boss.userId);
+    expect(await sent()).toEqual([['notifications.platform_share_cancelled', '40', '30']]);
+    // 40% eʼlon qilinib, 35% ga tushirildi: hozirgi ulush 30% — «avval 40%» deyilmaydi
+    await settings.set('platform_share_bps', 4000, boss.userId);
+    await sent();
+    await settings.set('platform_share_bps', 3500, boss.userId);
+    expect(await sent()).toEqual([[changed, '30', '35']]);
+
+    const errors: unknown[] = [];
+    const logger = (notices as unknown as { logger: { error: (x: unknown) => void } }).logger;
+    logger.error = (x) => void errors.push(x);
+    await settings.set('platform_share_bps', 4500, boss.userId);
+    await prisma.$executeRaw`UPDATE platform_share_standards SET updated_at = now() - interval '40 days' WHERE notified_at IS NULL`;
+    // Muddat uzaytirilsa, shu oy endi "kech" hisoblanadi (soatni surmasdan tekshirish)
+    await settings.set('platform_share_notice_days', 120, boss.userId);
+    expect(await sent()).toEqual([[changed, '30', '45']]);
+    expect(errors).toHaveLength(1);
+    await settings.set('platform_share_notice_days', 30, boss.userId);
   });
 
   it('DB: notoʻgʻri ulush va oy oʻrtasi rad etiladi', async () => {

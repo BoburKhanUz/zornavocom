@@ -85,6 +85,8 @@ export interface UserPatch {
   audioQuality?: AudioQuality | 'auto';
   /** Erta tinglash qo'llab-quvvatlovchi nishonlarini ommaviy profilda ko'rsatish (`users.preferences`). */
   showSupporterBadges?: boolean;
+  /** Shaxsiy tavsiyalar; `false` — server tarix, layk va obunalardan foydalanmaydi. */
+  personalizedRecommendations?: boolean;
 }
 
 /**

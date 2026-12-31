@@ -1,6 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { JOBS, type ParsedJobPayload } from '@zornavo/shared';
 import { PrismaService } from '../../../api/src/prisma/prisma.service';
+import { PlatformShareNoticeService } from '../../../api/src/royalty/platform-share-notice.service';
 import { PermanentJobError } from '../common/errors';
 import type { JobContext, JobHandlers, QueueProcessor } from '../common/job-runner';
 import { ROYALTY_ENGINE, RoyaltyEngineMissingError, type RoyaltyEngine } from './royalty-engine';
@@ -27,12 +28,14 @@ export class RoyaltyProcessor implements QueueProcessor {
   constructor(
     private readonly prisma: PrismaService,
     @Inject(ROYALTY_ENGINE) private readonly engine: RoyaltyEngine,
+    private readonly notices: PlatformShareNoticeService,
   ) {}
 
   handlers(): JobHandlers {
     return {
       [JOBS.royaltyCalculate]: (d, ctx) => this.calculate(d, ctx),
       [JOBS.royaltyExecuteRun]: (d, ctx) => this.executeRun(d, ctx),
+      [JOBS.royaltyShareNotices]: () => this.notices.sendPending(),
     };
   }
 

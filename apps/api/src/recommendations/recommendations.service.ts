@@ -16,14 +16,14 @@ import { DiscoveryCacheService } from '../discovery/common/discovery-cache.servi
 import type { Viewer } from '../discovery/common/viewer';
 import { PrismaService } from '../prisma/prisma.service';
 import { SettingsService } from '../settings/settings.service';
+import { recommendationsPersonalized } from '../privacy/preferences';
+import { DISCOVER_WEEKLY } from './discover-weekly';
 import { NeighboursStore } from './neighbours.store';
 import { DislikesService } from './oqim/dislikes.service';
 import { PopularityService } from './popularity.service';
 
 /** "Siz uchun" keshi (s). */
 const FOR_YOU_TTL_SEC = 300;
-
-export const DISCOVER_WEEKLY = 'discover_weekly';
 
 const DW_TITLE: Record<Locale, string> = {
   'uz-Latn': 'Haftalik kashfiyot',
@@ -36,6 +36,13 @@ const DW_DESCRIPTION: Record<Locale, string> = {
   'uz-Cyrl': 'Сиз учун ҳар душанба янгиланадиган танлов: янги қўшиқлар ва артистлар.',
   ru: 'Подборка для вас, обновляется каждый понедельник: новые песни и артисты.',
   en: 'Your personal mix of new music, refreshed every Monday.',
+};
+/** Shaxsiy tavsiyalar o'chirilgan: tarix ishlatilmaydi, tanlov hamma uchun ommabop treklardan. */
+const DW_DESCRIPTION_GENERIC: Record<Locale, string> = {
+  'uz-Latn': 'Ommabop qoʻshiqlardan haftalik tanlov. Tinglash tarixingiz hisobga olinmaydi.',
+  'uz-Cyrl': 'Оммабоп қўшиқлардан ҳафталик танлов. Тинглаш тарихингиз ҳисобга олинмайди.',
+  ru: 'Подборка популярных песен недели. Ваша история прослушиваний не учитывается.',
+  en: 'A weekly selection of popular songs. Your listening history is not used.',
 };
 
 /** Fractional rank (playlist_tracks.rank, "C" collation): tartib bo'yicha o'sib boradigan satrlar. */
@@ -59,6 +66,15 @@ export class RecommendationsService {
     private readonly cache: DiscoveryCacheService,
     private readonly dislikes: DislikesService,
   ) {}
+
+  /** Foydalanuvchi shaxsiy tavsiyalarga ruxsat berganmi (`users.preferences.personalizedRecommendations`). */
+  async personalized(userId: string): Promise<boolean> {
+    const u = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: { preferences: true },
+    });
+    return recommendationsPersonalized(u?.preferences);
+  }
 
   /** Foydalanuvchining oxirgi `days` kunda eng ko'p tinglagan treklari (urug'lar). */
   async seeds(
@@ -120,11 +136,13 @@ export class RecommendationsService {
   /**
    * "Siz uchun". Kirgan foydalanuvchi uchun natija (liked belgisisiz) 5 daqiqa keshlanadi: hisoblash play_events,
    * qo'shnilar va mashhurlik zaxirasi bo'yicha 10+ so'rov — har bosh sahifa ochilishida qayta hisoblash shart emas
-   * (docs/LOAD-TESTING.md). `liked` har safar yangidan qo'yiladi.
+   * (docs/LOAD-TESTING.md). `liked` har safar yangidan qo'yiladi. Shaxsiy tavsiyalar o'chirilgan bo'lsa — bo'sh
+   * (tekshiruv keshdan oldin: eski shaxsiy natija ham berilmaydi).
    */
   async forYou(viewer: Viewer, limit: number): Promise<TrackSummary[]> {
     if (!viewer.userId) return this.popularity.popularTracks({ days: 7, limit }, viewer);
     const userId = viewer.userId;
+    if (!(await this.personalized(userId))) return [];
     const tracks = await this.cache.wrap(
       `recs:fy:${userId}:${limit}:${viewer.country}:${viewer.hideExplicit ? 1 : 0}`,
       [DISCOVERY_CACHE_TAGS.catalog],
@@ -171,7 +189,7 @@ export class RecommendationsService {
     seedsCount = 3,
     perSeed = 10,
   ): Promise<Recommendations['becauseYouListened']> {
-    if (!viewer.userId) return [];
+    if (!viewer.userId || !(await this.personalized(viewer.userId))) return [];
     const seeds = await this.seeds(viewer.userId, 14, seedsCount * 2);
     const recent = await this.playedSet(viewer.userId, 7);
     for (const id of await this.dislikes.ids(viewer.userId)) recent.add(id);
@@ -201,7 +219,7 @@ export class RecommendationsService {
     return out;
   }
 
-  /** Kuzatilgan artistlarning oxirgi 60 kundagi relizlari. */
+  /** Foydalanuvchi o'zi obuna bo'lgan artistlar (tarix asosidagi tavsiya emas — o'chirilganda ham ko'rinadi): oxirgi 60 kundagi relizlar. */
   async newFromFollowed(viewer: Viewer, limit: number): Promise<AlbumSummary[]> {
     if (!viewer.userId) return [];
     const since = new Date(Date.now() - 60 * 86_400_000);
@@ -216,12 +234,13 @@ export class RecommendationsService {
   }
 
   async recommendations(viewer: Viewer): Promise<Recommendations> {
-    const [forYou, becauseYouListened, newFromFollowed] = await Promise.all([
+    const [personalized, forYou, becauseYouListened, newFromFollowed] = await Promise.all([
+      viewer.userId ? this.personalized(viewer.userId) : false,
       this.forYou(viewer, 20),
       this.becauseYouListened(viewer),
       this.newFromFollowed(viewer, 20),
     ]);
-    return { forYou, becauseYouListened, newFromFollowed };
+    return { personalized, forYou, becauseYouListened, newFromFollowed };
   }
 
   // ---------- Discover Weekly ----------
@@ -241,9 +260,10 @@ export class RecommendationsService {
   async generateDiscoverWeekly(userId: string): Promise<string | null> {
     const user = await this.prisma.user.findFirst({
       where: { id: userId, deletedAt: null },
-      select: { id: true, hideExplicit: true, locale: true },
+      select: { id: true, hideExplicit: true, locale: true, preferences: true },
     });
     if (!user) return null;
+    const personalized = recommendationsPersonalized(user.preferences);
     const cfg = await this.settings.get('recs_config');
     const viewer: Viewer = {
       userId,
@@ -253,12 +273,11 @@ export class RecommendationsService {
         : 'uz-Latn') as Locale,
       country: await this.settings.get('default_territory'),
     };
-    const seeds = await this.seeds(userId, 28, 30);
-    const heard = await this.playedSet(userId, cfg.windowDays);
-    const liked = await this.prisma.trackLike.findMany({
-      where: { userId },
-      select: { trackId: true },
-    });
+    const seeds = personalized ? await this.seeds(userId, 28, 30) : [];
+    const heard = personalized ? await this.playedSet(userId, cfg.windowDays) : [];
+    const liked = personalized
+      ? await this.prisma.trackLike.findMany({ where: { userId }, select: { trackId: true } })
+      : [];
     const exclude = new Set([
       ...heard,
       ...liked.map((l) => l.trackId),
@@ -297,17 +316,19 @@ export class RecommendationsService {
     });
     const durationSec = Math.round(durations.reduce((s, t) => s + t.durationMs, 0) / 1000);
     const existing = await this.findDiscoverWeekly(userId);
+    const description = personalized ? DW_DESCRIPTION : DW_DESCRIPTION_GENERIC;
     const data = {
       title: DW_TITLE.en,
       titleI18n: DW_TITLE,
-      description: DW_DESCRIPTION.en,
-      descriptionI18n: DW_DESCRIPTION,
+      description: description.en,
+      descriptionI18n: description,
       coverColor: 'linear-gradient(135deg, #facc15, #09090b)',
       trackCount: picked.length,
       durationSec,
       metadata: {
         system: DISCOVER_WEEKLY,
         weekStart,
+        personalized,
         generatedAt: new Date().toISOString(),
       } as Prisma.InputJsonValue,
     };
@@ -337,7 +358,11 @@ export class RecommendationsService {
   async discoverWeekly(viewer: Viewer & { userId: string }): Promise<CollectionDetail> {
     const weekStart = isoDate(periodContaining('weekly', new Date()).start);
     let pl = await this.findDiscoverWeekly(viewer.userId);
-    if (!pl || (pl.metadata as { weekStart?: string } | null)?.weekStart !== weekStart) {
+    const meta = pl?.metadata as { weekStart?: string; personalized?: boolean } | null | undefined;
+    if (
+      meta?.weekStart !== weekStart ||
+      (meta.personalized ?? true) !== (await this.personalized(viewer.userId))
+    ) {
       await this.generateDiscoverWeekly(viewer.userId);
       pl = await this.findDiscoverWeekly(viewer.userId);
     }
@@ -363,13 +388,15 @@ export class RecommendationsService {
     };
   }
 
-  /** Worker: faol foydalanuvchilar (oxirgi 28 kunda tinglagan) uchun Discover Weekly. */
+  /** Worker: faol (oxirgi 28 kunda tinglagan) va shaxsiy tavsiyalarni o'chirmagan foydalanuvchilar uchun Discover Weekly. */
   async runDiscoverWeekly(userIds?: string[]): Promise<{ generated: number }> {
     const ids =
       userIds ??
       (
         await this.prisma.$queryRaw<{ user_id: string }[]>`
-          SELECT DISTINCT user_id::text AS user_id FROM play_events WHERE occurred_at >= now() - interval '28 days' AND counted`
+          SELECT DISTINCT pe.user_id::text AS user_id FROM play_events pe JOIN users u ON u.id = pe.user_id
+          WHERE pe.occurred_at >= now() - interval '28 days' AND pe.counted
+            AND u.preferences->'personalizedRecommendations' IS DISTINCT FROM 'false'::jsonb`
       ).map((r) => r.user_id);
     let generated = 0;
     for (const id of ids) {

@@ -149,6 +149,8 @@ export const updateMeSchema = z
     privateSession: z.boolean(),
     /** Qo'llab-quvvatlovchi nishonlarini ommaviy profilda ko'rsatish (false — yashirish). */
     showSupporterBadges: z.boolean(),
+    /** Shaxsiy tavsiyalar (false — tarix, layk va obunalar tavsiya tanlashda ishlatilmaydi). */
+    personalizedRecommendations: z.boolean(),
   })
   .partial()
   .refine((v) => Object.keys(v).length > 0, vmsg('AT_LEAST_ONE_FIELD'));
