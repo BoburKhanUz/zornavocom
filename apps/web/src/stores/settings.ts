@@ -18,12 +18,15 @@ interface SettingsState {
   eq: EqPreset;
   /** Navbat tugagach to'lqin avtomatik davom etadi. */
   autoplay: boolean;
+  /** YouTube kliplariga ruxsat bergan foydalanuvchi ID'si (null — har safar so'raladi). Rad etish saqlanmaydi. */
+  youtubeConsentUserId: string | null;
   setHideExplicit(v: boolean): void;
   setCrossfade(sec: number): void;
   setGapless(v: boolean): void;
   setNormalize(v: boolean): void;
   setEq(p: EqPreset): void;
   setAutoplay(v: boolean): void;
+  setYoutubeConsent(userId: string | null): void;
   setAudioQuality(q: AudioQuality): void;
   toggleSidebar(): void;
   addRecentSearch(q: string): void;
@@ -44,11 +47,13 @@ export const useSettings = create<SettingsState>()(
       normalize: true,
       eq: 'flat',
       autoplay: true,
+      youtubeConsentUserId: null,
       setCrossfade: (sec) => set({ crossfadeSec: clampCrossfade(sec) }),
       setGapless: (gapless) => set({ gapless }),
       setNormalize: (normalize) => set({ normalize }),
       setEq: (eq) => set({ eq }),
       setAutoplay: (autoplay) => set({ autoplay }),
+      setYoutubeConsent: (youtubeConsentUserId) => set({ youtubeConsentUserId }),
       setHideExplicit: (hideExplicit) => set({ hideExplicit }),
       setAudioQuality: (audioQuality) => set({ audioQuality }),
       toggleSidebar: () => set((s) => ({ sidebarCollapsed: !s.sidebarCollapsed })),

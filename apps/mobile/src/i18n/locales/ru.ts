@@ -718,7 +718,7 @@ const ru: LocaleResource = {
     youtube: 'Через YouTube',
     youtubeNoticeTitle: 'Этот клип откроется с YouTube',
     youtubeNoticeText:
-      'Если продолжить, YouTube (Google) получит ваш IP-адрес и сведения об устройстве и может сохранить свои файлы cookie. Пока вы не выбрали, на YouTube ничего не отправляется.',
+      'Если продолжить, YouTube (Google) получит ваш IP-адрес и сведения об устройстве и может сохранить свои файлы cookie. Пока вы не выбрали, на YouTube ничего не отправляется. Мы запомним разрешение на этом устройстве, отменить его можно на странице «Конфиденциальность».',
     youtubeNoticePolicy: 'Политика конфиденциальности Google',
     youtubeNoticeContinue: 'Продолжить',
     youtubeNoticeCancel: 'Отмена',

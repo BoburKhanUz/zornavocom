@@ -27,6 +27,7 @@ import { useFontScale } from '@/lib/qaFontScale';
 import { textBasis } from '@/lib/responsive';
 import { sk } from '@/social/hooks';
 import { personalRecsOn, supporterBadgesShown, useAuth } from '@/stores/auth';
+import { useSettings } from '@/stores/settings';
 import { toast } from '@/stores/toast';
 import { colors } from '@/theme';
 
@@ -345,6 +346,35 @@ function RecommendationsCard() {
   );
 }
 
+/** YouTube kliplariga berilgan ruxsat (shu qurilmada): yoqilsa ogohlantirish chiqmaydi, o'chirilsa yana so'raladi. */
+function YoutubeCard() {
+  const { t } = useAccountT();
+  const uid = useAuth((s) => s.user?.id);
+  const consentId = useSettings((s) => s.youtubeConsentUserId);
+  const setConsent = useSettings((s) => s.setYoutubeConsent);
+  if (!uid) return null;
+  return (
+    <Card>
+      <Text variant="heading">{t('privacy.youtubeTitle')}</Text>
+      <View style={accountStyles.row}>
+        <View style={styles.flex}>
+          <Text variant="bodyStrong">{t('privacy.youtubeConsent')}</Text>
+          <Text variant="caption">{t('privacy.youtubeConsentHint')}</Text>
+        </View>
+        <Switch
+          value={consentId === uid}
+          onValueChange={(v) => setConsent(v ? uid : null)}
+          trackColor={{ true: colors.accent, false: '#3f3f46' }}
+          thumbColor={colors.text}
+          {...({ activeThumbColor: colors.text } as object)}
+          accessibilityLabel={t('privacy.youtubeConsent')}
+          testID="youtube-consent-switch"
+        />
+      </View>
+    </Card>
+  );
+}
+
 export default function PrivacyScreen() {
   const { t } = useAccountT();
   const date = useDate();
@@ -418,6 +448,8 @@ export default function PrivacyScreen() {
       ) : null}
 
       <RecommendationsCard />
+
+      <YoutubeCard />
 
       <SupporterBadgesCard />
 

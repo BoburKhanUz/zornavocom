@@ -4,6 +4,8 @@ import { NextIntlClientProvider } from 'next-intl';
 import type { VideoSummary } from '@zornavo/shared';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import messages from '@/messages/uz-Latn.json';
+import { useAuth } from '@/stores/auth';
+import { useSettings } from '@/stores/settings';
 import { VideoPlayer } from './video-player';
 
 const play = vi.hoisted(() => vi.fn());
@@ -50,7 +52,11 @@ const click = (label: string) =>
   });
 const notice = () => box.querySelector('[data-testid="youtube-notice"]');
 
+const signIn = (id: string) => useAuth.setState({ user: { id } as never });
+
 beforeEach(() => {
+  signIn('u1');
+  useSettings.setState({ youtubeConsentUserId: null });
   play.mockReset().mockResolvedValue({
     kind: 'youtube',
     youtubeVideoId: 'dQw4w9WgXcQ',
@@ -81,6 +87,34 @@ describe('YouTube klipi — rozilikdan oldin Googlega soʻrov yoʻq', () => {
     await click(messages.video.youtubeNotice.continue);
     expect(play).toHaveBeenCalledTimes(1);
     expect(box.querySelector('iframe')?.src).toContain('https://www.youtube-nocookie.com/embed/');
+  });
+
+  it('rad etilsa har safar soʻraydi; ruxsat berilsa boshqa soʻramaydi; bekor qilinsa yoki boshqa akkauntda yana soʻraydi', async () => {
+    const remount = async () => {
+      await act(async () => root.unmount());
+      root = createRoot(box);
+      await mount(true);
+    };
+    await mount(true);
+    await click(messages.video.youtubeNotice.cancel);
+    expect(useSettings.getState().youtubeConsentUserId).toBeNull();
+    await remount();
+    expect(notice()).not.toBeNull();
+
+    await click(messages.video.youtubeNotice.continue);
+    await remount();
+    expect(notice()).toBeNull();
+    expect(box.querySelector('iframe')).not.toBeNull();
+
+    signIn('u2');
+    await remount();
+    expect(notice()).not.toBeNull();
+
+    signIn('u1');
+    useSettings.getState().setYoutubeConsent(null);
+    await remount();
+    expect(notice()).not.toBeNull();
+    expect(box.querySelector('iframe')).toBeNull();
   });
 
   it('avtomatik boshlanishda ham ogohlantirish chetlab oʻtilmaydi', async () => {

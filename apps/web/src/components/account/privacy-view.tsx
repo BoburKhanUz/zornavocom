@@ -11,6 +11,7 @@ import { Section } from '@/components/settings/controls';
 import {
   PrivacySection,
   RecommendationsPrivacySection,
+  YoutubePrivacySection,
 } from '@/components/settings/privacy-section';
 import { GuestCard, SettingsPage } from '@/components/settings/settings-shell';
 import { Button } from '@/components/ui/button';
@@ -382,6 +383,8 @@ export function PrivacyView() {
       )}
 
       <RecommendationsPrivacySection />
+
+      <YoutubePrivacySection />
 
       <PrivacySection />
 

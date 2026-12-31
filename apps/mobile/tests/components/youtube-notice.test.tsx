@@ -2,9 +2,11 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import type { VideoSummary } from '@zornavo/shared';
 import { VideoPlayerView } from '@/components/media/VideoPlayerView';
+import { useSettings } from '@/stores/settings';
 
 const mockWebView = jest.fn((_props: Record<string, unknown>) => null);
 const mockPlay = jest.fn();
+let mockUserId = 'u';
 jest.mock('react-native-webview', () => ({
   WebView: (p: Record<string, unknown>) => mockWebView(p),
 }));
@@ -14,7 +16,7 @@ jest.mock('expo-web-browser', () => ({ openBrowserAsync: jest.fn() }));
 jest.mock('expo-router', () => ({ router: { push: jest.fn() } }));
 jest.mock('@/player', () => ({ playerStore: { getState: () => ({ pause: jest.fn() }) } }));
 jest.mock('@/stores/auth', () => ({
-  useAuth: (f: (s: unknown) => unknown) => f({ user: { id: 'u' }, status: 'authed' }),
+  useAuth: (f: (s: unknown) => unknown) => f({ user: { id: mockUserId }, status: 'authed' }),
 }));
 jest.mock('@/api', () => ({
   api: {
@@ -27,6 +29,8 @@ const video = (source: 'youtube' | 'upload') =>
 
 beforeEach(() => {
   jest.clearAllMocks();
+  mockUserId = 'u';
+  useSettings.setState({ youtubeConsentUserId: null });
   mockPlay.mockResolvedValue({
     kind: 'youtube',
     embedUrl: 'https://www.youtube-nocookie.com/embed/abc',
@@ -58,4 +62,36 @@ it('o‘zimizdagi klipda ogohlantirish yo‘q — darhol ijro so‘raladi', asyn
   await fireEvent.press(screen.getByTestId('video-play'));
   expect(screen.queryByTestId('youtube-notice')).toBeNull();
   await waitFor(() => expect(mockPlay).toHaveBeenCalledWith('v'));
+});
+
+it('ruxsat eslab qolinadi; rad etish eslab qolinmaydi; boshqa akkaunt va bekor qilishda yana so‘raydi', async () => {
+  const open = async () => {
+    const view = await render(<VideoPlayerView video={video('youtube')} />);
+    await fireEvent.press(screen.getByTestId('video-play'));
+    return view;
+  };
+  let view = await open();
+  await fireEvent.press(screen.getByText('media.youtubeNoticeCancel'));
+  await view.unmount();
+  view = await open();
+  expect(screen.getByTestId('youtube-notice')).toBeTruthy();
+  await fireEvent.press(screen.getByTestId('youtube-continue'));
+  await waitFor(() => expect(mockPlay).toHaveBeenCalledTimes(1));
+  await view.unmount();
+
+  view = await open();
+  expect(screen.queryByTestId('youtube-notice')).toBeNull();
+  await waitFor(() => expect(mockPlay).toHaveBeenCalledTimes(2));
+  await view.unmount();
+
+  mockUserId = 'boshqa';
+  view = await open();
+  expect(screen.getByTestId('youtube-notice')).toBeTruthy();
+  await view.unmount();
+
+  mockUserId = 'u';
+  useSettings.getState().setYoutubeConsent(null);
+  await open();
+  expect(screen.getByTestId('youtube-notice')).toBeTruthy();
+  expect(mockPlay).toHaveBeenCalledTimes(2);
 });

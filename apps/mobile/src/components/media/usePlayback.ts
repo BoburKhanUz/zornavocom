@@ -5,6 +5,7 @@ import { api } from '@/api';
 import { isApiError } from '@/api/errors';
 import { playerStore } from '@/player';
 import { useAuth } from '@/stores/auth';
+import { useSettings } from '@/stores/settings';
 
 export type PlaybackState =
   | { kind: 'idle' }
@@ -19,16 +20,22 @@ export const needsPreroll = (p: VideoPlayback) => p.kind === 'hls' && Boolean(p.
 
 /** Ijro holati: kirmagan bo'lsa — kirish ekrani; musiqa pleyeri to'xtatiladi; `POST /videos/:id/play` (+ pre-roll). */
 export function useVideoPlayback(video: VideoSummary) {
-  const authed = useAuth((s) => Boolean(s.user));
+  const userId = useAuth((s) => s.user?.id);
+  const authed = Boolean(userId);
   const [state, setState] = useState<PlaybackState>({ kind: 'idle' });
   const start = async (youtubeAccepted = false) => {
     if (!authed) {
       router.push('/login');
       return;
     }
-    if (video.source === 'youtube' && !youtubeAccepted) {
-      setState({ kind: 'notice' });
-      return;
+    if (video.source === 'youtube') {
+      // Ruxsat shu qurilmada shu akkaunt uchun eslab qolinadi; rad etilsa keyingi safar yana so'raladi.
+      const { youtubeConsentUserId, setYoutubeConsent } = useSettings.getState();
+      if (youtubeAccepted) setYoutubeConsent(userId ?? null);
+      else if (youtubeConsentUserId !== userId) {
+        setState({ kind: 'notice' });
+        return;
+      }
     }
     setState({ kind: 'loading' });
     void playerStore.getState().pause();
