@@ -715,9 +715,9 @@ const uzLatn = {
     error: 'Videoni yuklab boʻlmadi',
     retry: 'Qayta urinish',
     youtube: 'YouTube orqali',
-    youtubeNoticeTitle: 'Bu klip YouTube’dan ochiladi',
+    youtubeNoticeTitle: 'Bu klip YouTubeʼdan ochiladi',
     youtubeNoticeText:
-      'Davom etsangiz, YouTube (Google) sizning IP manzilingiz va qurilmangiz haqidagi maʼlumotni oladi hamda oʻz cookie fayllarini saqlashi mumkin. Tanlamaguningizcha YouTube’ga hech narsa yuborilmaydi.',
+      'Davom etsangiz, YouTube (Google) sizning IP manzilingiz va qurilmangiz haqidagi maʼlumotni oladi hamda oʻz cookie fayllarini saqlashi mumkin. Tanlamaguningizcha YouTubeʼga hech narsa yuborilmaydi.',
     youtubeNoticePolicy: 'Google maxfiylik siyosati',
     youtubeNoticeContinue: 'Davom etish',
     youtubeNoticeCancel: 'Bekor qilish',
